@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import {
+	closeShopSchema,
 	ERROR_CODES,
 	momoNameCheckSchema,
 	setMomoSchema,
 	updateShopSchema,
+	type CloseShopInput,
 	type MomoNameCheckInput,
 	type SetMomoInput,
 	type UpdateShopInput,
@@ -14,6 +16,9 @@ import { requireOwner } from '@/middleware/auth';
 import { shopScope } from '@/middleware/shopScope';
 import { validate } from '@/middleware/validate';
 import { checkMomoAccountName } from '@/payments/nameCheck';
+import { buildShopBookCsv } from '@/services/exportCsv';
+import { consumeOtp } from '@/services/otp';
+import { clearSessionCookie } from '@/services/session';
 
 const router = Router();
 
@@ -113,5 +118,84 @@ router.post(
 		res.status(200).json(result);
 	},
 );
+
+router.get('/export', async (req, res) => {
+	const shopId = req.shopId!;
+	const ownerId = req.owner!.id;
+
+	const entries = await prisma.ledgerEntry.findMany({
+		where: { shopId },
+		include: {
+			customer: {
+				select: { name: true, phone: true },
+			},
+		},
+		orderBy: { createdAt: 'asc' },
+	});
+
+	await prisma.auditEvent.create({
+		data: {
+			shopId,
+			actor: ownerId,
+			action: 'SHOP_EXPORTED',
+			targetId: shopId,
+			metadata: { entryCount: entries.length },
+		},
+	});
+
+	const csv = buildShopBookCsv(
+		entries.map((entry) => ({
+			id: entry.id,
+			createdAt: entry.createdAt,
+			customerName: entry.customer.name,
+			customerPhone: entry.customer.phone,
+			type: entry.type,
+			amountPesewas: entry.amount,
+			source: entry.source,
+			note: entry.note,
+			reversesId: entry.reversesId,
+		})),
+	);
+
+	res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+	res.setHeader(
+		'Content-Disposition',
+		'attachment; filename="ka-book-export.csv"',
+	);
+	res.status(200).send(csv);
+});
+
+router.delete('/', validate({ body: closeShopSchema }), async (req, res) => {
+	const { code } = req.validated?.body as CloseShopInput;
+	const owner = req.owner!;
+	const shopId = req.shopId!;
+	const now = new Date();
+
+	await consumeOtp({ phone: owner.phone, code, now });
+
+	await prisma.$transaction(async (tx) => {
+		await tx.shop.update({
+			where: { id: shopId },
+			data: { closedAt: now },
+		});
+
+		await tx.session.updateMany({
+			where: { ownerId: owner.id, revokedAt: null },
+			data: { revokedAt: now },
+		});
+
+		await tx.auditEvent.create({
+			data: {
+				shopId,
+				actor: owner.id,
+				action: 'SHOP_CLOSED',
+				targetId: shopId,
+			},
+		});
+	});
+
+	clearSessionCookie(res);
+	res.status(200).json({ closed: true });
+});
 
 export default router;

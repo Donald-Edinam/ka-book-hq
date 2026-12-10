@@ -152,9 +152,9 @@
   - Create reusable `shop-isolation.test.ts` asserting Owner A receives `404`/`403` when accessing Shop B's resources (extended as every new route lands).
 
 ### 3. Acceptance Criteria
-- [ ] CSV export returns `Content-Type: text/csv`, escapes commas/quotes/formula prefixes, and contains only `req.shopId` records.
-- [ ] `DELETE /shop` fails without a fresh OTP and succeeds with one.
-- [ ] Cross-shop isolation tests pass.
+- [x] CSV export returns `Content-Type: text/csv`, escapes commas/quotes/formula prefixes, and contains only `req.shopId` records.
+- [x] `DELETE /shop` fails without a fresh OTP and succeeds with one.
+- [x] Cross-shop isolation tests pass.
 
 ### 4. Gotchas
 - Always sanitize user-entered names/notes starting with `=`, `+`, `-`, `@` in CSV exports so Excel doesn't execute formulas.
