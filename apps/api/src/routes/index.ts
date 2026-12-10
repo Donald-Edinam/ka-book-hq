@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import prisma from '@/db/prisma';
 import authRoutes from '@/routes/auth';
 import shopRoutes from '@/routes/shop';
 import customersRoutes from '@/routes/customers';
@@ -11,11 +12,22 @@ import webhooksRoutes from '@/routes/webhooks';
 
 const router = Router();
 
-router.get('/health', (_req, res) => {
-	res.status(200).json({
-		status: 'OK',
-		timestamp: new Date().toISOString(),
-	});
+router.get('/health', async (_req, res) => {
+	const timestamp = new Date().toISOString();
+	try {
+		await prisma.$queryRaw`SELECT 1`;
+		res.status(200).json({
+			status: 'OK',
+			db: 'connected',
+			timestamp,
+		});
+	} catch {
+		res.status(503).json({
+			status: 'DEGRADED',
+			db: 'disconnected',
+			timestamp,
+		});
+	}
 });
 
 router.use('/auth', authRoutes);

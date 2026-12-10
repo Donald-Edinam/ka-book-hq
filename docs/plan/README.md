@@ -42,7 +42,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M03` | Pure ledger balance, overdue (>30d) & due-soon (≤14d) engine | `api/src/ledger/*`, unit tests | `[x]` |
 | `M04` | Dev seed (2 shops, 40 customers) & balance reconciliation script | `prisma/seed.ts`, `src/ledger/reconcile.ts` | `[x]` |
 | `M05` | API conventions: unified error shape, `validate(schema)` & cookies | `middleware/errors.ts`, `validate.ts`, `app.ts` | `[x]` |
-| `M06` | Vitest + Supertest integration harness & DB-aware `/health` | `api/vitest.config.ts`, `test/setup.ts`, `routes/index.ts` | `[ ]` |
+| `M06` | Vitest + Supertest integration harness & DB-aware `/health` | `api/vitest.config.ts`, `test/setup.ts`, `routes/index.ts` | `[x]` |
 
 ### Track 2 — Owner Auth, Sessions & Shop Settings (`WBS 1.3` · R1)
 *File:* [02-auth-and-shop.md](./02-auth-and-shop.md)

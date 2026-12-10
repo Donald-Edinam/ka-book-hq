@@ -156,8 +156,8 @@
   - Upgrade `GET /api/v1/health` to execute `SELECT 1` via Prisma and return `200 { status: "OK", db: "connected", timestamp }` or `503` if DB is unreachable.
 
 ### 3. Acceptance Criteria
-- [ ] `GET /api/v1/health` integration test passes via Supertest.
-- [ ] Test helper cleanly resets tables between integration suites without touching dev data.
+- [x] `GET /api/v1/health` integration test passes via Supertest.
+- [x] Test helper cleanly resets tables between integration suites without touching dev data.
 
 ### 4. Gotchas
 - Guard test DB reset helper so it refuses to run unless `NODE_ENV === "test"` (prevents accidental wipe of dev/staging DB!).
