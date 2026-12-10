@@ -19,9 +19,9 @@
   - `GET /api/v1/customers/:id` & `PATCH /api/v1/customers/:id`: detail (with credit left) and edit (`name`, `phone`, `creditLimit`) + `AuditEvent`.
 
 ### 3. Acceptance Criteria
-- [ ] Overdue customers always sort ahead of due-soon and paid customers.
-- [ ] Duplicate phone within the same shop returns `409 DUPLICATE_PHONE`; same phone in a *different* shop succeeds.
-- [ ] Cross-shop customer access returns `404`.
+- [x] Overdue customers always sort ahead of due-soon and paid customers.
+- [x] Duplicate phone within the same shop returns `409 DUPLICATE_PHONE`; same phone in a *different* shop succeeds.
+- [x] Cross-shop customer access returns `404`.
 
 ### 4. Gotchas
 - Exclude archived customers (`archivedAt IS NOT NULL`) from default `GET /customers` list unless explicitly requested.
