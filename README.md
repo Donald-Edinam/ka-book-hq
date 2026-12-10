@@ -92,6 +92,10 @@ All specifications from the Ka Book Engineering Reference are organized under [`
 | 09 | [Testing & DevOps](./docs/09-testing-and-devops.md) | Vitest/Supertest/Playwright suite, Week 9 pilot, CI/CD & monitoring |
 | 10 | [Delivery Plan & Decisions](./docs/10-delivery-and-decisions.md) | 10-week WBS, milestone gates, change control, risks & open questions |
 
+### Decision-Driven Feature Build Plan (`M01`–`M42`)
+
+Every feature in Ka Book is broken into 1–4 file decision milestones (Prerequisites → Decision Brief → Acceptance Criteria → Gotchas → 1 Commit) under [`docs/plan/`](./docs/plan/README.md), anchored by a single reusable [Session Context Brief](./docs/plan/00-session-context.md).
+
 ---
 
 ## Getting Started
