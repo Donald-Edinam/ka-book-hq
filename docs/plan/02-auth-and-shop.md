@@ -45,9 +45,9 @@
   - Creates DB `Session` row (hashed opaque token, 30-day sliding expiry, `pinUnlockedAt` timestamp) and sets `HttpOnly`, `Secure` (in prod), `SameSite=Lax` cookie.
 
 ### 3. Acceptance Criteria
-- [ ] First-time verification creates Shop + Owner and sets session cookie; returning owner reuses existing Shop.
-- [ ] 5 failed OTP guesses permanently invalidate that OTP code (`400`/`429`).
-- [ ] Expired OTP (>10 min) is rejected.
+- [x] First-time verification creates Shop + Owner and sets session cookie; returning owner reuses existing Shop.
+- [x] 5 failed OTP guesses permanently invalidate that OTP code (`400`/`429`).
+- [x] Expired OTP (>10 min) is rejected.
 
 ### 4. Gotchas
 - Use timing-safe comparison when checking OTP hashes.

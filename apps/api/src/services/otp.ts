@@ -139,3 +139,92 @@ export async function requestOtp({
 		expiresInSeconds: OTP_TTL_SECONDS,
 	};
 }
+
+export interface ConsumeOtpParams {
+	phone: string;
+	code: string;
+	now?: Date;
+}
+
+/**
+ * Verifies and consumes the latest unconsumed OTP code for a phone number.
+ * Enforces 10-minute expiration and max 5 tries (5th failed guess permanently invalidates the OTP).
+ */
+export async function consumeOtp({
+	phone,
+	code,
+	now = new Date(),
+}: ConsumeOtpParams): Promise<void> {
+	const otp = await prisma.otpCode.findFirst({
+		where: {
+			phone,
+			consumedAt: null,
+		},
+		orderBy: { createdAt: 'desc' },
+	});
+
+	if (!otp) {
+		throw new ApiError(
+			400,
+			ERROR_CODES.INVALID_OTP,
+			'Code is invalid or has already been used. Request a new code.',
+		);
+	}
+
+	if (otp.expiresAt.getTime() <= now.getTime()) {
+		await prisma.otpCode.update({
+			where: { id: otp.id },
+			data: { consumedAt: now },
+		});
+		throw new ApiError(
+			400,
+			ERROR_CODES.OTP_EXPIRED,
+			'This code has expired. Request a new code.',
+		);
+	}
+
+	if (otp.attempts >= OTP_MAX_ATTEMPTS) {
+		await prisma.otpCode.update({
+			where: { id: otp.id },
+			data: { consumedAt: now },
+		});
+		throw new ApiError(
+			429,
+			ERROR_CODES.RATE_LIMITED,
+			'Too many wrong attempts. Request a new code.',
+		);
+	}
+
+	const isValid = verifyOtpHash(phone, code, otp.codeHash);
+	if (!isValid) {
+		const nextAttempts = otp.attempts + 1;
+		const exhausted = nextAttempts >= OTP_MAX_ATTEMPTS;
+
+		await prisma.otpCode.update({
+			where: { id: otp.id },
+			data: {
+				attempts: nextAttempts,
+				...(exhausted && { consumedAt: now }),
+			},
+		});
+
+		if (exhausted) {
+			throw new ApiError(
+				429,
+				ERROR_CODES.RATE_LIMITED,
+				'Too many wrong attempts. Request a new code.',
+			);
+		}
+
+		throw new ApiError(
+			400,
+			ERROR_CODES.INVALID_OTP,
+			'Incorrect code. Please check the SMS and try again.',
+		);
+	}
+
+	await prisma.otpCode.update({
+		where: { id: otp.id },
+		data: { consumedAt: now },
+	});
+}
