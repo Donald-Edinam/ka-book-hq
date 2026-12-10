@@ -104,8 +104,8 @@
   - `reconcile.ts`: standalone CLI script (`bun --filter @ka-book/api reconcile`) that checks every customer in Postgres and exits non-zero if any cached balance diverges from SQL `SUM(amount)` or if any entry violates sign invariants.
 
 ### 3. Acceptance Criteria
-- [ ] Running `db:seed` twice against a dev DB is idempotent (no duplicate constraint crashes).
-- [ ] Running `reconcile` exits `0` on valid data and exits `1` with clear diagnostics when a mismatch is simulated.
+- [x] Running `db:seed` twice against a dev DB is idempotent (no duplicate constraint crashes).
+- [x] Running `reconcile` exits `0` on valid data and exits `1` with clear diagnostics when a mismatch is simulated.
 
 ### 4. Gotchas
 - Never seed real phone numbers—use Ghana test/reserved prefixes (e.g., `+233200000001`–`+233200000040`).

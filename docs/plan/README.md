@@ -40,7 +40,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M01` | Full 10-entity Prisma schema & Neon migration config | `schema.prisma`, `.env.example` | `[x]` |
 | `M02` | Shared Zod schemas, error codes & pesewa money helpers | `packages/shared/src/*` | `[x]` |
 | `M03` | Pure ledger balance, overdue (>30d) & due-soon (≤14d) engine | `api/src/ledger/*`, unit tests | `[x]` |
-| `M04` | Dev seed (2 shops, 40 customers) & balance reconciliation script | `prisma/seed.ts`, `src/ledger/reconcile.ts` | `[ ]` |
+| `M04` | Dev seed (2 shops, 40 customers) & balance reconciliation script | `prisma/seed.ts`, `src/ledger/reconcile.ts` | `[x]` |
 | `M05` | API conventions: unified error shape, `validate(schema)` & cookies | `middleware/errors.ts`, `validate.ts`, `app.ts` | `[ ]` |
 | `M06` | Vitest + Supertest integration harness & DB-aware `/health` | `api/vitest.config.ts`, `test/setup.ts`, `routes/index.ts` | `[ ]` |
 
