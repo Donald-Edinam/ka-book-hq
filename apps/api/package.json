@@ -16,7 +16,8 @@
 		"clean": "rimraf dist",
 		"db:generate": "prisma generate",
 		"db:migrate": "prisma migrate dev",
-		"db:seed": "tsx prisma/seed.ts"
+		"db:seed": "tsx prisma/seed.ts",
+		"reconcile": "tsx src/ledger/reconcile.ts"
 	},
 	"keywords": [
 		"express",
