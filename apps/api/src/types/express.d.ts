@@ -7,5 +7,11 @@ declare module 'express' {
 			role: string;
 			shopId: string;
 		};
+		shopId?: string;
+		validated?: {
+			body?: unknown;
+			query?: unknown;
+			params?: unknown;
+		};
 	}
 }

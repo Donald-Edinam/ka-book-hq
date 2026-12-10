@@ -2,7 +2,9 @@ import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
+import cookieParser from 'cookie-parser';
 
+import config from '@/config/environment';
 import morganMiddleware from '@/middleware/morgan';
 import { apiRateLimiter } from '@/middleware/rateLimit';
 import { errorHandler, notFoundHandler } from '@/middleware/errors';
@@ -19,19 +21,23 @@ app.use(morganMiddleware);
 // Security & Performance
 app.use(helmet());
 app.use(compression());
-app.use(apiRateLimiter);
-
-// CORS
 app.use(
 	cors({
-		origin: process.env.CLIENT_URL || 'http://localhost:3000',
+		origin: config.clientUrl,
 		credentials: true,
 	}),
 );
 
-// Body Parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+// Webhooks require exact raw request body bytes for provider HMAC verification
+app.use('/api/v1/webhooks', express.raw({ type: '*/*', limit: '100kb' }));
+
+// Body & Cookie Parsing for all other routes
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use(cookieParser());
+
+// Global API rate limit
+app.use(apiRateLimiter);
 
 // Routes
 app.use('/api/v1', router);

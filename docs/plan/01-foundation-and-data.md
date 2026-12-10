@@ -130,9 +130,9 @@
   - Register `cookie-parser`, keep `express.json({ limit: '100kb' })`, and mount raw-body capture specifically for `/api/v1/webhooks/*` so webhook HMAC verification has exact raw bytes.
 
 ### 3. Acceptance Criteria
-- [ ] Unknown routes return `404` with `{ error: { code: "NOT_FOUND", message: "..." } }`.
-- [ ] Invalid request bodies return `400` with `{ error: { code: "VALIDATION_ERROR", message: "..." } }`.
-- [ ] `apps/api` builds cleanly (`tsc && tsc-alias`).
+- [x] Unknown routes return `404` with `{ error: { code: "NOT_FOUND", message: "..." } }`.
+- [x] Invalid request bodies return `400` with `{ error: { code: "VALIDATION_ERROR", message: "..." } }`.
+- [x] `apps/api` builds cleanly (`tsc && tsc-alias`).
 
 ### 4. Gotchas
 - Express 5 automatically forwards rejected async route promises to error middleware—verify no unhandled rejections leak raw Express HTML pages.
