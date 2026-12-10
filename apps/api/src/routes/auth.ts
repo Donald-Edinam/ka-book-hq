@@ -2,14 +2,31 @@ import { Router } from 'express';
 import {
 	otpRequestSchema,
 	otpVerifySchema,
+	resetPinSchema,
+	setPinSchema,
+	unlockPinSchema,
 	type OtpRequestInput,
 	type OtpVerifyInput,
+	type ResetPinInput,
+	type SetPinInput,
+	type UnlockPinInput,
 } from '@ka-book/shared';
 import prisma from '@/db/prisma';
 import { authRateLimiter, otpIpRateLimiter } from '@/middleware/rateLimit';
 import { validate } from '@/middleware/validate';
 import { consumeOtp, requestOtp } from '@/services/otp';
-import { createOwnerSession, setSessionCookie } from '@/services/session';
+import {
+	clearSessionCookie,
+	createOwnerSession,
+	loadActiveSessionFromCookie,
+	setSessionCookie,
+} from '@/services/session';
+import {
+	PinRevokedSessionsError,
+	resetPinWithOtp,
+	setInitialPin,
+	unlockSessionWithPin,
+} from '@/services/pin';
 
 const router = Router();
 
@@ -128,6 +145,72 @@ router.post(
 				voiceGuide: shop.voiceGuide,
 			},
 		});
+	},
+);
+
+router.post(
+	'/pin',
+	authRateLimiter,
+	validate({ body: setPinSchema }),
+	async (req, res) => {
+		const session = await loadActiveSessionFromCookie(req);
+		const { pin } = req.validated?.body as SetPinInput;
+
+		const result = await setInitialPin({
+			ownerId: session.owner.id,
+			shopId: session.owner.shopId,
+			sessionId: session.id,
+			pin,
+			existingPinHash: session.owner.pinHash,
+		});
+
+		res.status(200).json(result);
+	},
+);
+
+router.post(
+	'/pin/unlock',
+	authRateLimiter,
+	validate({ body: unlockPinSchema }),
+	async (req, res) => {
+		const session = await loadActiveSessionFromCookie(req);
+		const { pin } = req.validated?.body as UnlockPinInput;
+
+		try {
+			const result = await unlockSessionWithPin({
+				owner: session.owner,
+				sessionId: session.id,
+				pin,
+			});
+
+			res.status(200).json({ unlocked: result.unlocked });
+		} catch (err) {
+			if (err instanceof PinRevokedSessionsError) {
+				clearSessionCookie(res);
+			}
+			throw err;
+		}
+	},
+);
+
+router.post(
+	'/pin/reset',
+	authRateLimiter,
+	validate({ body: resetPinSchema }),
+	async (req, res) => {
+		const { phone, code, newPin } = req.validated?.body as ResetPinInput;
+		const userAgent = req.get('user-agent') ?? null;
+
+		const { rawToken, session } = await resetPinWithOtp({
+			phone,
+			code,
+			newPin,
+			userAgent,
+		});
+
+		setSessionCookie(res, rawToken, session.expiresAt);
+
+		res.status(200).json({ pinReset: true });
 	},
 );
 
