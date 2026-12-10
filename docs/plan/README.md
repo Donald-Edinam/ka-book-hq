@@ -54,7 +54,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M09` | Argon2id 4-digit PIN set, unlock, reset & lockout counters | `routes/auth.ts`, `services/pin.ts` | `[x]` |
 | `M10` | `requireOwner` + `shopScope` middleware & `/me`, `/logout(-all)` | `middleware/auth.ts`, `shopScope.ts`, `routes/auth.ts` | `[x]` |
 | `M11` | Shop profile, credit terms, voice flag & MoMo setup/name-check | `routes/shop.ts`, `payments/nameCheck.ts` | `[x]` |
-| `M12` | Shop CSV export, account closure & cross-shop isolation test suite | `routes/shop.ts`, `test/shop-isolation.test.ts` | `[ ]` |
+| `M12` | Shop CSV export, account closure & cross-shop isolation test suite | `routes/shop.ts`, `test/shop-isolation.test.ts` | `[x]` |
 
 ### Track 3 — Customers, Append-Only Ledger, Dashboard & Sync (`WBS 1.3` · R1)
 *File:* [03-customers-ledger-sync.md](./03-customers-ledger-sync.md)
