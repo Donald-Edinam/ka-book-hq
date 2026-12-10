@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import type { Prisma } from '@prisma/client';
+import { ERROR_CODES } from '@ka-book/shared';
 import prisma from '@/db/prisma';
 import config from '@/config/environment';
+import ApiError from '@/utils/ApiError';
 
 export const SESSION_COOKIE_NAME = 'kabook_session';
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30-day sliding window
@@ -76,4 +78,46 @@ export async function createOwnerSession({
 	});
 
 	return { rawToken, session };
+}
+
+/**
+ * Loads an active, non-revoked, unexpired Session + Owner from the request cookie.
+ * Throws 401 UNAUTHORIZED if missing, invalid, revoked, or expired.
+ */
+export async function loadActiveSessionFromCookie(
+	req: Request,
+	now: Date = new Date(),
+) {
+	const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
+	if (typeof rawToken !== 'string' || rawToken.length < 16) {
+		throw new ApiError(
+			401,
+			ERROR_CODES.UNAUTHORIZED,
+			'Please sign in to continue.',
+		);
+	}
+
+	const tokenHash = hashSessionToken(rawToken);
+	const session = await prisma.session.findUnique({
+		where: { tokenHash },
+		include: {
+			owner: {
+				include: { shop: true },
+			},
+		},
+	});
+
+	if (
+		!session ||
+		session.revokedAt !== null ||
+		session.expiresAt.getTime() <= now.getTime()
+	) {
+		throw new ApiError(
+			401,
+			ERROR_CODES.UNAUTHORIZED,
+			'Your session has expired. Please sign in again.',
+		);
+	}
+
+	return session;
 }

@@ -74,9 +74,9 @@
   - `POST /api/v1/auth/pin/reset`: requires fresh verified SMS OTP, resets PIN hash and clears lockout counters.
 
 ### 3. Acceptance Criteria
-- [ ] Correct PIN unlocks session and resets failure counter to 0.
-- [ ] 5th wrong PIN locks unlock endpoint for 15 minutes; 10th revokes active sessions.
-- [ ] PIN reset succeeds only with a valid fresh OTP.
+- [x] Correct PIN unlocks session and resets failure counter to 0.
+- [x] 5th wrong PIN locks unlock endpoint for 15 minutes; 10th revokes active sessions.
+- [x] PIN reset succeeds only with a valid fresh OTP.
 
 ### 4. Gotchas
 - Never log PIN inputs in error logs or request loggers (`morgan` / `pino`).
