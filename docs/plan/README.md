@@ -37,8 +37,8 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 
 | ID | Milestone | Scope (Target Files) | Status |
 | --- | --- | --- | --- |
-| `M01` | Full 10-entity Prisma schema & Neon migration config | `schema.prisma`, `.env.example` | `[ ]` |
-| `M02` | Shared Zod schemas, error codes & pesewa money helpers | `packages/shared/src/*` | `[ ]` |
+| `M01` | Full 10-entity Prisma schema & Neon migration config | `schema.prisma`, `.env.example` | `[x]` |
+| `M02` | Shared Zod schemas, error codes & pesewa money helpers | `packages/shared/src/*` | `[x]` |
 | `M03` | Pure ledger balance, overdue (>30d) & due-soon (≤14d) engine | `api/src/ledger/*`, unit tests | `[ ]` |
 | `M04` | Dev seed (2 shops, 40 customers) & balance reconciliation script | `prisma/seed.ts`, `src/ledger/reconcile.ts` | `[ ]` |
 | `M05` | API conventions: unified error shape, `validate(schema)` & cookies | `middleware/errors.ts`, `validate.ts`, `app.ts` | `[ ]` |
