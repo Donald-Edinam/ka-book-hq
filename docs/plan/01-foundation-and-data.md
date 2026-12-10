@@ -49,9 +49,9 @@
   - Add Zod schemas matching API boundaries: E.164 Ghana phone validation (`+233...`), 6-digit OTP, 4-digit PIN, shop settings, customer create/update/import, ledger entry create/reversal, product, order, sync batch (max 50 mutations), portal check (last 4 digits).
 
 ### 3. Acceptance Criteria
-- [ ] `bun --filter @ka-book/shared build` outputs clean `.js` + `.d.ts`.
-- [ ] Both `apps/api` and `apps/web` import types/schemas from `@ka-book/shared` with zero TS errors.
-- [ ] `formatGhs(123450)` produces `"GH₵ 1,234.50"` and rejects non-integers.
+- [x] `bun --filter @ka-book/shared build` outputs clean `.js` + `.d.ts`.
+- [x] Both `apps/api` and `apps/web` import types/schemas from `@ka-book/shared` with zero TS errors.
+- [x] `formatGhs(123450)` produces `"GH₵ 1,234.50"` and rejects non-integers.
 
 ### 4. Gotchas
 - Remember `packages/shared` compiles to CommonJS (`dist/`) so `apps/api`'s `tsc` `rootDir` never breaks.
