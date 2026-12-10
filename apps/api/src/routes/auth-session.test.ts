@@ -193,16 +193,20 @@ describe('GET /api/v1/auth/me, /logout, /logout-all & requireOwner/shopScope', (
 	});
 
 	it('requireOwner allows unlocked session through to shop-scoped route', async () => {
+		const record = buildSessionRecord({ pinUnlockedAt: new Date() });
 		vi.spyOn(prisma.session, 'findUnique').mockResolvedValueOnce(
-			buildSessionRecord({ pinUnlockedAt: new Date() }) as never,
+			record as never,
 		);
 		vi.spyOn(prisma.session, 'update').mockResolvedValue({} as never);
+		vi.spyOn(prisma.shop, 'findUnique').mockResolvedValueOnce(
+			record.owner.shop as never,
+		);
 
 		const res = await apiRequest()
 			.get('/api/v1/shop')
 			.set('Cookie', VALID_COOKIE);
 
-		// Passes auth & shopScope middleware and reaches the M11 route handler stub (501)
-		expect(res.status).toBe(501);
+		expect(res.status).toBe(200);
+		expect(res.body.shop.id).toBe('shop_100');
 	});
 });
