@@ -19,8 +19,8 @@
   - Rate limit: **5 requests per phone per hour**, **20 per IP per hour**.
 
 ### 3. Acceptance Criteria
-- [ ] Integration tests verify OTP record created hashed, 6th request for same phone within 1 hour returns `429 RATE_LIMITED`.
-- [ ] Logger never outputs the raw OTP code or full phone number (mask to last 4 digits).
+- [x] Integration tests verify OTP record created hashed, 6th request for same phone within 1 hour returns `429 RATE_LIMITED`.
+- [x] Logger never outputs the raw OTP code or full phone number (mask to last 4 digits).
 
 ### 4. Gotchas
 - Normalize Ghanaian phone numbers (`024...` → `+23324...`) before hashing/rate-limiting so users can't bypass limits with alternate formatting.
