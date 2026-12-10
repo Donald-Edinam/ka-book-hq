@@ -21,9 +21,9 @@
   - Create singleton Prisma client helper in `apps/api/src/db/prisma.ts`.
 
 ### 3. Acceptance Criteria
-- [ ] `prisma validate` and `prisma generate` succeed with zero warnings.
-- [ ] All 10 domain entities + `Session` exist with appropriate foreign keys and indexes (`shopId`, `customerId`, `createdAt`, `status`).
-- [ ] `bun --filter @ka-book/api typecheck` passes.
+- [x] `prisma validate` and `prisma generate` succeed with zero warnings.
+- [x] All 10 domain entities + `Session` exist with appropriate foreign keys and indexes (`shopId`, `customerId`, `createdAt`, `status`).
+- [x] `bun --filter @ka-book/api typecheck` passes.
 
 ### 4. Gotchas
 - Never make `LedgerEntry.amount` a `Float` or `Decimal`—integer pesewas prevent drift across JS/SQL.

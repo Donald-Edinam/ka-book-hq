@@ -8,75 +8,265 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum Language {
+  en
+  tw
+}
+
+enum MomoNetwork {
+  MTN
+  TELECEL
+  AT
+}
+
+enum LedgerEntryType {
+  CREDIT
+  PAYMENT_CASH
+  PAYMENT_MOMO
+  REVERSAL
+}
+
+enum LedgerEntrySource {
+  OWNER
+  ORDER
+  MOMO_WEBHOOK
+  SYNC
+  REVERSAL
+}
+
+enum OrderStatus {
+  NEW
+  ACCEPTED
+  DECLINED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+  REVIEW_REQUIRED
+}
+
+enum SmsKind {
+  OTP
+  CREDIT_RECEIPT
+  PAYMENT_RECEIPT
+  REMINDER
+  ORDER_UPDATE
+}
+
+enum SmsStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  UNDELIVERED
+  FAILED
+}
+
 model Shop {
-  id        String     @id @default(cuid())
-  name      String
-  phone     String     @unique
-  currency  String     @default("GHS")
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  customers Customer[]
-  products  Product[]
-  orders    Order[]
+  id              String       @id @default(cuid())
+  name            String
+  area            String?
+  kind            String?
+  momoNumber      String?
+  momoNetwork     MomoNetwork?
+  language        Language     @default(en)
+  voiceGuide      Boolean      @default(true)
+  creditTermsDays Int          @default(30)
+  dailySmsCap     Int          @default(100)
+  closedAt        DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  owners      Owner[]
+  customers   Customer[]
+  entries     LedgerEntry[]
+  products    Product[]
+  orders      Order[]
+  payments    Payment[]
+  smsMessages SmsMessage[]
+  auditEvents AuditEvent[]
+}
+
+model Owner {
+  id                String    @id @default(cuid())
+  shopId            String
+  shop              Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  phone             String    @unique // E.164 format (+233...)
+  pinHash           String?   // Argon2id hash of 4-digit PIN
+  pinFailedAttempts Int       @default(0)
+  pinLockedUntil    DateTime?
+  lastSeenAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  sessions Session[]
+
+  @@index([shopId])
+}
+
+model Session {
+  id            String    @id @default(cuid())
+  ownerId       String
+  owner         Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique // SHA-256 of opaque session cookie
+  pinUnlockedAt DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+
+  @@index([ownerId])
+  @@index([expiresAt])
 }
 
 model Customer {
-  id          String        @id @default(cuid())
-  shopId      String
-  shop        Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  name        String
-  phone       String
-  portalToken String        @unique
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id                 String    @id @default(cuid())
+  shopId             String
+  shop               Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name               String
+  phone              String    // E.164 format, or deleted:<id> after Act 843 anonymisation
+  creditLimit        Int?      // Integer pesewas; null means no credit limit
+  portalTokenHash    String    @unique // SHA-256 of 32-byte URL-safe portal link token
+  portalFailedChecks Int       @default(0)
+  portalLockedUntil  DateTime?
+  lastReminderAt     DateTime?
+  archivedAt         DateTime?
+  anonymisedAt       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
   entries     LedgerEntry[]
   orders      Order[]
+  payments    Payment[]
+  smsMessages SmsMessage[]
 
-  @@index([shopId])
-}
-
-enum EntryDirection {
-  CREDIT
-  PAYMENT
+  @@unique([shopId, phone])
+  @@index([shopId, archivedAt])
+  @@index([shopId, updatedAt])
 }
 
 model LedgerEntry {
-  id          String         @id @default(cuid())
-  customerId  String
-  customer    Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  direction   EntryDirection
-  amountMinor Int
-  note        String?
-  occurredAt  DateTime       @default(now())
-  createdAt   DateTime       @default(now())
+  id         String            @id @default(cuid())
+  shopId     String
+  shop       Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type       LedgerEntryType
+  amount     Int               // Signed integer pesewas (+ CREDIT, - PAYMENT, opposite REVERSAL)
+  note       String?
+  items      Json?
+  clientId   String            // Client-generated UUID for idempotent offline writes
+  source     LedgerEntrySource @default(OWNER)
+  createdBy  String?
+  reversesId String?           @unique
+  reverses   LedgerEntry?      @relation("LedgerReversal", fields: [reversesId], references: [id])
+  reversedBy LedgerEntry?      @relation("LedgerReversal")
+  createdAt  DateTime          @default(now())
 
-  @@index([customerId])
+  @@unique([shopId, clientId])
+  @@index([shopId, customerId, createdAt])
+  @@index([shopId, createdAt])
 }
 
 model Product {
-  id         String   @id @default(cuid())
-  shopId     String
-  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  name       String
-  priceMinor Int
-  inStock    Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  price     Int      // Integer pesewas
+  photoUrl  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([shopId])
+  @@index([shopId, active])
 }
 
 model Order {
-  id         String   @id @default(cuid())
-  shopId     String
-  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  customerId String
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  totalMinor Int
-  status     String   @default("PENDING")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id            String      @id @default(cuid())
+  shopId        String
+  shop          Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customerId    String
+  customer      Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  status        OrderStatus @default(NEW)
+  lines         Json        // Snapshot of line items & unit prices in pesewas
+  total         Int         // Integer pesewas
+  declineReason String?
+  decidedAt     DateTime?
+  ledgerEntryId String?     @unique
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
-  @@index([shopId])
-  @@index([customerId])
+  @@index([shopId, status, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  shopId        String
+  shop          Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  amount        Int           // Positive integer pesewas
+  provider      String        // e.g. "paystack", "hubtel", "mock"
+  providerRef   String        @unique
+  status        PaymentStatus @default(PENDING)
+  rawEvent      Json?
+  ledgerEntryId String?       @unique
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([shopId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+model SmsMessage {
+  id          String    @id @default(cuid())
+  shopId      String?
+  shop        Shop?     @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  toPhone     String    // E.164 recipient phone
+  kind        SmsKind
+  body        String
+  providerId  String?   @unique
+  status      SmsStatus @default(QUEUED)
+  attempts    Int       @default(0)
+  lastError   String?
+  sendAfter   DateTime  @default(now())
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, sendAfter])
+  @@index([shopId, customerId, createdAt])
+  @@index([shopId, kind, createdAt])
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String    // E.164 format
+  codeHash   String    // Hash of 6-digit OTP
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model AuditEvent {
+  id       String   @id @default(cuid())
+  shopId   String
+  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  actor    String   // ownerId, "system", "webhook", or "portal"
+  action   String
+  targetId String?
+  metadata Json?
+  at       DateTime @default(now())
+
+  @@index([shopId, at])
 }
