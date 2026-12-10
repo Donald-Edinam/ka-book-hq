@@ -79,8 +79,8 @@
     - `computeCreditLeft(creditLimit, balance)`.
 
 ### 3. Acceptance Criteria
-- [ ] Vitest configured in `apps/api` and all unit tests pass (`bun --filter @ka-book/api test`).
-- [ ] Tests cover: zero balance, partial payments, full settlement, overpayment/surplus, reversal + replacement entry, exact 14-day due-soon boundary, exact 30-day overdue boundary, and custom shop credit terms.
+- [x] Vitest configured in `apps/api` and all unit tests pass (`bun --filter @ka-book/api test`).
+- [x] Tests cover: zero balance, partial payments, full settlement, overpayment/surplus, reversal + replacement entry, exact 14-day due-soon boundary, exact 30-day overdue boundary, and custom shop credit terms.
 
 ### 4. Gotchas
 - Overdue is NOT just "oldest credit ever"—if a customer paid off an old credit and took a new one yesterday, FIFO settlement ensures they are NOT falsely marked overdue!
