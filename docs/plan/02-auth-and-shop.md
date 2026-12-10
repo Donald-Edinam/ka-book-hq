@@ -101,8 +101,8 @@
   - Endpoints: `GET /api/v1/auth/me` (owner + shop summary + plan flags), `POST /api/v1/auth/logout` (current session), `POST /api/v1/auth/logout-all` (delete all sessions for owner).
 
 ### 3. Acceptance Criteria
-- [ ] `/auth/me` returns owner + shop summary; returns `401 UNAUTHORIZED` without cookie or after logout.
-- [ ] `/auth/logout-all` invalidates cookies on all simulated devices simultaneously.
+- [x] `/auth/me` returns owner + shop summary; returns `401 UNAUTHORIZED` without cookie or after logout.
+- [x] `/auth/logout-all` invalidates cookies on all simulated devices simultaneously.
 
 ### 4. Gotchas
 - Never accept `shopId` from `req.body`, `req.query`, or `req.params` on any owner route.
