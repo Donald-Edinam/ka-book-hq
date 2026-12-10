@@ -49,7 +49,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 
 | ID | Milestone | Scope (Target Files) | Status |
 | --- | --- | --- | --- |
-| `M07` | OTP generation, hashing, rate limits & `/auth/otp` (+ voice call) | `routes/auth.ts`, `middleware/rateLimit.ts`, `services/otp.ts` | `[ ]` |
+| `M07` | OTP generation, hashing, rate limits & `/auth/otp` (+ voice call) | `routes/auth.ts`, `middleware/rateLimit.ts`, `services/otp.ts` | `[x]` |
 | `M08` | OTP verification, owner provisioning & `HttpOnly` sliding session | `routes/auth.ts`, `services/session.ts` | `[ ]` |
 | `M09` | Argon2id 4-digit PIN set, unlock, reset & lockout counters | `routes/auth.ts`, `services/pin.ts` | `[ ]` |
 | `M10` | `requireOwner` + `shopScope` middleware & `/me`, `/logout(-all)` | `middleware/auth.ts`, `shopScope.ts`, `routes/auth.ts` | `[ ]` |
