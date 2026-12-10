@@ -127,8 +127,8 @@
   - `POST /api/v1/shop/momo/name-check`: calls gateway adapter (or mock locally) to resolve account name for *"Is this you?"* confirmation.
 
 ### 3. Acceptance Criteria
-- [ ] Integration tests cover `GET /shop`, `PATCH /shop`, `PUT /shop/momo`, and `POST /shop/momo/name-check`.
-- [ ] Settings updates emit `AuditEvent` rows.
+- [x] Integration tests cover `GET /shop`, `PATCH /shop`, `PUT /shop/momo`, and `POST /shop/momo/name-check`.
+- [x] Settings updates emit `AuditEvent` rows.
 
 ### 4. Gotchas
 - Validate `creditTermsDays` within sensible bounds (e.g., `1`–`365`) so overdue math never divides or breaks on negative days.
