@@ -12,6 +12,7 @@ import {
 	type UnlockPinInput,
 } from '@ka-book/shared';
 import prisma from '@/db/prisma';
+import { requireSession } from '@/middleware/auth';
 import { authRateLimiter, otpIpRateLimiter } from '@/middleware/rateLimit';
 import { validate } from '@/middleware/validate';
 import { consumeOtp, requestOtp } from '@/services/otp';
@@ -213,5 +214,65 @@ router.post(
 		res.status(200).json({ pinReset: true });
 	},
 );
+
+router.get('/me', requireSession, (req, res) => {
+	const owner = req.owner!;
+	res.status(200).json({
+		owner: {
+			id: owner.id,
+			phone: owner.phone,
+			shopId: owner.shopId,
+			hasPin: owner.hasPin,
+			pinUnlocked: owner.pinUnlocked,
+		},
+		shop: owner.shop,
+		plan: {
+			tier: 'free',
+			multiStaff: false,
+			livePayments: false,
+		},
+	});
+});
+
+router.post('/logout', requireSession, async (req, res) => {
+	await prisma.session.update({
+		where: { id: req.sessionId! },
+		data: { revokedAt: new Date() },
+	});
+
+	clearSessionCookie(res);
+	res.status(200).json({ loggedOut: true });
+});
+
+router.post('/logout-all', requireSession, async (req, res) => {
+	const owner = req.owner!;
+	const now = new Date();
+
+	const revokedCount = await prisma.$transaction(async (tx) => {
+		const result = await tx.session.updateMany({
+			where: {
+				ownerId: owner.id,
+				revokedAt: null,
+			},
+			data: {
+				revokedAt: now,
+			},
+		});
+
+		await tx.auditEvent.create({
+			data: {
+				shopId: owner.shopId,
+				actor: owner.id,
+				action: 'LOGOUT_ALL',
+				targetId: owner.id,
+			},
+		});
+
+		return result.count;
+	});
+
+	clearSessionCookie(res);
+	res.status(200).json({ loggedOutAll: true, revokedCount });
+});
 
 export default router;
