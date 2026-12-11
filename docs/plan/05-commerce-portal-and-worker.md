@@ -45,8 +45,8 @@
   - `POST /api/v1/uploads/product-photo`: returns a short-lived signed upload URL (type-restricted to JPEG/PNG/WebP, max 2 MB).
 
 ### 3. Acceptance Criteria
-- [ ] Cross-shop product edit returns `404`.
-- [ ] Signed upload rejects non-image MIME types and oversized requests.
+- [x] Cross-shop product edit returns `404`.
+- [x] Signed upload rejects non-image MIME types and oversized requests.
 
 ### 4. Gotchas
 - Do NOT track inventory/stock quantities—stock management is explicitly out of scope.
