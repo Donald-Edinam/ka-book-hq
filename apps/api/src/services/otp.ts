@@ -132,6 +132,9 @@ export async function requestOtp({
 	});
 
 	logger.info(`OTP requested for ${maskPhone(phone)} via ${channel}`);
+	if (!config.isProduction && process.env.NODE_ENV !== 'test') {
+		logger.info(`[DEV/SANDBOX OTP] ${maskPhone(phone)} -> ${code}`);
+	}
 
 	return {
 		sent: true,
