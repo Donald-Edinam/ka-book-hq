@@ -161,6 +161,7 @@ export function ForCustomersSection() {
               {/* Action buttons (visual preview) */}
               <div className="flex flex-col gap-2">
                 <div className="flex h-11 items-center justify-center gap-2 rounded-md bg-accent text-[13px] font-bold text-on-accent">
+                  <Icon name="wallet" size={15} />
                   <span>Pay with MoMo</span>
                 </div>
                 <div className="flex h-11 items-center justify-center gap-2 rounded-md border-[1.5px] border-line-strong bg-surface-raised text-[13px] font-bold text-ink">

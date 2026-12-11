@@ -22,7 +22,10 @@ export type IconName =
   | "users"
   | "shield"
   | "wifi-off"
-  | "x";
+  | "x"
+  | "gift"
+  | "smartphone"
+  | "wallet";
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "children"> {
   name: IconName;
