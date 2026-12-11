@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M16 (System, Auth & Session, Shop & Settings, Customers, and Ledger including Reversals).*',
+			'*Currently documents all endpoints implemented through Milestone M17 (System, Auth & Session, Shop & Settings, Customers, Ledger, and Dashboard & Notifications).*',
 		].join('\n'),
 	},
 	servers: [
@@ -58,6 +58,10 @@ export const openApiSpec = {
 		{
 			name: 'Ledger',
 			description: 'Append-only CREDIT, PAYMENT_CASH, and REVERSAL entries with idempotency, audit trail, and transactional SMS outbox',
+		},
+		{
+			name: 'Dashboard & Notifications',
+			description: 'Owner book aggregates (owed total, overdue, due soon, paid this week in GMT) and notification bell',
 		},
 	],
 	components: {
@@ -203,6 +207,39 @@ export const openApiSpec = {
 						},
 					},
 					createdAt: { type: 'string', format: 'date-time' },
+				},
+			},
+			DashboardSummary: {
+				type: 'object',
+				properties: {
+					totalOwedPesewas: { type: 'integer', example: 48500 },
+					overdueCount: { type: 'integer', example: 2 },
+					overdueTotalPesewas: { type: 'integer', example: 32000 },
+					dueSoonCount: { type: 'integer', example: 1 },
+					dueSoonTotalPesewas: { type: 'integer', example: 16500 },
+					paidThisWeekPesewas: { type: 'integer', example: 15000 },
+					activeCustomerCount: { type: 'integer', example: 12 },
+					overdueCustomers: {
+						type: 'array',
+						items: { $ref: '#/components/schemas/CustomerSummary' },
+					},
+					weekStartAt: { type: 'string', format: 'date-time' },
+					asOf: { type: 'string', format: 'date-time' },
+				},
+			},
+			NotificationItem: {
+				type: 'object',
+				properties: {
+					id: { type: 'string', example: 'order:ord_1' },
+					type: { type: 'string', enum: ['NEW_ORDER', 'MOMO_PAYMENT', 'FAILED_SMS'] },
+					title: { type: 'string', example: 'New order from Kofi Mechanic' },
+					body: { type: 'string' },
+					customerId: { type: ['string', 'null'] },
+					customerName: { type: ['string', 'null'] },
+					targetId: { type: 'string' },
+					amountPesewas: { type: ['integer', 'null'], example: 5000 },
+					createdAt: { type: 'string', format: 'date-time' },
+					read: { type: 'boolean', example: false },
 				},
 			},
 		},
@@ -1054,6 +1091,89 @@ export const openApiSpec = {
 					'404': errorResponse('Ledger entry not found in this shop'),
 					'409': errorResponse('Already reversed (ALREADY_REVERSED) or settled MoMo payment (CONFLICT)'),
 					'429': errorResponse('Shop write rate limit exceeded (30/min)'),
+				},
+			},
+		},
+
+		/* -------------------- Dashboard & Notifications -------------------- */
+		'/dashboard': {
+			get: {
+				tags: ['Dashboard & Notifications'],
+				summary: 'Get owner dashboard totals and overdue preview',
+				description:
+					'Computes `totalOwedPesewas` (sum of positive active customer balances; overpaid surpluses never reduce others), overdue/due-soon counts and totals, `paidThisWeekPesewas` (GMT Monday-to-Sunday window, `PAYMENT_CASH` + `PAYMENT_MOMO` net of payment reversals), and up to 5 top overdue customers.',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'Shop dashboard summary',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								dashboard: { $ref: '#/components/schemas/DashboardSummary' },
+							},
+						}),
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+		'/notifications': {
+			get: {
+				tags: ['Dashboard & Notifications'],
+				summary: 'List owner bell notifications (new orders, MoMo payments, failed SMS)',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'Newest-first notifications and unread counter',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								notifications: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/NotificationItem' },
+								},
+								unreadCount: { type: 'integer', example: 3 },
+							},
+						}),
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+		'/notifications/read': {
+			post: {
+				tags: ['Dashboard & Notifications'],
+				summary: 'Mark specific notification IDs or all notifications as read',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							ids: {
+								type: 'array',
+								maxItems: 100,
+								items: { type: 'string' },
+								example: ['order:ord_1', 'payment:pay_2'],
+							},
+							all: { type: 'boolean', example: true },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Notifications marked as read',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								markedAll: { type: 'boolean', example: true },
+								markedCount: { type: 'integer', example: 2 },
+								readAt: { type: 'string', format: 'date-time' },
+							},
+						}),
+					},
+					'400': errorResponse('Validation error (neither ids nor all=true provided)'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
 				},
 			},
 		},
