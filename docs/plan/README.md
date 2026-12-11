@@ -126,6 +126,19 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M51` | Admin UI Step B: Overview, Shops (+ Pause), Customer Lookup ("Why you looked") & Transactions | `app/admin/{page,shops,customers,transactions}/*` | `[ ]` |
 | `M52` | Admin UI Step C: MoMo Payments, SMS, Security/Privacy Settings & Playwright Admin E2E | `app/admin/{payments,sms,settings}/*`, `tests/e2e/admin-rbac.spec.ts` | `[ ]` |
 
+### Track 8 — Shop Owner Mobile App — Expo / React Native (`M53`–`M59`)
+*File:* [08-mobile-owner-app.md](./08-mobile-owner-app.md)
+
+| ID | Milestone | Scope (Target Files) | Status |
+| --- | --- | --- | --- |
+| `M53` | Expo workspace scaffold (`apps/mobile`), theme tokens & mobile Bearer session support | `apps/mobile/*`, `apps/api/src/services/session.ts` | `[x]` |
+| `M54` | Offline SQLite store, sync outbox engine (`/sync`) & `expo-secure-store` vault | `apps/mobile/src/lib/db.ts`, `sync.ts`, `auth.ts` | `[ ]` |
+| `M55` | Mobile design system primitives (`MoneyKeypad`, `PinPad`, `CustomerRow`) & EN/TW audio | `apps/mobile/src/components/*` | `[ ]` |
+| `M56` | Owner onboarding, OTP sign-in, 4-digit PIN lock & shop/MoMo setup | `apps/mobile/src/app/(auth)/*` | `[ ]` |
+| `M57` | Home dashboard, overdue-first customer book & native `expo-contacts` import | `apps/mobile/src/app/(tabs)/*` | `[ ]` |
+| `M58` | Fast offline-first Credit / Cash payment recording & entry reversal | `apps/mobile/src/app/customer/[id].tsx` | `[ ]` |
+| `M59` | Products (camera → R2), Credit orders, Reminders & EAS Android APK build config | `apps/mobile/eas.json`, `products/*`, `orders/*` | `[ ]` |
+
 ---
 
 ## Release Gate Alignment

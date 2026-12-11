@@ -210,4 +210,22 @@ describe('GET /api/v1/auth/me, /logout, /logout-all & requireOwner/shopScope', (
 		expect(res.status).toBe(200);
 		expect(res.body.shop.id).toBe('shop_100');
 	});
+
+	it('requireOwner also accepts Authorization: Bearer <opaque-token> for Expo mobile clients', async () => {
+		const record = buildSessionRecord({ pinUnlockedAt: new Date() });
+		vi.spyOn(prisma.session, 'findUnique').mockResolvedValueOnce(
+			record as never,
+		);
+		vi.spyOn(prisma.session, 'update').mockResolvedValue({} as never);
+		vi.spyOn(prisma.shop, 'findUnique').mockResolvedValueOnce(
+			record.owner.shop as never,
+		);
+
+		const res = await apiRequest()
+			.get('/api/v1/shop')
+			.set('Authorization', 'Bearer mobile-opaque-session-token-123456');
+
+		expect(res.status).toBe(200);
+		expect(res.body.shop.id).toBe('shop_100');
+	});
 });

@@ -80,16 +80,32 @@ export async function createOwnerSession({
 	return { rawToken, session };
 }
 
+export function readOwnerSessionToken(req: Request): string | null {
+	const fromCookie = req.cookies?.[SESSION_COOKIE_NAME];
+	if (typeof fromCookie === 'string' && fromCookie.length >= 16) {
+		return fromCookie;
+	}
+	const authHeader = req.get('authorization')?.trim();
+	if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+		const bearer = authHeader.slice(7).trim();
+		if (bearer.length >= 16) {
+			return bearer;
+		}
+	}
+	return null;
+}
+
 /**
- * Loads an active, non-revoked, unexpired Session + Owner from the request cookie.
+ * Loads an active, non-revoked, unexpired Session + Owner from the request cookie
+ * or mobile Authorization: Bearer <opaque-token> header.
  * Throws 401 UNAUTHORIZED if missing, invalid, revoked, or expired.
  */
 export async function loadActiveSessionFromCookie(
 	req: Request,
 	now: Date = new Date(),
 ) {
-	const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
-	if (typeof rawToken !== 'string' || rawToken.length < 16) {
+	const rawToken = readOwnerSessionToken(req);
+	if (!rawToken) {
 		throw new ApiError(
 			401,
 			ERROR_CODES.UNAUTHORIZED,
