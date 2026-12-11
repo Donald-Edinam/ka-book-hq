@@ -88,6 +88,10 @@ export const openApiSpec = {
 			description: 'Staff role management, 48h @kabook.app invites, session revocation on disable, and append-only audit log',
 		},
 		{
+			name: 'Admin Operations',
+			description: 'Platform overview, shop pause/flag/sign-out, reason-logged customer lookup, phone reveal, and read-only transactions',
+		},
+		{
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
@@ -2069,6 +2073,112 @@ export const openApiSpec = {
 				tags: ['Admin Auth & MFA'],
 				summary: 'Revoke current kb_admin session and clear cookie',
 				responses: { '200': { description: 'Logged out' } },
+			},
+		},
+
+		/* -------------------- Admin Operations -------------------- */
+		'/admin/overview': {
+			get: {
+				tags: ['Admin Operations'],
+				summary: 'Platform-wide overview metrics (overview.read)',
+				parameters: [
+					{ name: 'range', in: 'query', schema: { type: 'string', enum: ['7d', '30d', 'all'] } },
+				],
+				responses: { '200': { description: 'Platform overview' } },
+			},
+		},
+		'/admin/shops': {
+			get: {
+				tags: ['Admin Operations'],
+				summary: 'List shops with masked owner phones (shops.read)',
+				responses: { '200': { description: 'Paginated shop list' } },
+			},
+		},
+		'/admin/shops/{id}': {
+			get: {
+				tags: ['Admin Operations'],
+				summary: 'Shop detail with metrics and masked owner phone (shops.read)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Shop detail' }, '404': errorResponse('Shop not found') },
+			},
+		},
+		'/admin/shops/{id}/pause': {
+			post: {
+				tags: ['Admin Operations'],
+				summary: 'Pause a shop read-only (shops.pause + step-up + reason)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Shop paused' }, '401': errorResponse('STEP_UP_REQUIRED') },
+			},
+		},
+		'/admin/shops/{id}/unpause': {
+			post: {
+				tags: ['Admin Operations'],
+				summary: 'Unpause a shop back to ACTIVE (shops.pause + step-up + reason)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Shop unpaused' }, '401': errorResponse('STEP_UP_REQUIRED') },
+			},
+		},
+		'/admin/shops/{id}/flag': {
+			post: {
+				tags: ['Admin Operations'],
+				summary: 'Flag a shop for review (shops.pause + reason)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Shop flagged' } },
+			},
+			delete: {
+				tags: ['Admin Operations'],
+				summary: 'Clear flag on a shop (shops.pause + reason)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Shop unflagged' } },
+			},
+		},
+		'/admin/shops/{id}/sign-out-owner': {
+			post: {
+				tags: ['Admin Operations'],
+				summary: 'Revoke all active owner sessions for a shop (shops.reset_owner_sessions + reason)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Owner sessions revoked' } },
+			},
+		},
+		'/admin/customers': {
+			get: {
+				tags: ['Admin Operations'],
+				summary: 'Reason-logged customer lookup with masked phones (customers.read + reason)',
+				parameters: [
+					{ name: 'phone', in: 'query', schema: { type: 'string' } },
+					{ name: 'query', in: 'query', schema: { type: 'string' } },
+					{ name: 'reason', in: 'query', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Masked customer matches' },
+					'400': errorResponse('Reason (5-300 chars) required'),
+				},
+			},
+		},
+		'/admin/customers/{id}': {
+			get: {
+				tags: ['Admin Operations'],
+				summary: 'Customer detail with masked phone and recent entries (customers.read)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Customer detail (phone masked)' } },
+			},
+		},
+		'/admin/customers/{id}/phone': {
+			post: {
+				tags: ['Admin Operations'],
+				summary: 'Reveal full E.164 phone number with reason (customers.read_phone + reason)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: {
+					'200': { description: 'Full phone revealed and logged' },
+					'403': errorResponse('Missing customers.read_phone permission'),
+				},
+			},
+		},
+		'/admin/transactions': {
+			get: {
+				tags: ['Admin Operations'],
+				summary: 'Read-only platform ledger stream with masked customer phones (ledger.read)',
+				responses: { '200': { description: 'Paginated read-only ledger entries' } },
 			},
 		},
 
