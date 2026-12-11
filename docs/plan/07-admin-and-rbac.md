@@ -174,9 +174,9 @@
   - Mount all admin sub-routers under `/api/v1/admin` in `apps/api/src/routes/index.ts` and document all **43 `/admin/*` endpoints** in Scalar OpenAPI (`apps/api/src/docs/openapi.ts`).
 
 ### 3. Acceptance Criteria
-- [ ] `GET /admin/settings` never returns full API keys or webhook secrets (last 4 characters only).
-- [ ] `POST /admin/payments/:id/settle` uses the exact same idempotent settlement code path as `POST /webhooks/payments`.
-- [ ] All 43 admin routes appear cleanly under `Admin · *` tags in `/api/v1/docs`.
+- [x] `GET /admin/settings` never returns full API keys or webhook secrets (last 4 characters only).
+- [x] `POST /admin/payments/:id/settle` uses the exact same idempotent settlement code path as `POST /webhooks/payments`.
+- [x] All 43 admin routes appear cleanly under `Admin · *` tags in `/api/v1/docs`.
 
 ### 4. Gotchas
 - Keep `/admin/auth/*` mounted separately from the `requireAdmin`-guarded work router so public sign-in works while every work route enforces `requireAdmin` + `can()`.

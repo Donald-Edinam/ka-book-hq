@@ -92,6 +92,10 @@ export const openApiSpec = {
 			description: 'Platform overview, shop pause/flag/sign-out, reason-logged customer lookup, phone reveal, and read-only transactions',
 		},
 		{
+			name: 'Admin Payments, SMS & Settings',
+			description: 'Gateway payment recheck/settle, SMS monitoring/retry, masked provider settings, data exports, and Act 843 privacy requests',
+		},
+		{
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
@@ -2262,6 +2266,88 @@ export const openApiSpec = {
 					'200': { description: 'Paginated audit events' },
 					'403': errorResponse('Missing audit.read permission'),
 				},
+			},
+		},
+
+		/* -------------------- Admin Payments, SMS & Settings -------------------- */
+		'/admin/payments': {
+			get: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'List platform MoMo payments with masked customer phones (payments.read)',
+				responses: { '200': { description: 'Paginated payments' } },
+			},
+		},
+		'/admin/payments/recheck': {
+			post: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Recheck pending MoMo payments with gateway (payments.recheck)',
+				responses: { '200': { description: 'Reconciliation summary' } },
+			},
+		},
+		'/admin/payments/{id}/settle': {
+			post: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Verify gateway status and settle stuck payment via shared webhook handler (payments.recheck)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Payment settled or terminal status updated' } },
+			},
+		},
+		'/admin/sms': {
+			get: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'List platform SMS messages with masked recipient phones (sms.read)',
+				responses: { '200': { description: 'Paginated SMS messages' } },
+			},
+		},
+		'/admin/sms/summary': {
+			get: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'SMS delivery status counts and active provider (sms.read)',
+				responses: { '200': { description: 'SMS summary' } },
+			},
+		},
+		'/admin/sms/{id}/retry': {
+			post: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Re-queue a failed or undelivered SMS (sms.retry)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'SMS re-queued' } },
+			},
+		},
+		'/admin/settings': {
+			get: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Read-only provider config (secrets masked to last 4 chars) & security policy (settings.read)',
+				responses: { '200': { description: 'Masked settings' } },
+			},
+		},
+		'/admin/settings/security': {
+			patch: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Update admin security policy (settings.security.manage + step-up)',
+				responses: { '200': { description: 'Security settings updated' } },
+			},
+		},
+		'/admin/exports': {
+			post: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Queue a CSV data export (data.export + step-up)',
+				responses: { '202': { description: 'Export queued' } },
+			},
+		},
+		'/admin/privacy-requests': {
+			get: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'List Ghana Act 843 privacy requests (settings.read)',
+				responses: { '200': { description: 'Privacy requests' } },
+			},
+		},
+		'/admin/privacy-requests/{id}/complete': {
+			post: {
+				tags: ['Admin Payments, SMS & Settings'],
+				summary: 'Complete a privacy request and run Act 843 anonymisation if delete (privacy_requests.manage + step-up)',
+				parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+				responses: { '200': { description: 'Privacy request completed' } },
 			},
 		},
 
