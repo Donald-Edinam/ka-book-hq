@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M18 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, and Offline Sync).*',
+			'*Currently documents all endpoints implemented through Milestone M31 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, and Products).*',
 		].join('\n'),
 	},
 	servers: [
@@ -67,6 +67,10 @@ export const openApiSpec = {
 			name: 'Offline Sync',
 			description: 'Batch offline outbox push (max 50 mutations) and monotonic server-cursor pull',
 		},
+		{
+			name: 'Products',
+			description: 'Shop product catalogue (no stock tracking) and Cloudflare R2 signed photo uploads',
+		},
 	],
 	components: {
 		securitySchemes: {
@@ -92,6 +96,13 @@ export const openApiSpec = {
 				required: true,
 				schema: { type: 'string' },
 				description: 'Ledger entry ID (scoped strictly to the authenticated shop)',
+			},
+			productId: {
+				name: 'id',
+				in: 'path',
+				required: true,
+				schema: { type: 'string' },
+				description: 'Product ID (scoped strictly to the authenticated shop)',
 			},
 			idempotencyKey: {
 				name: 'Idempotency-Key',
@@ -244,6 +255,19 @@ export const openApiSpec = {
 					amountPesewas: { type: ['integer', 'null'], example: 5000 },
 					createdAt: { type: 'string', format: 'date-time' },
 					read: { type: 'boolean', example: false },
+				},
+			},
+			Product: {
+				type: 'object',
+				properties: {
+					id: { type: 'string', example: 'prod_1' },
+					shopId: { type: 'string', example: 'shop_1' },
+					name: { type: 'string', example: 'Perfumed Rice (5kg)' },
+					pricePesewas: { type: 'integer', example: 12500 },
+					photoUrl: { type: ['string', 'null'], example: 'https://media.kabook.app/shops/shop_1/products/abc.jpg' },
+					active: { type: 'boolean', example: true },
+					createdAt: { type: 'string', format: 'date-time' },
+					updatedAt: { type: 'string', format: 'date-time' },
 				},
 			},
 		},
@@ -1271,6 +1295,146 @@ export const openApiSpec = {
 					'400': errorResponse('Validation error (batch > 50 items or malformed cursor)'),
 					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
 					'429': errorResponse('Shop write rate limit exceeded (30/min)'),
+				},
+			},
+		},
+
+		/* -------------------- Products -------------------- */
+		'/products': {
+			get: {
+				tags: ['Products'],
+				summary: 'List all active and hidden products for the shop',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'Shop product catalogue',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								products: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/Product' },
+								},
+							},
+						}),
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+			post: {
+				tags: ['Products'],
+				summary: 'Add a product to the shop catalogue (integer pesewas, no stock tracking)',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['name', 'pricePesewas'],
+						properties: {
+							name: { type: 'string', example: 'Perfumed Rice (5kg)' },
+							pricePesewas: { type: 'integer', minimum: 1, example: 12500 },
+							photoUrl: { type: ['string', 'null'], format: 'uri' },
+						},
+					}),
+				},
+				responses: {
+					'201': {
+						description: 'Product created',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								product: { $ref: '#/components/schemas/Product' },
+							},
+						}),
+					},
+					'400': errorResponse('Validation error'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+		'/products/{id}': {
+			patch: {
+				tags: ['Products'],
+				summary: 'Edit product details or hide with active=false (never hard-deleted)',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/productId' }],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							name: { type: 'string' },
+							pricePesewas: { type: 'integer', minimum: 1 },
+							photoUrl: { type: ['string', 'null'], format: 'uri' },
+							active: { type: 'boolean', example: false },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Product updated',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								product: { $ref: '#/components/schemas/Product' },
+							},
+						}),
+					},
+					'400': errorResponse('Validation error'),
+					'404': errorResponse('Product not found in this shop'),
+				},
+			},
+		},
+		'/uploads/product-photo': {
+			post: {
+				tags: ['Products'],
+				summary: 'Generate a short-lived Cloudflare R2 signed PUT upload URL (JPEG/PNG/WebP, max 2 MB)',
+				description:
+					'Returns an AWS S3v4 presigned PUT URL targeting Cloudflare R2 with `Content-Type` and `Content-Length` locked into `X-Amz-SignedHeaders` (5-minute expiry). Upload directly from the browser, then save `publicUrl` on the product.',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['contentType', 'sizeBytes'],
+						properties: {
+							contentType: {
+								type: 'string',
+								enum: ['image/jpeg', 'image/png', 'image/webp'],
+								example: 'image/jpeg',
+							},
+							sizeBytes: {
+								type: 'integer',
+								minimum: 1,
+								maximum: 2097152,
+								example: 245760,
+							},
+						},
+					}),
+				},
+				responses: {
+					'201': {
+						description: 'Presigned Cloudflare R2 PUT upload details',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								upload: {
+									type: 'object',
+									properties: {
+										provider: { type: 'string', example: 'r2' },
+										method: { type: 'string', example: 'PUT' },
+										uploadUrl: { type: 'string', format: 'uri' },
+										publicUrl: { type: 'string', format: 'uri' },
+										key: { type: 'string' },
+										headers: { type: 'object' },
+										expiresInSeconds: { type: 'integer', example: 300 },
+									},
+								},
+							},
+						}),
+					},
+					'400': errorResponse('Invalid MIME type or file size exceeds 2 MB'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
 				},
 			},
 		},

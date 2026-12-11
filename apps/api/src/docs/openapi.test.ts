@@ -27,6 +27,9 @@ describe('Scalar OpenAPI documentation routes', () => {
 		expect(documentedPaths).toContain('/notifications');
 		expect(documentedPaths).toContain('/notifications/read');
 		expect(documentedPaths).toContain('/sync');
+		expect(documentedPaths).toContain('/products');
+		expect(documentedPaths).toContain('/products/{id}');
+		expect(documentedPaths).toContain('/uploads/product-photo');
 		expect(documentedPaths.length).toBe(Object.keys(openApiSpec.paths).length);
 	});
 
