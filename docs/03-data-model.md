@@ -12,7 +12,7 @@ The ledger is the single source of truth: every credit, payment, and correction 
 | `Owner` | `id`, `shopId`, `phone` (E.164), `pinHash`, `lastSeenAt` | PIN hashed with Argon2id |
 | `Customer` | `id`, `shopId`, `name`, `phone`, `creditLimit` (pesewas, nullable), `portalToken`, `createdAt`, `archivedAt` | Phone unique per shop |
 | `LedgerEntry` | `id`, `shopId`, `customerId`, `type`, `amount` (pesewas, signed), `note`, `items` (json), `clientId`, `source`, `createdAt`, `createdBy`, `reversesId` | Append-only |
-| `Product` | `id`, `shopId`, `name`, `price` (pesewas), `photoUrl`, `active` | Catalogue for credit orders |
+| `Product` | `id`, `shopId`, `name`, `category` (required), `price` (pesewas), `photoUrl`, `active` | Catalogue for credit orders |
 | `Order` | `id`, `shopId`, `customerId`, `status`, `lines` (json), `total`, `decidedAt` | Accepted order creates a `LedgerEntry` |
 | `Payment` | `id`, `shopId`, `customerId`, `amount`, `provider`, `providerRef`, `status`, `rawEvent` (json) | Confirmed payment creates a `LedgerEntry` |
 | `SmsMessage` | `id`, `shopId`, `customerId`, `kind`, `body`, `providerId`, `status`, `attempts`, `sendAfter` | Receipt, reminder, sign-in code |

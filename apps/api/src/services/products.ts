@@ -1,6 +1,7 @@
 import {
 	ERROR_CODES,
 	type CreateProductInput,
+	type ListProductsQuery,
 	type UpdateProductInput,
 } from '@ka-book/shared';
 import prisma from '@/db/prisma';
@@ -10,6 +11,7 @@ export interface ProductPublicView {
 	id: string;
 	shopId: string;
 	name: string;
+	category: string;
 	pricePesewas: number;
 	photoUrl: string | null;
 	active: boolean;
@@ -21,6 +23,7 @@ const PRODUCT_SELECT = {
 	id: true,
 	shopId: true,
 	name: true,
+	category: true,
 	price: true,
 	photoUrl: true,
 	active: true,
@@ -32,6 +35,7 @@ function toProductView(row: {
 	id: string;
 	shopId: string;
 	name: string;
+	category: string;
 	price: number;
 	photoUrl: string | null;
 	active: boolean;
@@ -42,6 +46,7 @@ function toProductView(row: {
 		id: row.id,
 		shopId: row.shopId,
 		name: row.name,
+		category: row.category,
 		pricePesewas: row.price,
 		photoUrl: row.photoUrl,
 		active: row.active,
@@ -52,11 +57,19 @@ function toProductView(row: {
 
 export async function listShopProducts(params: {
 	shopId: string;
+	query?: ListProductsQuery;
 }): Promise<{ products: ProductPublicView[] }> {
+	const category = params.query?.category?.trim();
+
 	const rows = await prisma.product.findMany({
-		where: { shopId: params.shopId },
+		where: {
+			shopId: params.shopId,
+			...(category
+				? { category: { equals: category, mode: 'insensitive' } }
+				: {}),
+		},
 		select: PRODUCT_SELECT,
-		orderBy: [{ active: 'desc' }, { name: 'asc' }],
+		orderBy: [{ active: 'desc' }, { category: 'asc' }, { name: 'asc' }],
 	});
 
 	return { products: rows.map(toProductView) };
@@ -74,6 +87,7 @@ export async function createShopProduct(params: {
 			data: {
 				shopId,
 				name: input.name,
+				category: input.category,
 				price: input.pricePesewas,
 				photoUrl: input.photoUrl ?? null,
 				active: true,
@@ -89,6 +103,7 @@ export async function createShopProduct(params: {
 				targetId: product.id,
 				metadata: {
 					name: product.name,
+					category: product.category,
 					pricePesewas: product.price,
 				},
 			},
@@ -119,12 +134,14 @@ export async function updateShopProduct(params: {
 
 	const data: {
 		name?: string;
+		category?: string;
 		price?: number;
 		photoUrl?: string | null;
 		active?: boolean;
 	} = {};
 
 	if (updates.name !== undefined) data.name = updates.name;
+	if (updates.category !== undefined) data.category = updates.category;
 	if (updates.pricePesewas !== undefined) data.price = updates.pricePesewas;
 	if (updates.photoUrl !== undefined) data.photoUrl = updates.photoUrl;
 	if (updates.active !== undefined) data.active = updates.active;
