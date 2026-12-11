@@ -1,5 +1,5 @@
-import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
+import { AddCreditInteractiveMockup } from "./AddCreditInteractiveMockup";
 
 function TimeBadge({ label }: { label: string }) {
   return (
@@ -38,12 +38,12 @@ function SmsLockScreen({
   message: string;
 }) {
   return (
-    <div className="w-full max-w-[360px] rounded-[34px] bg-gradient-to-b from-[#1C4233] to-[#0D1A14] px-5 py-7 text-[#FFFAF0] shadow-lg">
+    <div className="group w-full max-w-[360px] rounded-[34px] bg-gradient-to-b from-[#1C4233] to-[#0D1A14] px-5 py-7 text-[#FFFAF0] shadow-lg transition-transform duration-300 hover:-translate-y-1">
       <p className="text-center text-[56px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
         {time}
       </p>
       <p className="mt-2 text-center text-[15px] text-[#FFFAF0]/75">{date}</p>
-      <div className="mt-5 rounded-[20px] bg-[#FFFAF0]/95 p-4 text-ink shadow-md">
+      <div className="mt-5 rounded-[20px] bg-[#FFFAF0]/95 p-4 text-ink shadow-md transition-transform duration-300 group-hover:scale-[1.02]">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-[6px] bg-brand text-[#FFFAF0]">
             <Icon name="bell" size={12} />
@@ -57,91 +57,6 @@ function SmsLockScreen({
           Ama Provisions
         </p>
         <p className="mt-1 text-[14px] leading-[21px] text-ink">{message}</p>
-      </div>
-    </div>
-  );
-}
-
-function AddCreditPhoneMockup() {
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "Del"];
-
-  return (
-    <div
-      aria-label="Ka Book Add Credit screen preview"
-      className="w-[290px] rounded-[42px] bg-[#0A0F0D] p-[10px] shadow-lg"
-    >
-      <div className="relative overflow-hidden rounded-[32px] bg-[#787D75] pt-12">
-        <span className="absolute left-4 top-2.5 text-[11px] font-semibold text-ink">
-          9:41
-        </span>
-        <div className="rounded-t-[18px] bg-surface px-3.5 pb-4 pt-2">
-          <div className="mx-auto h-1 w-8 rounded-full bg-line-strong" />
-
-          <div className="mt-2.5 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-brand">
-              <Icon name="x" size={13} />
-              Cancel
-            </span>
-            <span className="rounded-full bg-subtle px-2.5 py-0.5 text-[10px] font-medium text-ink-secondary">
-              Step 1 of 2
-            </span>
-          </div>
-
-          <div className="mt-3 flex items-center gap-2.5">
-            <Avatar
-              name="Kofi Mensah"
-              size="small"
-              tone="clay"
-              className="h-8 w-8 shrink-0"
-            />
-            <div>
-              <p className="text-[13px] font-semibold leading-tight text-ink">
-                Kofi Mensah
-              </p>
-              <p className="text-[11px] font-medium text-ink-secondary">
-                Owes GH₵ 120.00
-              </p>
-            </div>
-          </div>
-
-          <p className="mt-3 text-[15px] font-bold text-ink">
-            How much did Kofi take?
-          </p>
-
-          <div className="mt-2 flex items-center gap-1.5 rounded-md border-[1.5px] border-focus bg-surface px-3.5 py-2.5">
-            <span className="text-[15px] font-bold text-ink-tertiary">GH₵</span>
-            <span className="text-[24px] font-extrabold tabular-nums text-ink">
-              50.00
-            </span>
-            <span className="h-6 w-[2px] rounded-full bg-brand" />
-          </div>
-
-          <p className="mt-1.5 text-[11px] text-ink-secondary">
-            After this, Kofi will owe GH₵ 170.00
-          </p>
-
-          <div className="mt-3 grid grid-cols-3 gap-1.5">
-            {keys.map((key) => (
-              <div
-                key={key}
-                className="flex h-10 items-center justify-center rounded-sm border border-line bg-surface text-[14px] font-bold text-ink"
-              >
-                {key === "Del" ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-secondary">
-                    <Icon name="arrow-left" size={12} />
-                    Del
-                  </span>
-                ) : (
-                  key
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 flex h-10 items-center justify-center rounded-md bg-brand text-[12px] font-bold text-on-brand">
-            Next
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -241,7 +156,7 @@ export function StorySection() {
               data-gsap="story-media"
               className="order-1 flex justify-center lg:order-3 lg:pb-20"
             >
-              <AddCreditPhoneMockup />
+              <AddCreditInteractiveMockup />
             </div>
           </div>
 

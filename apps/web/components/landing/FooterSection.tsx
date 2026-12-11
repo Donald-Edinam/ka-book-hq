@@ -135,7 +135,7 @@ export function FooterSection() {
           </span>
           <span
             data-gsap="footer-watermark-dot"
-            className="ml-2 inline-block h-[clamp(16px,4vw,52px)] w-[clamp(16px,4vw,52px)] shrink-0 rounded-full bg-accent will-change-transform"
+            className="ml-2 inline-block h-[clamp(16px,4vw,52px)] w-[clamp(16px,4vw,52px)] shrink-0 rounded-full bg-accent transition-transform duration-300 will-change-transform hover:scale-125"
           />
         </div>
       </div>
