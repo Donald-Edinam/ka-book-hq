@@ -145,9 +145,9 @@
   - `GET /admin/transactions?type=&paidBy=&from=&to=&q=&cursor=` (`ledger.read`): strictly read-only ledger stream with masked customer phones.
 
 ### 3. Acceptance Criteria
-- [ ] `GET /admin/customers` rejects searches missing a `reason` (`400 VALIDATION_ERROR`) and never exposes full phone numbers.
-- [ ] `POST /admin/customers/:id/phone` returns full phone only for `admin`, `support`, and `risk` and logs a `sensitive: true` `AuditEvent`.
-- [ ] Zero admin endpoints create, update, or delete `LedgerEntry` rows.
+- [x] `GET /admin/customers` rejects searches missing a `reason` (`400 VALIDATION_ERROR`) and never exposes full phone numbers.
+- [x] `POST /admin/customers/:id/phone` returns full phone only for `admin`, `support`, and `risk` and logs a `sensitive: true` `AuditEvent`.
+- [x] Zero admin endpoints create, update, or delete `LedgerEntry` rows.
 
 ### 4. Gotchas
 - Always mask owner and customer phones through `maskGhanaPhone()` in `/admin/shops`, `/admin/customers`, and `/admin/transactions`.
