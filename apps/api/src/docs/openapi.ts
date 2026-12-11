@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M32 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, Products, and Credit Orders).*',
+			'*Currently documents all endpoints implemented through Milestone M33 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, Products, Credit Orders, and Reminders & SMS).*',
 		].join('\n'),
 	},
 	servers: [
@@ -75,6 +75,10 @@ export const openApiSpec = {
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
+		{
+			name: 'Reminders & SMS',
+			description: 'Payment reminders (24h cooldown, 20:00–07:00 GMT quiet hours), bulk preview/send, SMS delivery history, and failed-message retries',
+		},
 	],
 	components: {
 		securitySchemes: {
@@ -114,6 +118,13 @@ export const openApiSpec = {
 				required: true,
 				schema: { type: 'string' },
 				description: 'Order ID (scoped strictly to the authenticated shop)',
+			},
+			smsId: {
+				name: 'id',
+				in: 'path',
+				required: true,
+				schema: { type: 'string' },
+				description: 'SMS message ID (scoped strictly to the authenticated shop)',
 			},
 			idempotencyKey: {
 				name: 'Idempotency-Key',
@@ -1597,6 +1608,91 @@ export const openApiSpec = {
 					},
 					'404': errorResponse('Order not found'),
 					'409': errorResponse('Order already decided (ORDER_ALREADY_DECIDED)'),
+				},
+			},
+		},
+
+		/* -------------------- Reminders & SMS -------------------- */
+		'/customers/{id}/remind': {
+			post: {
+				tags: ['Reminders & SMS'],
+				summary: 'Send a polite payment reminder SMS to one customer (1 per 24h limit)',
+				description:
+					'Enforces a 24-hour per-customer cooldown (`429 REMINDER_COOLDOWN`), daily shop SMS cap (`429 SMS_DAILY_CAP_REACHED`), and Ghana quiet hours (`20:00–07:00 GMT` -> schedules `sendAfter` for `07:00 GMT`).',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				responses: {
+					'201': {
+						description: 'Reminder SMS queued in outbox',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								sms: { type: 'object' },
+								delayedByQuietHours: { type: 'boolean', example: false },
+							},
+						}),
+					},
+					'404': errorResponse('Customer not found'),
+					'409': errorResponse('Customer archived or owes no balance'),
+					'429': errorResponse('24h cooldown (REMINDER_COOLDOWN) or daily cap (SMS_DAILY_CAP_REACHED)'),
+				},
+			},
+		},
+		'/reminders/bulk': {
+			post: {
+				tags: ['Reminders & SMS'],
+				summary: 'Preview or send bulk reminders to overdue customers',
+				security: ownerSecurity,
+				requestBody: {
+					required: false,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							customerIds: { type: 'array', items: { type: 'string' } },
+							preview: { type: 'boolean', example: true },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'Preview summary with sample messages and skipped counts' },
+					'201': { description: 'Bulk reminders queued for eligible customers' },
+				},
+			},
+		},
+		'/sms': {
+			get: {
+				tags: ['Reminders & SMS'],
+				summary: 'List SMS message history with delivery status for the shop',
+				security: ownerSecurity,
+				parameters: [
+					{ name: 'customerId', in: 'query', schema: { type: 'string' } },
+					{ name: 'cursor', in: 'query', schema: { type: 'string' } },
+					{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+				],
+				responses: {
+					'200': {
+						description: 'Paged SMS history',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								messages: { type: 'array', items: { type: 'object' } },
+								nextCursor: { type: ['string', 'null'] },
+							},
+						}),
+					},
+				},
+			},
+		},
+		'/sms/{id}/retry': {
+			post: {
+				tags: ['Reminders & SMS'],
+				summary: 'Requeue a FAILED or UNDELIVERED SMS message for immediate retry',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/smsId' }],
+				responses: {
+					'200': { description: 'SMS requeued' },
+					'404': errorResponse('SMS message not found'),
+					'409': errorResponse('Only FAILED or UNDELIVERED messages can be retried'),
 				},
 			},
 		},

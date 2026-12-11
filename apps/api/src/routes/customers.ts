@@ -34,6 +34,7 @@ import {
 	createOwnerLedgerEntry,
 	listCustomerEntries,
 } from '@/services/ledger';
+import { sendCustomerReminder } from '@/services/reminders';
 
 function attachIdempotencyKeyToBody(
 	req: Request,
@@ -195,5 +196,15 @@ router.post(
 		});
 	},
 );
+
+router.post('/:id/remind', shopWriteRateLimiter, async (req, res) => {
+	const result = await sendCustomerReminder({
+		shopId: req.shopId!,
+		shopName: req.owner!.shop.name,
+		customerId: String(req.params.id),
+		actorId: req.owner!.id,
+	});
+	res.status(201).json(result);
+});
 
 export default router;
