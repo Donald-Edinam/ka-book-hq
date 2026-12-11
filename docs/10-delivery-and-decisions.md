@@ -16,6 +16,7 @@ The build spans **4 phases** and **5 milestones** across **10 weeks**. Each mile
 | 1.2 | Interviews, requirements, wireframes and UI | [01-product-and-scope.md](./01-product-and-scope.md), [08-security-and-design.md](./08-security-and-design.md) | Discovery |
 | 1.3 | Auth & profile, credit ledger, dashboard, reminders | [03-data-model.md](./03-data-model.md), [04-api-reference.md](./04-api-reference.md), [05-owner-app-and-portal.md](./05-owner-app-and-portal.md), [07-voice-and-offline.md](./07-voice-and-offline.md), [08-security-and-design.md](./08-security-and-design.md) | R1 |
 | 1.4 | Balance portal, MoMo payments, SMS service, credit orders | [05-owner-app-and-portal.md](./05-owner-app-and-portal.md), [06-payments-and-sms.md](./06-payments-and-sms.md) | R2 |
+| 1.4.5 | Admin portal (core) & RBAC (approved change) | [11-admin-and-rbac.md](./11-admin-and-rbac.md) | R2 / R3 |
 | 1.5 | QA testing, shop pilot, report and slides | [09-testing-and-devops.md](./09-testing-and-devops.md) | R3 |
 | Change | Voice-guided setup (approved change) | [07-voice-and-offline.md](./07-voice-and-offline.md) | R1 player, R2 clips |
 
@@ -75,4 +76,4 @@ The highest technical risk is the commerce integration (payment and SMS gateways
 | Money stored as integer pesewas | Eliminates floating-point rounding errors |
 | Payments recorded only via signed webhooks | A customer balance never mutates on an unconfirmed payment |
 | Voice-guided setup approved via change control | Helps shop owners new to apps; bounded effort (5 clips, 1 component) |
-| Admin portal core with RBAC proposed as change (pending approval); staff accounts & billing remain future work | Kept out of current scope until formally approved |
+| Core Admin Portal with RBAC approved under WBS `1.4.5` ([11-admin-and-rbac.md](./11-admin-and-rbac.md)); staff accounts, billing, risk rules, support inbox & refunds remain future work | Needed to safely support real pilot shops, monitor MoMo/SMS, and enforce least-privilege auditing |
