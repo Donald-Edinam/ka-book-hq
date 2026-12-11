@@ -101,34 +101,35 @@ export function ForCustomersSection() {
         <div
           data-gsap="customers-phone"
           aria-label="Customer portal preview for Ama Provisions"
-          className="mx-auto w-full max-w-[336px] rounded-[48px] bg-[#121A14] p-3 shadow-lg will-change-transform"
+          className="mx-auto w-full max-w-[312px] rounded-[46px] bg-[#121A14] p-2.5 shadow-lg will-change-transform"
         >
-          <div className="overflow-hidden rounded-[38px] bg-canvas pb-5">
+          <div className="relative h-[590px] overflow-hidden rounded-[37px] bg-canvas">
             {/* Status bar */}
-            <div className="px-5 py-2.5 text-[12px] font-semibold text-ink">
-              9:41
+            <div className="flex items-center justify-between px-5 py-2 text-[11px] font-semibold text-ink">
+              <span>9:41</span>
+              <span className="h-1.5 w-10 rounded-full bg-ink/15" />
             </div>
 
             {/* Browser address bar */}
-            <div className="px-3.5 pb-2">
-              <div className="rounded-sm bg-subtle px-3 py-1.5 text-center text-[11px] font-medium text-ink-secondary">
+            <div className="px-3.5 pb-1.5">
+              <div className="rounded-sm bg-subtle px-3 py-1 text-center text-[10.5px] font-medium text-ink-secondary">
                 kabook.app/ama-provisions
               </div>
             </div>
 
             {/* Shop bar */}
-            <div className="flex items-center gap-2.5 px-3.5 py-2">
+            <div className="flex items-center gap-2 px-3.5 py-1.5">
               <Avatar
                 name="Ama Provisions"
                 size="small"
                 tone="gold"
-                className="h-9 w-9 shrink-0"
+                className="h-8 w-8 shrink-0 text-[11px]"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold leading-5 text-ink">
+                <p className="truncate text-[13px] font-semibold leading-4 text-ink">
                   Ama Provisions
                 </p>
-                <p className="text-[11px] font-medium text-ink-secondary">
+                <p className="text-[10.5px] font-medium text-ink-secondary">
                   Madina, Accra
                 </p>
               </div>
@@ -136,72 +137,72 @@ export function ForCustomersSection() {
                 name="Ama Serwaa"
                 size="small"
                 tone="clay"
-                className="h-7 w-7 shrink-0 text-[11px]"
+                className="h-7 w-7 shrink-0 text-[10.5px]"
               />
             </div>
 
             {/* Portal body */}
-            <div className="mt-2 flex flex-col gap-4 px-3.5">
-              <p className="text-[18px] font-bold text-ink">Hello Ama</p>
+            <div className="mt-1 flex flex-col gap-3 px-3.5">
+              <p className="text-[16px] font-bold text-ink">Hello Ama</p>
 
               {/* Balance card */}
-              <div className="rounded-lg bg-brand-strong p-4 text-on-brand">
-                <p className="text-[12px] opacity-85">You owe Ama Provisions</p>
-                <p className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums">
+              <div className="rounded-lg bg-brand-strong p-3.5 text-on-brand">
+                <p className="text-[11px] opacity-85">You owe Ama Provisions</p>
+                <p className="mt-0.5 text-[25px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums">
                   GH₵ 385.50
                 </p>
-                <div className="mt-2.5 flex items-center gap-1.5 rounded-sm bg-accent-subtle px-2.5 py-1.5 text-warning">
-                  <Icon name="clock" size={13} className="shrink-0" />
-                  <span className="text-[11px] font-semibold">
+                <div className="mt-2 flex items-center gap-1.5 rounded-sm bg-accent-subtle px-2.5 py-1 text-warning">
+                  <Icon name="clock" size={12} className="shrink-0" />
+                  <span className="text-[10.5px] font-semibold">
                     GH₵ 120.00 of it is from 3 Nov
                   </span>
                 </div>
               </div>
 
               {/* Action buttons (visual preview) */}
-              <div className="flex flex-col gap-2">
-                <div className="flex h-11 items-center justify-center gap-2 rounded-md bg-accent text-[13px] font-bold text-on-accent">
-                  <Icon name="wallet" size={15} />
+              <div className="flex flex-col gap-1.5">
+                <div className="flex h-10 items-center justify-center gap-2 rounded-md bg-accent text-[12.5px] font-bold text-on-accent">
+                  <Icon name="wallet" size={14} />
                   <span>Pay with MoMo</span>
                 </div>
-                <div className="flex h-11 items-center justify-center gap-2 rounded-md border-[1.5px] border-line-strong bg-surface-raised text-[13px] font-bold text-ink">
-                  <Icon name="bag" size={15} />
+                <div className="flex h-10 items-center justify-center gap-2 rounded-md border-[1.5px] border-line-strong bg-surface-raised text-[12.5px] font-bold text-ink">
+                  <Icon name="bag" size={14} />
                   <span>Order on credit</span>
                 </div>
-                <p className="text-center text-[11px] font-medium text-ink-secondary">
+                <p className="text-center text-[10.5px] font-medium text-ink-secondary">
                   You can still take GH₵ 114.50 on credit.
                 </p>
               </div>
 
               {/* History list */}
               <div>
-                <p className="text-[10px] font-bold tracking-[0.06em] text-ink-secondary uppercase">
+                <p className="text-[9.5px] font-bold tracking-[0.06em] text-ink-secondary uppercase">
                   YOUR BOOK
                 </p>
-                <div className="mt-2 overflow-hidden rounded-md border border-line bg-surface">
+                <div className="mt-1.5 overflow-hidden rounded-md border border-line bg-surface">
                   {PORTAL_HISTORY.map((row, idx) => (
                     <div
                       key={`${row.title}-${idx}`}
-                      className={`flex items-center gap-2.5 px-3 py-2.5 ${
+                      className={`flex items-center gap-2 px-2.5 py-2 ${
                         idx > 0 ? "border-t border-line" : ""
                       }`}
                     >
                       <span
                         aria-hidden="true"
-                        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[15px] ${row.bg}`}
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] ${row.bg}`}
                       >
                         {row.emoji}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12px] font-semibold text-ink">
+                        <p className="truncate text-[11.5px] font-semibold text-ink">
                           {row.title}
                         </p>
-                        <p className="truncate text-[11px] font-medium text-ink-secondary">
+                        <p className="truncate text-[10px] font-medium text-ink-secondary">
                           {row.sub}
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 text-[12px] font-bold tabular-nums ${row.amountColor}`}
+                        className={`shrink-0 text-[11.5px] font-bold tabular-nums ${row.amountColor}`}
                       >
                         {row.amount}
                       </span>
@@ -209,24 +210,13 @@ export function ForCustomersSection() {
                   ))}
                 </div>
               </div>
-
-              {/* Help footer */}
-              <div className="flex items-center gap-2 rounded-md bg-subtle px-3 py-2.5 text-[11px] font-medium text-ink-secondary">
-                <Icon name="phone" size={14} className="shrink-0" />
-                <span>Something wrong? Call the shop: 024 555 0199</span>
-              </div>
-
-              <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-ink-tertiary">
-                <img
-                  src="/images/landing/app-icon-small.svg"
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="h-4 w-4"
-                />
-                <span>Powered by Ka Book</span>
-              </div>
             </div>
+
+            {/* Subtle bottom viewport fade so clipped list feels like a scrollable phone screen */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-canvas via-canvas/75 to-transparent"
+            />
           </div>
         </div>
       </div>
