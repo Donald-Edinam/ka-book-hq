@@ -2,7 +2,7 @@
 
 > **Methodology:** Based on [*The unit of work in AI-assisted development is the decision, not the line of code*](https://donaldedinam.me/writing/the-unit-of-work-in-ai-assisted-development-is-the-decision) (Donald Edinam).
 >
-> **How to use this file:** Load this brief **once** at the start of every coding session before handing a single milestone brief (`M01`–`M42`) to an AI coding agent or engineer. Never prompt for an entire module at once—execute one decision unit (1–4 files), verify every acceptance criterion, and commit with the milestone ID.
+> **How to use this file:** Load this brief **once** at the start of every coding session before handing a single milestone brief (`M01`–`M52`) to an AI coding agent or engineer. Never prompt for an entire module at once—execute one decision unit (1–4 files), verify every acceptance criterion, and commit with the milestone ID.
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **Product:** Ka Book — offline-first mobile web credit ledger (PWA) for Ghanaian shop owners + SMS-linked self-service portal for customers.
 - **Budget & Timeline:** Built and piloted in 10 weeks under **GH₵ 500** total spend.
-- **Strict Scope Boundary (DO NOT BUILD):** Live real-money payments (sandbox only), inventory/stock management, delivery/logistics, multiple staff accounts per shop, credit scoring/loans, USSD, native mobile apps, plan billing, or unapproved admin RBAC screens.
+- **Strict Scope Boundary (DO NOT BUILD):** Live real-money payments (sandbox only), inventory/stock management, delivery/logistics, multiple staff accounts per shop, credit scoring/loans, USSD, native mobile apps, plan billing, risk-rules tuning, support tickets inbox, or refunds. *(Core Admin Portal with RBAC is approved under WBS `1.4.5` — see [11-admin-and-rbac.md](../11-admin-and-rbac.md)).*
 
 ---
 
@@ -69,7 +69,7 @@ Every milestone follows the **5-step decision loop**:
   - `74:2` — `05 · Customer portal`
   - `80:2` — `07 · Auth and onboarding`
   - `152:2` — `08 · Landing page`
-  - *(Do NOT build without change approval: `79:2` `06 · Admin portal`)*
+  - `79:2` — `06 · Admin portal` *(Core screens approved under WBS `1.4.5`; skip Plans/Billing, Risk rules, Support inbox)*
 - [Product & Scope](../01-product-and-scope.md) · [Architecture & Stack](../02-architecture-and-stack.md) · [Data Model](../03-data-model.md)
-- [API Reference (55 endpoints)](../04-api-reference.md) · [Owner App & Portal](../05-owner-app-and-portal.md) · [Payments & SMS](../06-payments-and-sms.md)
+- [API Reference (55 owner/portal endpoints)](../04-api-reference.md) · [Admin & RBAC (43 admin endpoints)](../11-admin-and-rbac.md) · [Owner App & Portal](../05-owner-app-and-portal.md) · [Payments & SMS](../06-payments-and-sms.md)
 - [Voice & Offline](../07-voice-and-offline.md) · [Security & Design](../08-security-and-design.md) · [Testing & DevOps](../09-testing-and-devops.md) · [Delivery & Decisions](../10-delivery-and-decisions.md)

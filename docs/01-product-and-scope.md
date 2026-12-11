@@ -37,6 +37,7 @@ We build seven things this semester and deliberately leave six out; anything new
 | Customer portal with test MoMo payments | Opened from an SMS link; payments in sandbox only |
 | Product catalogue and credit orders | Customer places an order; owner approves or declines |
 | Voice-guided setup in English and Twi | **Approved change**: recorded clips, captions always on |
+| Core Admin Portal with RBAC (`WBS 1.4.5`) | **Approved change**: 6 roles, mandatory 2FA, shop pause, customer lookup with reason, MoMo/SMS monitor, audit log ([11-admin-and-rbac.md](./11-admin-and-rbac.md)) |
 
 ### Out of Scope
 
@@ -49,7 +50,7 @@ We build seven things this semester and deliberately leave six out; anything new
 | Credit scoring and loans | Regulated activity |
 | USSD and native mobile apps | We ship a mobile web app (PWA) instead |
 
-**Designed but not built this semester:** staff accounts and plan billing. The admin portal's core screens with role-based access control are proposed as a change request, pending approval. Their designs stay in Figma as future work and must not leak into the build without an approved change request.
+**Designed but not built this semester:** staff accounts per shop, plan billing, risk-rules tuning, support tickets inbox, and live refunds. Core Admin Portal screens with RBAC are **approved** under WBS `1.4.5` ([11-admin-and-rbac.md](./11-admin-and-rbac.md)).
 
 ---
 
@@ -61,7 +62,7 @@ Two users drive every requirement: the owner, who records and collects, and the 
 | --- | --- | --- |
 | Shop owner | Auntie Ama, provision shop in Madina, ~40 credit customers | Fast entry, polite reminders, works on a weak network, voice guide |
 | Customer | Kofi, mechanic, buys weekly, paid irregularly | See balance any time, pay small amounts by MoMo, no app to install |
-| Ka Book admin (future) | Platform support staff | Not built this semester |
+| Ka Book admin | Platform support, payments, risk & finance staff | Core Admin Portal with 6 RBAC roles (`WBS 1.4.5`, [11-admin-and-rbac.md](./11-admin-and-rbac.md)) |
 
 ### Core Flows (Each Covered by an E2E Test)
 

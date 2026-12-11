@@ -110,6 +110,22 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M41` | Sentry error tracking, `/health` uptime, daily health digest & Neon restore drill | `apps/web/sentry.*`, `apps/api/src/utils/sentry.ts`, `jobs/digest.ts` | `[ ]` |
 | `M42` | Accessibility audit (axe, 200% text, Twi +30%), slow-3G Android pass & Pilot gate | `tests/e2e/a11y.spec.ts`, pilot checklist | `[ ]` |
 
+### Track 7 — Admin Portal (Core) & RBAC (`WBS 1.4.5` · Approved Change · R2/R3)
+*File:* [07-admin-and-rbac.md](./07-admin-and-rbac.md) · *Spec:* [11-admin-and-rbac.md](../11-admin-and-rbac.md)
+
+| ID | Milestone | Scope (Target Files) | Status |
+| --- | --- | --- | --- |
+| `M43` | Shared RBAC (`rbac.ts`), 8 Admin Prisma tables, `Shop.status/flagged` & `admin:create` CLI | `packages/shared/src/rbac.ts`, `schema.prisma`, `scripts/createAdmin.ts` | `[ ]` |
+| `M44` | Admin sign-in (Google OIDC + Argon2id), mandatory TOTP/WebAuthn MFA & 12h `kb_admin` cookie | `services/adminAuth.ts`, `adminMfa.ts`, `routes/admin/auth.ts` | `[ ]` |
+| `M45` | RBAC middleware (`requireAdmin`, `can`, `stepUp`, `needsReason`), phone masking & paused-shop guard | `middleware/adminAuth.ts`, `utils/adminMasking.ts`, `middleware/shopScope.ts` | `[ ]` |
+| `M46` | Admin Team & Roles (invite, role change, disable, `LAST_ADMIN`) & Audit Log APIs | `services/adminTeam.ts`, `routes/admin/team.ts`, `audit.ts` | `[ ]` |
+| `M47` | Admin Overview, Shops (pause/flag/sign-out-owner), Customer lookup ("Why you looked") & Transactions | `services/adminOps.ts`, `routes/admin/{overview,shops,customers,transactions}.ts` | `[ ]` |
+| `M48` | Admin Payments (recheck/settle), SMS, Settings, Exports, Privacy Requests & Scalar OpenAPI docs | `routes/admin/{payments,sms,settings,privacy}.ts`, `docs/openapi.ts` | `[ ]` |
+| `M49` | Automated RBAC Security Gate (30×6 matrix, `can()` router lint, phone-masking scan & step-up tests) | `test/admin-rbac-matrix.test.ts`, `test/admin-security.test.ts` | `[ ]` |
+| `M50` | Admin UI Step A: Desktop shell, `PermissionGate`, Sign-in/2FA, Team & Roles, Audit Log | `app/admin/*`, `components/admin/*` | `[ ]` |
+| `M51` | Admin UI Step B: Overview, Shops (+ Pause), Customer Lookup ("Why you looked") & Transactions | `app/admin/{page,shops,customers,transactions}/*` | `[ ]` |
+| `M52` | Admin UI Step C: MoMo Payments, SMS, Security/Privacy Settings & Playwright Admin E2E | `app/admin/{payments,sms,settings}/*`, `tests/e2e/admin-rbac.spec.ts` | `[ ]` |
+
 ---
 
 ## Release Gate Alignment
