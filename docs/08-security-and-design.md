@@ -10,8 +10,15 @@ Ka Book stores people's debts and phone numbers, so we collect the bare minimum,
 
 - **Sign-in:** Phone number + 6-digit SMS OTP code (hashed in `OtpCode`, 10-minute lifetime, max 5 tries), followed by a 4-digit PIN for daily access.
 - **PIN security:** Hashed with **Argon2id**. 5 wrong PIN attempts lock the app for **15 minutes**; 10 wrong attempts force a fresh SMS OTP code.
-- **Sessions:** `HttpOnly`, `Secure`, `SameSite=Lax` cookie; 30-day sliding expiry; PIN re-prompted after 15 minutes in the background.
+- **Sessions:** `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`kabook_session`); 30-day sliding expiry; PIN re-prompted after 15 minutes in the background.
 - **Session revocation:** Owners can sign out on all devices from Settings (`POST /api/v1/auth/logout-all`).
+- **Why Opaque Server-Side Sessions Over JWTs:**
+  - Ka Book uses **opaque 32-byte random tokens** (SHA-256 hashed in PostgreSQL `Session` and `AdminSession`) instead of stateless JWTs for both Owner (`kabook_session`) and Admin (`kb_admin`) authentication:
+    1. **Instant revocation:** Lost/stolen phones (`POST /auth/logout-all`), admin *"Sign owner out"* (`POST /admin/shops/:id/sign-out-owner`), and staff offboarding (`POST /admin/team/:id/disable`) set `revokedAt` and terminate access on the **next request**—no waiting for a JWT to expire and no separate blacklist store.
+    2. **Live authorization state:** Every request reads current `Shop.status` (`ACTIVE`/`PAUSED`/`CLOSED`), `Session.pinUnlockedAt`, `AdminUser.status`, `AdminUser.roleKey`, and `AdminSession.mfaAt` directly from PostgreSQL, preventing stale claims.
+    3. **2G/3G & offline-sync reliability:** Avoids client-side refresh-token rotation races and `localStorage` XSS exposure (`HttpOnly` cookies only).
+    4. **Single-API + single-DB topology:** One indexed `WHERE tokenHash = $1` lookup adds negligible latency compared to the request's domain query.
+  - **Customer Portal exception:** Read-only portal access uses a rotatable SHA-256-hashed `:token` (`Customer.portalTokenHash`); only the short-lived **15-minute `x-portal-pass`** (issued after verifying the last 4 phone digits) uses a stateless HMAC-SHA256 signed token scoped to `(customerId, shopId)`.
 
 ### Authorisation
 
