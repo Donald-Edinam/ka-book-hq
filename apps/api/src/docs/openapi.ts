@@ -80,6 +80,10 @@ export const openApiSpec = {
 			description: 'Token-gated customer balance view (zero phone exposure) and 15-minute last-4-digit action pass for MoMo & credit orders',
 		},
 		{
+			name: 'Admin Auth & MFA',
+			description: 'Staff sign-in (@kabook.app), mandatory TOTP/WebAuthn/backup-code MFA, 12h non-sliding kb_admin sessions, and invite acceptance',
+		},
+		{
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
@@ -1900,6 +1904,167 @@ export const openApiSpec = {
 					'401': errorResponse('Valid 15-minute actionPass required'),
 					'409': errorResponse('Amount exceeds current balance'),
 				},
+			},
+		},
+
+		/* -------------------- Admin Auth & MFA -------------------- */
+		'/admin/auth/google': {
+			get: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Start @kabook.app Google Workspace OIDC sign-in',
+				responses: { '200': { description: 'Authorize URL and state' } },
+			},
+		},
+		'/admin/auth/google/callback': {
+			get: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Google OIDC callback (sets kb_admin cookie, requires MFA step next)',
+				responses: {
+					'200': { description: 'First factor passed; MFA required' },
+					'403': errorResponse('Non-@kabook.app account rejected'),
+				},
+			},
+		},
+		'/admin/auth/password': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Admin email + password sign-in (sets kb_admin cookie; locks 15m after 5 failures)',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['email', 'password'],
+						properties: {
+							email: { type: 'string', example: 'donald@kabook.app' },
+							password: { type: 'string' },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'First factor passed; MFA required' },
+					'401': errorResponse('Invalid credentials'),
+					'429': errorResponse('Account locked for 15 minutes'),
+				},
+			},
+		},
+		'/admin/auth/totp': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Complete two-step MFA with 6-digit TOTP code',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['code'],
+						properties: {
+							code: { type: 'string', example: '123456' },
+							trustDevice: { type: 'boolean' },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'MFA verified; admin session active' },
+					'401': errorResponse('Invalid code or missing session'),
+					'429': errorResponse('Account locked for 15 minutes'),
+				},
+			},
+		},
+		'/admin/auth/webauthn/options': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Get WebAuthn assertion challenge and allowed credentials',
+				responses: {
+					'200': { description: 'WebAuthn challenge options' },
+					'401': errorResponse('Admin session required'),
+				},
+			},
+		},
+		'/admin/auth/webauthn/verify': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Verify WebAuthn security key assertion',
+				responses: {
+					'200': { description: 'MFA verified via WebAuthn' },
+					'401': errorResponse('Invalid security key assertion'),
+				},
+			},
+		},
+		'/admin/auth/backup-code': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Complete two-step MFA with a single-use backup code',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['code'],
+						properties: {
+							code: { type: 'string', example: 'A1B2-C3D4' },
+							trustDevice: { type: 'boolean' },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'Backup code accepted (consumed)' },
+					'401': errorResponse('Invalid or already used backup code'),
+				},
+			},
+		},
+		'/admin/invites/{token}/accept': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Accept 48-hour admin invite (requires MFA enrollment before activation)',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Invite accepted; enroll MFA to activate' },
+					'404': errorResponse('Invite invalid or expired'),
+				},
+			},
+		},
+		'/admin/me/mfa/totp': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Generate or verify & enroll a TOTP authenticator factor',
+				responses: { '200': { description: 'TOTP setup secret or enrolled factor + backup codes' } },
+			},
+		},
+		'/admin/me/mfa/webauthn': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Enroll a WebAuthn security key factor',
+				responses: { '200': { description: 'WebAuthn factor enrolled' } },
+			},
+		},
+		'/admin/me/mfa/{id}': {
+			delete: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Remove an MFA factor (cannot remove last active factor)',
+				parameters: [
+					{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'MFA factor removed' },
+					'409': errorResponse('Cannot remove last active MFA factor'),
+				},
+			},
+		},
+		'/admin/me': {
+			get: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Get current admin profile, role, and permission list',
+				responses: {
+					'200': { description: 'Admin profile & permissions' },
+					'401': errorResponse('Admin session required'),
+				},
+			},
+		},
+		'/admin/auth/logout': {
+			post: {
+				tags: ['Admin Auth & MFA'],
+				summary: 'Revoke current kb_admin session and clear cookie',
+				responses: { '200': { description: 'Logged out' } },
 			},
 		},
 

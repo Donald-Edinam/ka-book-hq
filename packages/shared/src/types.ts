@@ -1,11 +1,18 @@
 import { z } from "zod";
 import {
+  adminBackupCodeVerifySchema,
   adminCustomerLookupQuerySchema,
+  adminEnrollTotpSchema,
+  adminEnrollWebAuthnSchema,
+  adminInviteAcceptSchema,
   adminInviteCreateSchema,
+  adminPasswordLoginSchema,
   adminPrivacyCompleteSchema,
   adminReasonBodySchema,
   adminRoleChangeSchema,
   adminSecuritySettingsSchema,
+  adminTotpVerifySchema,
+  adminWebAuthnVerifySchema,
   archiveCustomerSchema,
   bulkRemindSchema,
   closeShopSchema,
@@ -110,3 +117,10 @@ export type AdminReasonBodyInput = z.infer<typeof adminReasonBodySchema>;
 export type AdminCustomerLookupQuery = z.infer<typeof adminCustomerLookupQuerySchema>;
 export type AdminSecuritySettingsInput = z.infer<typeof adminSecuritySettingsSchema>;
 export type AdminPrivacyCompleteInput = z.infer<typeof adminPrivacyCompleteSchema>;
+export type AdminPasswordLoginInput = z.infer<typeof adminPasswordLoginSchema>;
+export type AdminTotpVerifyInput = z.infer<typeof adminTotpVerifySchema>;
+export type AdminBackupCodeVerifyInput = z.infer<typeof adminBackupCodeVerifySchema>;
+export type AdminInviteAcceptInput = z.infer<typeof adminInviteAcceptSchema>;
+export type AdminEnrollTotpInput = z.infer<typeof adminEnrollTotpSchema>;
+export type AdminEnrollWebAuthnInput = z.infer<typeof adminEnrollWebAuthnSchema>;
+export type AdminWebAuthnVerifyInput = z.infer<typeof adminWebAuthnVerifySchema>;

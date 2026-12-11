@@ -16,6 +16,7 @@ import portalRoutes from '@/routes/portal';
 import paymentsRoutes from '@/routes/payments';
 import webhooksRoutes from '@/routes/webhooks';
 import internalRoutes from '@/routes/internal';
+import adminRoutes from '@/routes/admin';
 
 const router = Router();
 
@@ -53,5 +54,6 @@ router.use('/portal', portalRoutes);
 router.use('/payments', paymentsRoutes);
 router.use('/webhooks', webhooksRoutes);
 router.use('/internal', internalRoutes);
+router.use('/admin', adminRoutes);
 
 export default router;
