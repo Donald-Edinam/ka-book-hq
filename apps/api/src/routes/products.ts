@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import {
 	createProductSchema,
+	listProductsQuerySchema,
 	updateProductSchema,
 	type CreateProductInput,
+	type ListProductsQuery,
 	type UpdateProductInput,
 } from '@ka-book/shared';
 import { requireOwner } from '@/middleware/auth';
@@ -19,10 +21,18 @@ const router = Router();
 
 router.use(requireOwner, shopScope);
 
-router.get('/', async (req, res) => {
-	const result = await listShopProducts({ shopId: req.shopId! });
-	res.status(200).json(result);
-});
+router.get(
+	'/',
+	validate({ query: listProductsQuerySchema }),
+	async (req, res) => {
+		const query = (req.validated?.query ?? {}) as ListProductsQuery;
+		const result = await listShopProducts({
+			shopId: req.shopId!,
+			query,
+		});
+		res.status(200).json(result);
+	},
+);
 
 router.post(
 	'/',

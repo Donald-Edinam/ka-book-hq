@@ -117,7 +117,8 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 					id: 'prod_1',
 					shopId: 'shop_1',
 					name: 'Perfumed Rice (5kg)',
-					price: 12500,
+					category: 'Grains & Staples',
+					price: 11500,
 					photoUrl: null,
 					active: true,
 					createdAt: now,
@@ -127,6 +128,7 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 					id: 'prod_2',
 					shopId: 'shop_1',
 					name: 'Old Tin Tomatoes',
+					category: 'Canned & Pantry',
 					price: 1800,
 					photoUrl: null,
 					active: false,
@@ -141,7 +143,8 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 
 		expect(res.status).toBe(200);
 		expect(res.body.products).toHaveLength(2);
-		expect(res.body.products[0].pricePesewas).toBe(12500);
+		expect(res.body.products[0].pricePesewas).toBe(11500);
+		expect(res.body.products[0].category).toBe('Grains & Staples');
 		expect(res.body.products[1].active).toBe(false);
 		expect(findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ where: { shopId: 'shop_1' } }),
@@ -173,6 +176,7 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 			.set('Cookie', VALID_COOKIE)
 			.send({
 				name: 'Cooking Oil (1L)',
+				category: 'Cooking Oils',
 				pricePesewas: 3500,
 				photoUrl: 'https://media.kabook.app/shops/shop_1/products/oil.jpg',
 			});
@@ -181,9 +185,24 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 		expect(res.body.product).toMatchObject({
 			id: 'prod_new',
 			name: 'Cooking Oil (1L)',
+			category: 'Cooking Oils',
 			pricePesewas: 3500,
 			active: true,
 		});
+
+		// Missing required category -> 400 VALIDATION_ERROR
+		mockUnlockedOwner('shop_1');
+		const resMissingCat = await apiRequest()
+			.post('/api/v1/products')
+			.set('Cookie', VALID_COOKIE)
+			.send({
+				name: 'Uncategorized Item',
+				pricePesewas: 1500,
+			});
+		expect(resMissingCat.status).toBe(400);
+		expect(apiErrorResponseSchema.parse(resMissingCat.body).error.code).toBe(
+			ERROR_CODES.VALIDATION_ERROR,
+		);
 		expect(auditCreate).toHaveBeenCalledWith(
 			expect.objectContaining({
 				data: expect.objectContaining({
@@ -210,6 +229,7 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 						id: 'prod_1',
 						shopId: 'shop_1',
 						name: 'Cooking Oil (1L)',
+						category: 'Pantry Oils',
 						price: 3800,
 						photoUrl: null,
 						active: false,
@@ -224,7 +244,10 @@ describe('/api/v1/products & /api/v1/uploads/product-photo (Supertest)', () => {
 		const resOk = await apiRequest()
 			.patch('/api/v1/products/prod_1')
 			.set('Cookie', VALID_COOKIE)
-			.send({ pricePesewas: 3800, active: false });
+			.send({ category: 'Pantry Oils', pricePesewas: 3800, active: false });
+
+		expect(resOk.status).toBe(200);
+		expect(resOk.body.product.category).toBe('Pantry Oils');
 
 		expect(resOk.status).toBe(200);
 		expect(resOk.body.product.active).toBe(false);

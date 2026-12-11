@@ -175,6 +175,7 @@ model Product {
   shopId    String
   shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
   name      String
+  category  String   @default("General")
   price     Int      // Integer pesewas
   photoUrl  String?
   active    Boolean  @default(true)
@@ -182,6 +183,7 @@ model Product {
   updatedAt DateTime @updatedAt
 
   @@index([shopId, active])
+  @@index([shopId, category])
 }
 
 model Order {

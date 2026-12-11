@@ -217,15 +217,21 @@ export const listEntriesQuerySchema = z.object({
 
 export const createProductSchema = z.object({
   name: z.string().trim().min(1, "Product name is required").max(120),
+  category: z.string().trim().min(1, "Product category is required").max(80),
   pricePesewas: positivePesewasSchema,
   photoUrl: z.string().url().max(500).nullable().optional(),
 });
 
 export const updateProductSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
+  category: z.string().trim().min(1).max(80).optional(),
   pricePesewas: positivePesewasSchema.optional(),
   photoUrl: z.string().url().max(500).nullable().optional(),
   active: z.boolean().optional(),
+});
+
+export const listProductsQuerySchema = z.object({
+  category: z.string().trim().min(1).max(80).optional(),
 });
 
 export const productPhotoUploadSchema = z.object({

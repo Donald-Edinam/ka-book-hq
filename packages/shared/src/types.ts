@@ -17,6 +17,7 @@ import {
   listCustomersQuerySchema,
   listEntriesQuerySchema,
   listOrdersQuerySchema,
+  listProductsQuerySchema,
   markNotificationsReadSchema,
   momoNameCheckSchema,
   momoNetworkSchema,
@@ -76,6 +77,7 @@ export type ListEntriesQuery = z.infer<typeof listEntriesQuerySchema>;
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
 export type ProductPhotoUploadInput = z.infer<typeof productPhotoUploadSchema>;
 
 export type OrderLineInput = z.infer<typeof orderLineInputSchema>;

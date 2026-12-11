@@ -115,20 +115,25 @@ async function seedShopAndOwner(params: {
 
 async function seedProducts() {
 	const products = [
-		{ id: 'seed_prod_1', shopId: SHOP_1_ID, name: 'Perfumed Rice (5kg)', price: 11500 },
-		{ id: 'seed_prod_2', shopId: SHOP_1_ID, name: 'Frytol Cooking Oil (1L)', price: 3800 },
-		{ id: 'seed_prod_3', shopId: SHOP_1_ID, name: 'Titus Sardines (Tin)', price: 1600 },
-		{ id: 'seed_prod_4', shopId: SHOP_1_ID, name: 'Milo Tin (400g)', price: 5200 },
-		{ id: 'seed_prod_5', shopId: SHOP_1_ID, name: 'Gino Tomato Paste (Tin)', price: 1200 },
-		{ id: 'seed_prod_6', shopId: SHOP_2_ID, name: 'GHACEM Cement (50kg)', price: 10500 },
-		{ id: 'seed_prod_7', shopId: SHOP_2_ID, name: 'Emulsion Paint (4L)', price: 14500 },
-		{ id: 'seed_prod_8', shopId: SHOP_2_ID, name: '3-Inch Nails (1kg)', price: 2500 },
+		{ id: 'seed_prod_1', shopId: SHOP_1_ID, name: 'Perfumed Rice (5kg)', category: 'Grains & Staples', price: 11500 },
+		{ id: 'seed_prod_2', shopId: SHOP_1_ID, name: 'Frytol Cooking Oil (1L)', category: 'Cooking Oils', price: 3800 },
+		{ id: 'seed_prod_3', shopId: SHOP_1_ID, name: 'Titus Sardines (Tin)', category: 'Canned & Pantry', price: 1600 },
+		{ id: 'seed_prod_4', shopId: SHOP_1_ID, name: 'Milo Tin (400g)', category: 'Beverages', price: 5200 },
+		{ id: 'seed_prod_5', shopId: SHOP_1_ID, name: 'Gino Tomato Paste (Tin)', category: 'Canned & Pantry', price: 1200 },
+		{ id: 'seed_prod_6', shopId: SHOP_2_ID, name: 'GHACEM Cement (50kg)', category: 'Building Materials', price: 10500 },
+		{ id: 'seed_prod_7', shopId: SHOP_2_ID, name: 'Emulsion Paint (4L)', category: 'Paint & Finishes', price: 14500 },
+		{ id: 'seed_prod_8', shopId: SHOP_2_ID, name: '3-Inch Nails (1kg)', category: 'Hardware', price: 2500 },
 	];
 
 	for (const product of products) {
 		await prisma.product.upsert({
 			where: { id: product.id },
-			update: { name: product.name, price: product.price, active: true },
+			update: {
+				name: product.name,
+				category: product.category,
+				price: product.price,
+				active: true,
+			},
 			create: product,
 		});
 	}

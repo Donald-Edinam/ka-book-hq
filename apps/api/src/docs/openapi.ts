@@ -274,6 +274,7 @@ export const openApiSpec = {
 					id: { type: 'string', example: 'prod_1' },
 					shopId: { type: 'string', example: 'shop_1' },
 					name: { type: 'string', example: 'Perfumed Rice (5kg)' },
+					category: { type: 'string', example: 'Grains & Staples' },
 					pricePesewas: { type: 'integer', example: 12500 },
 					photoUrl: { type: ['string', 'null'], example: 'https://media.kabook.app/shops/shop_1/products/abc.jpg' },
 					active: { type: 'boolean', example: true },
@@ -1345,6 +1346,14 @@ export const openApiSpec = {
 				tags: ['Products'],
 				summary: 'List all active and hidden products for the shop',
 				security: ownerSecurity,
+				parameters: [
+					{
+						name: 'category',
+						in: 'query',
+						schema: { type: 'string' },
+						description: 'Optional case-insensitive category filter',
+					},
+				],
 				responses: {
 					'200': {
 						description: 'Shop product catalogue',
@@ -1369,9 +1378,10 @@ export const openApiSpec = {
 					required: true,
 					content: jsonContent({
 						type: 'object',
-						required: ['name', 'pricePesewas'],
+						required: ['name', 'category', 'pricePesewas'],
 						properties: {
 							name: { type: 'string', example: 'Perfumed Rice (5kg)' },
+							category: { type: 'string', minLength: 1, maxLength: 80, example: 'Grains & Staples' },
 							pricePesewas: { type: 'integer', minimum: 1, example: 12500 },
 							photoUrl: { type: ['string', 'null'], format: 'uri' },
 						},
@@ -1404,6 +1414,7 @@ export const openApiSpec = {
 						type: 'object',
 						properties: {
 							name: { type: 'string' },
+							category: { type: 'string', minLength: 1, maxLength: 80 },
 							pricePesewas: { type: 'integer', minimum: 1 },
 							photoUrl: { type: ['string', 'null'], format: 'uri' },
 							active: { type: 'boolean', example: false },
