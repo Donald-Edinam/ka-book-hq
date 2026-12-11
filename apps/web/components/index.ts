@@ -1,4 +1,5 @@
 export { AmountField, type AmountFieldProps } from "./AmountField";
+export { AudioGuide, type AudioGuideProps } from "./AudioGuide";
 export { Avatar, type AvatarProps, type AvatarSize, type AvatarTone } from "./Avatar";
 export { Badge, type BadgeProps, type BadgeVariant } from "./Badge";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
