@@ -39,6 +39,14 @@ describe('Scalar OpenAPI documentation routes', () => {
 		expect(documentedPaths).toContain('/sms');
 		expect(documentedPaths).toContain('/sms/{id}/retry');
 		expect(documentedPaths).toContain('/payments');
+		expect(documentedPaths).toContain('/portal/{token}');
+		expect(documentedPaths).toContain('/portal/{token}/entries');
+		expect(documentedPaths).toContain('/portal/{token}/products');
+		expect(documentedPaths).toContain('/portal/{token}/orders/{id}');
+		expect(documentedPaths).toContain('/portal/{token}/payments/{id}');
+		expect(documentedPaths).toContain('/portal/{token}/check');
+		expect(documentedPaths).toContain('/portal/{token}/orders');
+		expect(documentedPaths).toContain('/portal/{token}/payments');
 		expect(documentedPaths).toContain('/webhooks/payments');
 		expect(documentedPaths).toContain('/webhooks/sms');
 		expect(documentedPaths).toContain('/internal/worker-tick');

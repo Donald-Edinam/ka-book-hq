@@ -76,6 +76,10 @@ export const openApiSpec = {
 			description: 'MoMo payment history, signed webhook settlement, and stale-payment reconciliation',
 		},
 		{
+			name: 'Customer Portal',
+			description: 'Token-gated customer balance view (zero phone exposure) and 15-minute last-4-digit action pass for MoMo & credit orders',
+		},
+		{
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
@@ -1739,6 +1743,162 @@ export const openApiSpec = {
 				responses: {
 					'200': { description: 'Paginated shop payment history' },
 					'401': errorResponse('Owner authentication required'),
+				},
+			},
+		},
+
+		/* -------------------- Customer Portal -------------------- */
+		'/portal/{token}': {
+			get: {
+				tags: ['Customer Portal'],
+				summary: 'View customer portal summary (first name, balance, oldest unpaid, recent entries)',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Customer portal summary (no full phone exposure)' },
+					'404': errorResponse('Portal link not found or expired'),
+				},
+			},
+		},
+		'/portal/{token}/entries': {
+			get: {
+				tags: ['Customer Portal'],
+				summary: 'Paginated ledger history for the portal customer',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+					{ name: 'cursor', in: 'query', schema: { type: 'string' } },
+					{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
+				],
+				responses: {
+					'200': { description: 'Paginated ledger entries' },
+					'404': errorResponse('Portal link not found or expired'),
+				},
+			},
+		},
+		'/portal/{token}/products': {
+			get: {
+				tags: ['Customer Portal'],
+				summary: 'List active shop products available for credit orders',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Active shop products' },
+					'404': errorResponse('Portal link not found or expired'),
+				},
+			},
+		},
+		'/portal/{token}/orders/{id}': {
+			get: {
+				tags: ['Customer Portal'],
+				summary: 'Get status of a credit order placed by this customer',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+					{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Order status and line snapshot' },
+					'404': errorResponse('Order or portal link not found'),
+				},
+			},
+		},
+		'/portal/{token}/payments/{id}': {
+			get: {
+				tags: ['Customer Portal'],
+				summary: 'Poll MoMo payment status for this customer',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+					{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Payment status' },
+					'404': errorResponse('Payment or portal link not found'),
+				},
+			},
+		},
+		'/portal/{token}/check': {
+			post: {
+				tags: ['Customer Portal'],
+				summary: 'Verify last 4 digits of phone to unlock a 15-minute action pass (locks 1h after 5 failures)',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['lastFourDigits'],
+						properties: {
+							lastFourDigits: { type: 'string', example: '4567' },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'Signed 15-minute actionPass returned' },
+					'401': errorResponse('Last 4 digits do not match'),
+					'429': errorResponse('PORTAL_LOCKED (1 hour after 5 failed attempts)'),
+				},
+			},
+		},
+		'/portal/{token}/orders': {
+			post: {
+				tags: ['Customer Portal'],
+				summary: 'Submit a credit order (requires x-portal-pass header)',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+					{ name: 'x-portal-pass', in: 'header', required: true, schema: { type: 'string' } },
+				],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['lines'],
+						properties: {
+							lines: {
+								type: 'array',
+								items: {
+									type: 'object',
+									required: ['productId', 'quantity'],
+									properties: {
+										productId: { type: 'string' },
+										quantity: { type: 'integer', minimum: 1 },
+									},
+								},
+							},
+						},
+					}),
+				},
+				responses: {
+					'201': { description: 'Credit order created (NEW)' },
+					'401': errorResponse('Valid 15-minute actionPass required'),
+				},
+			},
+		},
+		'/portal/{token}/payments': {
+			post: {
+				tags: ['Customer Portal'],
+				summary: 'Initiate a MoMo payment toward owed balance (requires x-portal-pass header)',
+				parameters: [
+					{ name: 'token', in: 'path', required: true, schema: { type: 'string' } },
+					{ name: 'x-portal-pass', in: 'header', required: true, schema: { type: 'string' } },
+				],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['amountPesewas'],
+						properties: {
+							amountPesewas: { type: 'integer', minimum: 100, example: 2500 },
+							momoNumber: { type: 'string', example: '+233241234567' },
+							momoNetwork: { type: 'string', enum: ['MTN', 'TELECEL', 'AIRTELTIGO'] },
+						},
+					}),
+				},
+				responses: {
+					'201': { description: 'PENDING MoMo payment initiated with prompt instructions' },
+					'401': errorResponse('Valid 15-minute actionPass required'),
+					'409': errorResponse('Amount exceeds current balance'),
 				},
 			},
 		},

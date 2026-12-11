@@ -22,10 +22,30 @@ export interface AuthenticatedOwner {
 	shop: AuthenticatedShopSummary;
 }
 
+export interface PortalCustomerContext {
+	id: string;
+	shopId: string;
+	firstName: string;
+	phone: string;
+	creditLimit: number | null;
+	portalFailedChecks: number;
+	portalLockedUntil: Date | null;
+	shop: {
+		id: string;
+		name: string;
+		area: string | null;
+		kind: string | null;
+		language: Language;
+		creditTermsDays: number;
+		supportPhone: string | null;
+	};
+}
+
 declare global {
 	namespace Express {
 		interface Request {
 			owner?: AuthenticatedOwner;
+			portalCustomer?: PortalCustomerContext;
 			sessionId?: string;
 			shopId?: string;
 			validated?: {
