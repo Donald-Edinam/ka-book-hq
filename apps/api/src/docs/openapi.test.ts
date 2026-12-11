@@ -22,6 +22,7 @@ describe('Scalar OpenAPI documentation routes', () => {
 		expect(documentedPaths).toContain('/customers/{id}/portal-link');
 		expect(documentedPaths).toContain('/customers/{id}/personal-data');
 		expect(documentedPaths).toContain('/customers/{id}/entries');
+		expect(documentedPaths).toContain('/entries/{id}/reverse');
 		expect(documentedPaths.length).toBe(Object.keys(openApiSpec.paths).length);
 	});
 

@@ -105,9 +105,9 @@
   - Inserts a `REVERSAL` entry with `amount = -original.amount` and `reversesId = original.id`, plus an `AuditEvent` in one transaction.
 
 ### 3. Acceptance Criteria
-- [ ] Reversing a `+5000` credit appends a `-5000` reversal, bringing net effect to `0`.
-- [ ] Attempting to reverse the same entry twice returns `409 ALREADY_REVERSED`.
-- [ ] Original entry row is never mutated or deleted.
+- [x] Reversing a `+5000` credit appends a `-5000` reversal, bringing net effect to `0`.
+- [x] Attempting to reverse the same entry twice returns `409 ALREADY_REVERSED`.
+- [x] Original entry row is never mutated or deleted.
 
 ### 4. Gotchas
 - Reversing a `PAYMENT_MOMO` should either be disallowed or flagged—confirm in domain rules: owners correct manual `CREDIT`/`PAYMENT_CASH` entries; guard against accidentally reversing a settled webhook payment without audit visibility.
