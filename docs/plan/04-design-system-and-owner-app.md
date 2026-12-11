@@ -19,8 +19,8 @@
   - Respect `prefers-reduced-motion` globally.
 
 ### 3. Acceptance Criteria
-- [ ] All Figma token variables resolve in Tailwind utilities and render canvas `#F6F0E4` + primary ink `#14201A`.
-- [ ] `@ka-book/web typecheck` passes.
+- [x] All Figma token variables resolve in Tailwind utilities and render canvas `#F6F0E4` + primary ink `#14201A`.
+- [x] `@ka-book/web typecheck` passes.
 
 ### 4. Gotchas
 - Never use gold (`#F2A93B`) as body text on cream (`#F6F0E4`)—it fails WCAG 4.5:1 contrast. Always use `--color-text-warning` (`#7A4F0E`) for warning copy.

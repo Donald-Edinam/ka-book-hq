@@ -74,7 +74,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 
 | ID | Milestone | Scope (Target Files) | Status |
 | --- | --- | --- | --- |
-| `M20` | Figma CSS tokens, `Manrope`/`Caveat` fonts & contrast-safe palette | `styles/tokens.css`, `globals.css`, `layout.tsx` | `[ ]` |
+| `M20` | Figma CSS tokens, `Manrope`/`Caveat` fonts & contrast-safe palette | `styles/tokens.css`, `globals.css`, `layout.tsx` | `[x]` |
 | `M21` | Core UI primitives (`Button`, `Avatar`, `Badge`, `NavItem`, SVG sprite) | `apps/web/components/*` | `[ ]` |
 | `M22` | Money & interaction primitives (`Keypad`, `AmountField`, `CustomerRow`, `Sheet`, `Toast`) | `apps/web/components/*` | `[ ]` |
 | `M23` | `AudioGuide` player (Playing/Paused/Muted), `highlightAt` ring & clip manifest | `components/AudioGuide.tsx`, `lib/audio/*` | `[ ]` |
