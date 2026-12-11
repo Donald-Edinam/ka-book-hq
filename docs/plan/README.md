@@ -67,7 +67,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M16` | Ledger entry reversal (`REVERSAL` + `reversesId` + `AuditEvent`) | `routes/entries.ts`, `services/ledger.ts` | `[x]` |
 | `M17` | Owner dashboard aggregates & notification bell endpoints | `routes/dashboard.ts`, `routes/notifications.ts` | `[x]` |
 | `M18` | Offline sync protocol (`POST /sync`: 50-batch push + cursor pull) | `routes/sync.ts`, `services/sync.ts` | `[x]` |
-| `M19` | R1 backend integration & balance reconciliation gate suite | `test/ledger-sync.test.ts` | `[ ]` |
+| `M19` | R1 backend integration & balance reconciliation gate suite | `test/r1-gate.test.ts`, `test/shop-isolation.test.ts` | `[x]` |
 
 ### Track 4 — Design System, Voice Guide & Owner PWA (`WBS 1.2 / 1.3` · R1)
 *File:* [04-design-system-and-owner-app.md](./04-design-system-and-owner-app.md)
