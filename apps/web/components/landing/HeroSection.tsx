@@ -116,17 +116,19 @@ export function HeroSection() {
             data-gsap="hero-item"
             className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1"
           >
-            {[
-              "Free to start",
-              "No password, just your phone",
-              "All MoMo networks",
-            ].map((point) => (
+            {(
+              [
+                { icon: "gift", label: "Free to start" },
+                { icon: "smartphone", label: "No password, just your phone" },
+                { icon: "wallet", label: "All MoMo networks" },
+              ] as const
+            ).map((point) => (
               <div
-                key={point}
+                key={point.label}
                 className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#FFFAF0]/80"
               >
-                <Icon name="check" size={16} className="text-accent" />
-                <span>{point}</span>
+                <Icon name={point.icon} size={16} className="text-accent" />
+                <span>{point.label}</span>
               </div>
             ))}
           </div>
