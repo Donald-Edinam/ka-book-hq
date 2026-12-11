@@ -85,6 +85,7 @@ describe('GET /api/v1/auth/me, /logout, /logout-all & requireOwner/shopScope', (
 				language: 'en',
 				voiceGuide: true,
 				creditTermsDays: 30,
+				status: 'ACTIVE',
 			},
 			plan: {
 				tier: 'free',
