@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M15 (System, Auth & Session, Shop & Settings, Customers, and Ledger).*',
+			'*Currently documents all endpoints implemented through Milestone M16 (System, Auth & Session, Shop & Settings, Customers, and Ledger including Reversals).*',
 		].join('\n'),
 	},
 	servers: [
@@ -57,7 +57,7 @@ export const openApiSpec = {
 		},
 		{
 			name: 'Ledger',
-			description: 'Append-only CREDIT and PAYMENT_CASH entries with idempotency and transactional SMS outbox',
+			description: 'Append-only CREDIT, PAYMENT_CASH, and REVERSAL entries with idempotency, audit trail, and transactional SMS outbox',
 		},
 	],
 	components: {
@@ -77,6 +77,13 @@ export const openApiSpec = {
 				required: true,
 				schema: { type: 'string' },
 				description: 'Customer ID (scoped strictly to the authenticated shop)',
+			},
+			entryId: {
+				name: 'id',
+				in: 'path',
+				required: true,
+				schema: { type: 'string' },
+				description: 'Ledger entry ID (scoped strictly to the authenticated shop)',
 			},
 			idempotencyKey: {
 				name: 'Idempotency-Key',
@@ -983,6 +990,69 @@ export const openApiSpec = {
 					},
 					'400': errorResponse('Validation error (non-integer pesewas or disallowed type)'),
 					'409': errorResponse('Customer is archived (CUSTOMER_ARCHIVED)'),
+					'429': errorResponse('Shop write rate limit exceeded (30/min)'),
+				},
+			},
+		},
+		'/entries/{id}/reverse': {
+			post: {
+				tags: ['Ledger'],
+				summary: 'Reverse a manual CREDIT or PAYMENT_CASH ledger entry (append-only)',
+				description:
+					'Appends an opposite-signed REVERSAL entry linked via `reversesId` and writes a `LEDGER_REVERSED` audit event in one transaction. Original entry rows are never mutated or deleted. Rejects already-reversed entries (`409 ALREADY_REVERSED`), reversal entries (`400 VALIDATION_ERROR`), and settled `PAYMENT_MOMO` entries (`409 CONFLICT`).',
+				security: ownerSecurity,
+				parameters: [
+					{ $ref: '#/components/parameters/entryId' },
+					{ $ref: '#/components/parameters/idempotencyKey' },
+				],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['reason'],
+						properties: {
+							reason: {
+								type: 'string',
+								minLength: 2,
+								maxLength: 280,
+								example: 'Entered wrong amount (GH₵50 instead of GH₵5)',
+							},
+							clientId: {
+								type: 'string',
+								format: 'uuid',
+								description: 'Optional client-generated UUID for idempotent retries',
+								example: '550e8400-e29b-41d4-a716-446655440099',
+							},
+						},
+					}),
+				},
+				responses: {
+					'201': {
+						description: 'Reversal entry appended and audit event recorded',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								entry: { $ref: '#/components/schemas/LedgerEntry' },
+								reversedEntryId: { type: 'string', example: 'entry_1' },
+								balancePesewas: { type: 'integer', example: 0 },
+							},
+						}),
+					},
+					'200': {
+						description: 'Idempotent replay of an existing reversal clientId',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								entry: { $ref: '#/components/schemas/LedgerEntry' },
+								reversedEntryId: { type: 'string', example: 'entry_1' },
+								balancePesewas: { type: 'integer', example: 0 },
+							},
+						}),
+					},
+					'400': errorResponse('Validation error (missing/short reason or attempting to reverse a REVERSAL)'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+					'404': errorResponse('Ledger entry not found in this shop'),
+					'409': errorResponse('Already reversed (ALREADY_REVERSED) or settled MoMo payment (CONFLICT)'),
 					'429': errorResponse('Shop write rate limit exceeded (30/min)'),
 				},
 			},

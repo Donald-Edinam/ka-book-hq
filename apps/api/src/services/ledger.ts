@@ -1,13 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import type { LedgerEntrySource, Prisma } from '@prisma/client';
 import {
 	ERROR_CODES,
 	formatGhs,
 	type CreateLedgerEntryInput,
 	type ListEntriesQuery,
+	type ReverseLedgerEntryInput,
 } from '@ka-book/shared';
 import prisma from '@/db/prisma';
 import ApiError from '@/utils/ApiError';
-import { toSignedAmount } from '@/ledger';
+import { toReversalAmount, toSignedAmount } from '@/ledger';
 
 const ENTRY_PUBLIC_SELECT = {
 	id: true,
@@ -190,6 +192,159 @@ export async function createOwnerLedgerEntry(params: {
 
 		return {
 			entry,
+			balancePesewas,
+			idempotentReplay: false,
+		};
+	});
+}
+
+function isUniqueConstraintError(err: unknown): boolean {
+	return (
+		typeof err === 'object' &&
+		err !== null &&
+		'code' in err &&
+		(err as { code?: unknown }).code === 'P2002'
+	);
+}
+
+export async function reverseOwnerLedgerEntry(params: {
+	shopId: string;
+	entryId: string;
+	actorId: string;
+	input: ReverseLedgerEntryInput;
+}) {
+	const { shopId, entryId, actorId, input } = params;
+
+	return prisma.$transaction(async (tx) => {
+		// 1. Optional idempotency replay if caller supplied clientId / Idempotency-Key
+		if (input.clientId) {
+			const existing = await tx.ledgerEntry.findUnique({
+				where: {
+					shopId_clientId: { shopId, clientId: input.clientId },
+				},
+				select: ENTRY_PUBLIC_SELECT,
+			});
+
+			if (existing) {
+				if (existing.type !== 'REVERSAL' || existing.reversesId !== entryId) {
+					throw new ApiError(
+						409,
+						ERROR_CODES.CONFLICT,
+						'This idempotency key was already used for a different ledger entry.',
+					);
+				}
+
+				const agg = await tx.ledgerEntry.aggregate({
+					where: { shopId, customerId: existing.customerId },
+					_sum: { amount: true },
+				});
+				return {
+					entry: existing,
+					reversedEntryId: existing.reversesId,
+					balancePesewas: agg._sum.amount ?? 0,
+					idempotentReplay: true,
+				};
+			}
+		}
+
+		// 2. Verify original entry exists within this shop
+		const original = await tx.ledgerEntry.findFirst({
+			where: { id: entryId, shopId },
+			select: {
+				id: true,
+				shopId: true,
+				customerId: true,
+				type: true,
+				amount: true,
+				reversedBy: { select: { id: true } },
+			},
+		});
+
+		if (!original) {
+			throw new ApiError(404, ERROR_CODES.NOT_FOUND, 'Ledger entry not found.');
+		}
+
+		if (original.type === 'REVERSAL') {
+			throw new ApiError(
+				400,
+				ERROR_CODES.VALIDATION_ERROR,
+				'Cannot reverse a reversal entry.',
+			);
+		}
+
+		if (original.type === 'PAYMENT_MOMO') {
+			throw new ApiError(
+				409,
+				ERROR_CODES.CONFLICT,
+				'Confirmed Mobile Money payments cannot be reversed manually.',
+			);
+		}
+
+		if (original.reversedBy) {
+			throw new ApiError(
+				409,
+				ERROR_CODES.ALREADY_REVERSED,
+				'This entry has already been reversed.',
+			);
+		}
+
+		// 3. Append opposite-signed REVERSAL entry without mutating original
+		const reversalAmount = toReversalAmount(original.amount);
+		let reversalEntry;
+		try {
+			reversalEntry = await tx.ledgerEntry.create({
+				data: {
+					shopId,
+					customerId: original.customerId,
+					type: 'REVERSAL',
+					amount: reversalAmount,
+					note: input.reason,
+					clientId: input.clientId ?? randomUUID(),
+					source: 'REVERSAL',
+					createdBy: actorId,
+					reversesId: original.id,
+				},
+				select: ENTRY_PUBLIC_SELECT,
+			});
+		} catch (err) {
+			if (isUniqueConstraintError(err)) {
+				throw new ApiError(
+					409,
+					ERROR_CODES.ALREADY_REVERSED,
+					'This entry has already been reversed.',
+				);
+			}
+			throw err;
+		}
+
+		// 4. Compute exact post-reversal SQL balance
+		const agg = await tx.ledgerEntry.aggregate({
+			where: { shopId, customerId: original.customerId },
+			_sum: { amount: true },
+		});
+		const balancePesewas = agg._sum.amount ?? 0;
+
+		// 5. Record immutable AuditEvent in the same transaction
+		await tx.auditEvent.create({
+			data: {
+				shopId,
+				actor: actorId,
+				action: 'LEDGER_REVERSED',
+				targetId: original.id,
+				metadata: {
+					reversalEntryId: reversalEntry.id,
+					customerId: original.customerId,
+					originalType: original.type,
+					originalAmountPesewas: original.amount,
+					reversalAmountPesewas: reversalAmount,
+					reason: input.reason,
+				},
+			},
+		});
+
+		return {
+			entry: reversalEntry,
+			reversedEntryId: original.id,
 			balancePesewas,
 			idempotentReplay: false,
 		};
