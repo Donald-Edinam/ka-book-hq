@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+	AgooSmsAdapter,
 	createSmsAdapterFromEnv,
 	isPhoneAllowedByStagingWhitelist,
 	MOCK_SMS_SIGNATURE_HEADER,
 	MockSmsAdapter,
+	signAgooSmsWebhook,
 	signMockSmsWebhook,
 } from '@/sms';
 
@@ -75,9 +77,17 @@ describe('SMS adapters & staging whitelist guard (M30)', () => {
 		).toThrow(/Invalid SMS webhook signature/);
 	});
 
-	it('factory selects mock in test and Arkesel when configured', () => {
+	it('factory selects mock in test and AgooSMS / Arkesel when configured', () => {
 		const mock = createSmsAdapterFromEnv({ NODE_ENV: 'test' });
 		expect(mock.providerName).toBe('mock');
+
+		const agoosms = createSmsAdapterFromEnv({
+			NODE_ENV: 'development',
+			SMS_PROVIDER: 'agoosms',
+			AGOOSMS_API_KEY: 'agoo_test_key',
+			SMS_WEBHOOK_SECRET: 'agoo_webhook_secret',
+		});
+		expect(agoosms.providerName).toBe('agoosms');
 
 		const arkesel = createSmsAdapterFromEnv({
 			NODE_ENV: 'development',
@@ -86,5 +96,30 @@ describe('SMS adapters & staging whitelist guard (M30)', () => {
 			SMS_WEBHOOK_SECRET: 'ark_webhook_secret',
 		});
 		expect(arkesel.providerName).toBe('arkesel');
+	});
+
+	it('AgooSmsAdapter verifies signed delivery webhooks and rejects invalid signatures', () => {
+		const adapter = new AgooSmsAdapter({
+			apiKey: 'agoo_test_key',
+			webhookSecret: 'agoo_wh_secret',
+		});
+		const rawBody = Buffer.from(
+			JSON.stringify({ message_id: 'agoo_msg_1', status: 'DELIVERED' }),
+			'utf8',
+		);
+
+		const verified = adapter.verifyDeliveryWebhook(rawBody, {
+			'x-agoosms-signature': signAgooSmsWebhook(rawBody, 'agoo_wh_secret'),
+		});
+		expect(verified).toMatchObject({
+			providerId: 'agoo_msg_1',
+			status: 'DELIVERED',
+		});
+
+		expect(() =>
+			adapter.verifyDeliveryWebhook(rawBody, {
+				'x-agoosms-signature': 'wrong',
+			}),
+		).toThrow(/Invalid AgooSMS webhook signature/);
 	});
 });

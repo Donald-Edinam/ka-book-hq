@@ -1,4 +1,4 @@
-export type SmsProviderName = 'mock' | 'arkesel' | 'hubtel';
+export type SmsProviderName = 'mock' | 'agoosms' | 'arkesel' | 'hubtel';
 
 export interface SendSmsInput {
 	/** Recipient phone in E.164 format (+233...). */
