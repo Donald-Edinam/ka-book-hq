@@ -84,6 +84,10 @@ export const openApiSpec = {
 			description: 'Staff sign-in (@kabook.app), mandatory TOTP/WebAuthn/backup-code MFA, 12h non-sliding kb_admin sessions, and invite acceptance',
 		},
 		{
+			name: 'Admin Team & Audit',
+			description: 'Staff role management, 48h @kabook.app invites, session revocation on disable, and append-only audit log',
+		},
+		{
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
@@ -2065,6 +2069,89 @@ export const openApiSpec = {
 				tags: ['Admin Auth & MFA'],
 				summary: 'Revoke current kb_admin session and clear cookie',
 				responses: { '200': { description: 'Logged out' } },
+			},
+		},
+
+		/* -------------------- Admin Team & Audit -------------------- */
+		'/admin/team': {
+			get: {
+				tags: ['Admin Team & Audit'],
+				summary: 'List admin staff, pending invites, and role permission definitions (team.read)',
+				responses: {
+					'200': { description: 'Team members, pending invites, and roles' },
+					'403': errorResponse('Missing team.read permission'),
+				},
+			},
+		},
+		'/admin/team/invites': {
+			post: {
+				tags: ['Admin Team & Audit'],
+				summary: 'Invite a new @kabook.app staff member with 48h token (team.manage + step-up)',
+				responses: {
+					'201': { description: 'Invite created' },
+					'401': errorResponse('STEP_UP_REQUIRED'),
+					'403': errorResponse('Missing team.manage permission'),
+				},
+			},
+		},
+		'/admin/team/invites/{id}/resend': {
+			post: {
+				tags: ['Admin Team & Audit'],
+				summary: 'Rotate invite token and extend 48h expiry (team.manage)',
+				parameters: [
+					{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Invite rotated' },
+					'404': errorResponse('Pending invite not found'),
+				},
+			},
+		},
+		'/admin/team/{id}/role': {
+			patch: {
+				tags: ['Admin Team & Audit'],
+				summary: 'Change a staff member role (team.manage + step-up; blocks self-change and last admin)',
+				parameters: [
+					{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Role updated' },
+					'403': errorResponse('Cannot change own role or missing permission'),
+					'409': errorResponse('LAST_ADMIN'),
+				},
+			},
+		},
+		'/admin/team/{id}/disable': {
+			post: {
+				tags: ['Admin Team & Audit'],
+				summary: 'Disable staff member and revoke all active sessions (team.manage + step-up)',
+				parameters: [
+					{ name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Member disabled and sessions revoked' },
+					'403': errorResponse('Cannot disable self or missing permission'),
+					'409': errorResponse('LAST_ADMIN'),
+				},
+			},
+		},
+		'/admin/audit': {
+			get: {
+				tags: ['Admin Team & Audit'],
+				summary: 'Cursor-paginated platform & shop audit log (audit.read)',
+				parameters: [
+					{ name: 'who', in: 'query', schema: { type: 'string' } },
+					{ name: 'area', in: 'query', schema: { type: 'string' } },
+					{ name: 'from', in: 'query', schema: { type: 'string' } },
+					{ name: 'to', in: 'query', schema: { type: 'string' } },
+					{ name: 'sensitive', in: 'query', schema: { type: 'boolean' } },
+					{ name: 'cursor', in: 'query', schema: { type: 'string' } },
+					{ name: 'limit', in: 'query', schema: { type: 'integer' } },
+				],
+				responses: {
+					'200': { description: 'Paginated audit events' },
+					'403': errorResponse('Missing audit.read permission'),
+				},
 			},
 		},
 
