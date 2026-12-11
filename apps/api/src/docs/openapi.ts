@@ -1,0 +1,993 @@
+import { ERROR_CODES } from '@ka-book/shared';
+
+const errorRef = { $ref: '#/components/schemas/ApiErrorResponse' };
+const ownerSecurity = [{ sessionCookie: [] }];
+
+function jsonContent(schema: Record<string, unknown>, example?: unknown) {
+	return {
+		'application/json': {
+			schema,
+			...(example !== undefined ? { example } : {}),
+		},
+	};
+}
+
+function errorResponse(description: string) {
+	return {
+		description,
+		content: jsonContent(errorRef),
+	};
+}
+
+export const openApiSpec = {
+	openapi: '3.1.0',
+	info: {
+		title: 'Ka Book API',
+		version: '0.1.0',
+		description: [
+			'Express.js JSON REST API for **Ka Book** — offline-first shop credit ledger (PWA) and customer portal for Ghanaian shops.',
+			'',
+			'### Conventions',
+			'- **Money:** All monetary amounts are **integer pesewas** (`GH₵ 1.00 = 100`). Formatting happens only in the UI.',
+			'- **Append-only ledger:** Entries are never updated or deleted. Corrections use `REVERSAL` entries.',
+			'- **Idempotency:** Ledger writes accept `clientId` (UUID) in the body or `Idempotency-Key` header.',
+			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
+			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
+			'',
+			'*Currently documents all endpoints implemented through Milestone M15 (System, Auth & Session, Shop & Settings, Customers, and Ledger).*',
+		].join('\n'),
+	},
+	servers: [
+		{ url: '/api/v1', description: 'Current server (/api/v1)' },
+		{ url: 'http://localhost:4000/api/v1', description: 'Local development' },
+	],
+	tags: [
+		{ name: 'System', description: 'Health and uptime checks' },
+		{
+			name: 'Auth & Session',
+			description: 'Phone OTP sign-in, Argon2id 4-digit PIN, and 30-day sliding HttpOnly sessions',
+		},
+		{
+			name: 'Shop & Settings',
+			description: 'Shop profile, credit terms, MoMo payout number, CSV export, and account closure',
+		},
+		{
+			name: 'Customers',
+			description: 'Overdue-first customer book, contact import, archiving, portal links, and Ghana Act 843 erasure',
+		},
+		{
+			name: 'Ledger',
+			description: 'Append-only CREDIT and PAYMENT_CASH entries with idempotency and transactional SMS outbox',
+		},
+	],
+	components: {
+		securitySchemes: {
+			sessionCookie: {
+				type: 'apiKey',
+				in: 'cookie',
+				name: 'kabook_session',
+				description:
+					'HttpOnly 30-day sliding session cookie set by POST /auth/verify or POST /auth/pin/reset. Protected routes also enforce a 15-minute PIN unlock window.',
+			},
+		},
+		parameters: {
+			customerId: {
+				name: 'id',
+				in: 'path',
+				required: true,
+				schema: { type: 'string' },
+				description: 'Customer ID (scoped strictly to the authenticated shop)',
+			},
+			idempotencyKey: {
+				name: 'Idempotency-Key',
+				in: 'header',
+				required: false,
+				schema: { type: 'string', format: 'uuid' },
+				description: 'Optional UUID fallback for body.clientId to guarantee idempotent retries',
+			},
+		},
+		schemas: {
+			ErrorCode: {
+				type: 'string',
+				enum: Object.values(ERROR_CODES),
+			},
+			ApiErrorResponse: {
+				type: 'object',
+				required: ['error'],
+				properties: {
+					error: {
+						type: 'object',
+						required: ['code', 'message'],
+						properties: {
+							code: { $ref: '#/components/schemas/ErrorCode' },
+							message: { type: 'string' },
+						},
+					},
+				},
+				example: {
+					error: {
+						code: 'VALIDATION_ERROR',
+						message: 'phone: Enter a valid Ghana phone number',
+					},
+				},
+			},
+			Language: { type: 'string', enum: ['en', 'tw'] },
+			MomoNetwork: { type: 'string', enum: ['MTN', 'TELECEL', 'AT'] },
+			CustomerStatus: {
+				type: 'string',
+				enum: ['overdue', 'due_soon', 'current', 'paid'],
+			},
+			LedgerEntryType: {
+				type: 'string',
+				enum: ['CREDIT', 'PAYMENT_CASH', 'PAYMENT_MOMO', 'REVERSAL'],
+			},
+			Shop: {
+				type: 'object',
+				properties: {
+					id: { type: 'string' },
+					name: { type: 'string', example: "Auntie Ama's Provision Shop" },
+					area: { type: ['string', 'null'], example: 'Madina' },
+					kind: { type: ['string', 'null'], example: 'Provision Shop' },
+					momoNumber: { type: ['string', 'null'], example: '+233241234567' },
+					momoNetwork: {
+						oneOf: [{ $ref: '#/components/schemas/MomoNetwork' }, { type: 'null' }],
+					},
+					language: { $ref: '#/components/schemas/Language' },
+					voiceGuide: { type: 'boolean' },
+					creditTermsDays: { type: 'integer', minimum: 1, maximum: 365, example: 30 },
+					dailySmsCap: { type: 'integer', example: 100 },
+					createdAt: { type: 'string', format: 'date-time' },
+					updatedAt: { type: 'string', format: 'date-time' },
+				},
+			},
+			CustomerSummary: {
+				type: 'object',
+				properties: {
+					id: { type: 'string' },
+					shopId: { type: 'string' },
+					name: { type: 'string', example: 'Kofi Boateng' },
+					phone: { type: 'string', example: '+233245551212' },
+					creditLimit: { type: ['integer', 'null'], example: 50000 },
+					balancePesewas: { type: 'integer', example: 12500 },
+					oldestUnpaidAt: { type: ['string', 'null'], format: 'date-time' },
+					status: { $ref: '#/components/schemas/CustomerStatus' },
+					creditLeftPesewas: { type: ['integer', 'null'], example: 37500 },
+					lastReminderAt: { type: ['string', 'null'], format: 'date-time' },
+					archivedAt: { type: ['string', 'null'], format: 'date-time' },
+					createdAt: { type: 'string', format: 'date-time' },
+					updatedAt: { type: 'string', format: 'date-time' },
+				},
+			},
+			LedgerItem: {
+				type: 'object',
+				required: ['name', 'quantity'],
+				properties: {
+					name: { type: 'string', example: 'Perfumed Rice (5kg)' },
+					quantity: { type: 'integer', minimum: 1, maximum: 999, example: 1 },
+					unitPricePesewas: { type: 'integer', minimum: 0, example: 11500 },
+				},
+			},
+			LedgerEntry: {
+				type: 'object',
+				properties: {
+					id: { type: 'string' },
+					shopId: { type: 'string' },
+					customerId: { type: 'string' },
+					type: { $ref: '#/components/schemas/LedgerEntryType' },
+					amount: {
+						type: 'integer',
+						description: 'Signed integer pesewas (+ CREDIT, - PAYMENT, opposite REVERSAL)',
+						example: 12500,
+					},
+					note: { type: ['string', 'null'], example: 'Weekly provisions' },
+					items: {
+						type: ['array', 'null'],
+						items: { $ref: '#/components/schemas/LedgerItem' },
+					},
+					clientId: { type: 'string', format: 'uuid' },
+					source: { type: 'string', enum: ['OWNER', 'ORDER', 'MOMO_WEBHOOK', 'SYNC', 'REVERSAL'] },
+					createdBy: { type: ['string', 'null'] },
+					reversesId: { type: ['string', 'null'] },
+					reversedBy: {
+						type: ['object', 'null'],
+						properties: {
+							id: { type: 'string' },
+							createdAt: { type: 'string', format: 'date-time' },
+						},
+					},
+					createdAt: { type: 'string', format: 'date-time' },
+				},
+			},
+		},
+	},
+	paths: {
+		'/health': {
+			get: {
+				tags: ['System'],
+				summary: 'API & database uptime check',
+				responses: {
+					'200': {
+						description: 'API and PostgreSQL are healthy',
+						content: jsonContent(
+							{
+								type: 'object',
+								properties: {
+									status: { type: 'string', example: 'OK' },
+									db: { type: 'string', example: 'connected' },
+									timestamp: { type: 'string', format: 'date-time' },
+								},
+							},
+						),
+					},
+					'503': {
+						description: 'Database unreachable',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								status: { type: 'string', example: 'DEGRADED' },
+								db: { type: 'string', example: 'disconnected' },
+								timestamp: { type: 'string', format: 'date-time' },
+							},
+						}),
+					},
+				},
+			},
+		},
+
+		/* -------------------- Auth & Session -------------------- */
+		'/auth/otp': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Send 6-digit sign-in OTP via SMS',
+				description: 'Rate-limited to 5 requests/phone/hour and 20 requests/IP/hour. Invalidates prior active codes.',
+				requestBody: {
+					required: true,
+					content: jsonContent(
+						{
+							type: 'object',
+							required: ['phone'],
+							properties: { phone: { type: 'string', example: '024 123 4567' } },
+						},
+					),
+				},
+				responses: {
+					'200': {
+						description: 'OTP enqueued',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								sent: { type: 'boolean', example: true },
+								channel: { type: 'string', example: 'sms' },
+								expiresInSeconds: { type: 'integer', example: 600 },
+							},
+						}),
+					},
+					'400': errorResponse('Invalid phone number'),
+					'429': errorResponse('Phone or IP rate limit exceeded'),
+				},
+			},
+		},
+		'/auth/otp/call': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Send 6-digit sign-in OTP via voice call ("Call me instead")',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['phone'],
+						properties: { phone: { type: 'string', example: '024 123 4567' } },
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Voice OTP requested',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								sent: { type: 'boolean', example: true },
+								channel: { type: 'string', example: 'call' },
+								expiresInSeconds: { type: 'integer', example: 600 },
+							},
+						}),
+					},
+					'400': errorResponse('Invalid phone number'),
+					'429': errorResponse('Rate limit exceeded'),
+				},
+			},
+		},
+		'/auth/verify': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Verify 6-digit OTP and start a 30-day HttpOnly session',
+				description: 'Provisions a new Shop + Owner on first sign-up; reuses existing Owner otherwise. 5 wrong guesses permanently invalidate the OTP.',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['phone', 'code'],
+						properties: {
+							phone: { type: 'string', example: '024 123 4567' },
+							code: { type: 'string', pattern: '^\\d{6}$', example: '123456' },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Authenticated; sets kabook_session cookie',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								isNewOwner: { type: 'boolean' },
+								needsPinSetup: { type: 'boolean' },
+								owner: {
+									type: 'object',
+									properties: {
+										id: { type: 'string' },
+										phone: { type: 'string' },
+										shopId: { type: 'string' },
+									},
+								},
+								shop: {
+									type: 'object',
+									properties: {
+										id: { type: 'string' },
+										name: { type: 'string' },
+										language: { $ref: '#/components/schemas/Language' },
+										voiceGuide: { type: 'boolean' },
+									},
+								},
+							},
+						}),
+					},
+					'400': errorResponse('Invalid or expired OTP'),
+					'429': errorResponse('OTP attempts exhausted'),
+				},
+			},
+		},
+		'/auth/pin': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Set initial 4-digit PIN (Argon2id)',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['pin'],
+						properties: { pin: { type: 'string', pattern: '^\\d{4}$', example: '1357' } },
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'PIN configured',
+						content: jsonContent({
+							type: 'object',
+							properties: { pinSet: { type: 'boolean', example: true } },
+						}),
+					},
+					'401': errorResponse('Missing or expired session'),
+					'409': errorResponse('PIN already configured (use /auth/pin/reset)'),
+				},
+			},
+		},
+		'/auth/pin/unlock': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Unlock a sleeping session with the 4-digit PIN',
+				description: '5 wrong tries lock PIN unlock for 15 minutes (429 PIN_LOCKED); 10 wrong tries revoke all sessions and clear the cookie.',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['pin'],
+						properties: { pin: { type: 'string', pattern: '^\\d{4}$', example: '1357' } },
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Session unlocked for 15 minutes',
+						content: jsonContent({
+							type: 'object',
+							properties: { unlocked: { type: 'boolean', example: true } },
+						}),
+					},
+					'401': errorResponse('Incorrect PIN or sessions revoked after 10 wrong tries'),
+					'429': errorResponse('PIN locked for 15 minutes'),
+				},
+			},
+		},
+		'/auth/pin/reset': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Reset forgotten PIN using a fresh SMS OTP',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['phone', 'code', 'newPin'],
+						properties: {
+							phone: { type: 'string', example: '024 123 4567' },
+							code: { type: 'string', pattern: '^\\d{6}$', example: '654321' },
+							newPin: { type: 'string', pattern: '^\\d{4}$', example: '2468' },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'PIN reset; old sessions revoked and fresh cookie issued',
+						content: jsonContent({
+							type: 'object',
+							properties: { pinReset: { type: 'boolean', example: true } },
+						}),
+					},
+					'400': errorResponse('Invalid or expired OTP'),
+					'404': errorResponse('Account not found'),
+				},
+			},
+		},
+		'/auth/me': {
+			get: {
+				tags: ['Auth & Session'],
+				summary: 'Get current owner, shop summary, PIN unlock state, and plan flags',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'Current owner session state',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								owner: {
+									type: 'object',
+									properties: {
+										id: { type: 'string' },
+										phone: { type: 'string' },
+										shopId: { type: 'string' },
+										hasPin: { type: 'boolean' },
+										pinUnlocked: { type: 'boolean' },
+									},
+								},
+								shop: { $ref: '#/components/schemas/Shop' },
+								plan: {
+									type: 'object',
+									properties: {
+										tier: { type: 'string', example: 'free' },
+										multiStaff: { type: 'boolean', example: false },
+										livePayments: { type: 'boolean', example: false },
+									},
+								},
+							},
+						}),
+					},
+					'401': errorResponse('Not signed in'),
+				},
+			},
+		},
+		'/auth/logout': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'End current device session',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'Logged out and cookie cleared',
+						content: jsonContent({
+							type: 'object',
+							properties: { loggedOut: { type: 'boolean', example: true } },
+						}),
+					},
+					'401': errorResponse('Not signed in'),
+				},
+			},
+		},
+		'/auth/logout-all': {
+			post: {
+				tags: ['Auth & Session'],
+				summary: 'Revoke all active sessions on all devices',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'All sessions revoked',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								loggedOutAll: { type: 'boolean', example: true },
+								revokedCount: { type: 'integer', example: 2 },
+							},
+						}),
+					},
+					'401': errorResponse('Not signed in'),
+				},
+			},
+		},
+
+		/* -------------------- Shop & Settings -------------------- */
+		'/shop': {
+			get: {
+				tags: ['Shop & Settings'],
+				summary: 'Get authenticated shop profile and settings',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'Shop profile',
+						content: jsonContent({
+							type: 'object',
+							properties: { shop: { $ref: '#/components/schemas/Shop' } },
+						}),
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+			patch: {
+				tags: ['Shop & Settings'],
+				summary: 'Update shop profile, language, voice guide, or credit terms',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							name: { type: 'string', example: "Auntie Ama's Provision Shop" },
+							area: { type: ['string', 'null'], example: 'Madina' },
+							kind: { type: ['string', 'null'], example: 'Provision Shop' },
+							language: { $ref: '#/components/schemas/Language' },
+							voiceGuide: { type: 'boolean' },
+							creditTermsDays: { type: 'integer', minimum: 1, maximum: 365, example: 30 },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Updated shop profile',
+						content: jsonContent({
+							type: 'object',
+							properties: { shop: { $ref: '#/components/schemas/Shop' } },
+						}),
+					},
+					'400': errorResponse('Validation error'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+			delete: {
+				tags: ['Shop & Settings'],
+				summary: 'Close shop account (requires a fresh SMS OTP)',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['code'],
+						properties: { code: { type: 'string', pattern: '^\\d{6}$', example: '123456' } },
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Shop soft-closed and all sessions revoked',
+						content: jsonContent({
+							type: 'object',
+							properties: { closed: { type: 'boolean', example: true } },
+						}),
+					},
+					'400': errorResponse('Invalid or expired OTP'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+		'/shop/momo': {
+			put: {
+				tags: ['Shop & Settings'],
+				summary: 'Set shop Mobile Money number and network',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['momoNumber', 'momoNetwork'],
+						properties: {
+							momoNumber: { type: 'string', example: '024 987 6543' },
+							momoNetwork: { $ref: '#/components/schemas/MomoNetwork' },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Updated shop MoMo details',
+						content: jsonContent({
+							type: 'object',
+							properties: { shop: { $ref: '#/components/schemas/Shop' } },
+						}),
+					},
+					'400': errorResponse('Validation error'),
+				},
+			},
+		},
+		'/shop/momo/name-check': {
+			post: {
+				tags: ['Shop & Settings'],
+				summary: 'Resolve account name for MoMo number ("Is this you?")',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['momoNumber', 'momoNetwork'],
+						properties: {
+							momoNumber: { type: 'string', example: '055 111 2233' },
+							momoNetwork: { $ref: '#/components/schemas/MomoNetwork' },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Resolved MoMo account details',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								verified: { type: 'boolean', example: true },
+								accountName: { type: ['string', 'null'], example: 'Ka Book Merchant (MTN 2233)' },
+								momoNumber: { type: 'string', example: '+233551112233' },
+								momoNetwork: { $ref: '#/components/schemas/MomoNetwork' },
+								source: { type: 'string', enum: ['mock', 'sandbox'] },
+							},
+						}),
+					},
+				},
+			},
+		},
+		'/shop/export': {
+			get: {
+				tags: ['Shop & Settings'],
+				summary: 'Download entire shop ledger book as CSV',
+				description: 'RFC 4180 CSV with formula-injection neutralization (=, +, -, @) scoped strictly to the authenticated shop.',
+				security: ownerSecurity,
+				responses: {
+					'200': {
+						description: 'CSV export file',
+						content: {
+							'text/csv': {
+								schema: { type: 'string' },
+							},
+						},
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+
+		/* -------------------- Customers -------------------- */
+		'/customers': {
+			get: {
+				tags: ['Customers'],
+				summary: 'List shop customers sorted overdue-first with live balances',
+				security: ownerSecurity,
+				parameters: [
+					{
+						name: 'status',
+						in: 'query',
+						schema: { type: 'string', enum: ['overdue', 'due_soon', 'paid'] },
+					},
+					{ name: 'q', in: 'query', schema: { type: 'string' }, description: 'Search by name or phone' },
+					{ name: 'cursor', in: 'query', schema: { type: 'string' } },
+					{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+					{ name: 'includeArchived', in: 'query', schema: { type: 'boolean' } },
+				],
+				responses: {
+					'200': {
+						description: 'Overdue-first customer list',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								customers: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/CustomerSummary' },
+								},
+								nextCursor: { type: ['string', 'null'] },
+							},
+						}),
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+			post: {
+				tags: ['Customers'],
+				summary: 'Add one customer to the shop book',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['name', 'phone'],
+						properties: {
+							name: { type: 'string', example: 'Kofi Mechanic' },
+							phone: { type: 'string', example: '024 555 1212' },
+							creditLimit: { type: ['integer', 'null'], example: 30000 },
+						},
+					}),
+				},
+				responses: {
+					'201': {
+						description: 'Customer created with hashed portal link token',
+						content: jsonContent({
+							type: 'object',
+							properties: { customer: { $ref: '#/components/schemas/CustomerSummary' } },
+						}),
+					},
+					'409': errorResponse('Duplicate phone number in this shop (DUPLICATE_PHONE)'),
+				},
+			},
+		},
+		'/customers/import': {
+			post: {
+				tags: ['Customers'],
+				summary: 'Bulk import contacts during onboarding',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['customers'],
+						properties: {
+							customers: {
+								type: 'array',
+								minItems: 1,
+								maxItems: 200,
+								items: {
+									type: 'object',
+									required: ['name', 'phone'],
+									properties: {
+										name: { type: 'string' },
+										phone: { type: 'string' },
+										creditLimit: { type: ['integer', 'null'] },
+									},
+								},
+							},
+						},
+					}),
+				},
+				responses: {
+					'201': {
+						description: 'Contacts imported with duplicate report',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								created: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/CustomerSummary' },
+								},
+								skippedDuplicates: {
+									type: 'array',
+									items: {
+										type: 'object',
+										properties: {
+											name: { type: 'string' },
+											phone: { type: 'string' },
+										},
+									},
+								},
+							},
+						}),
+					},
+				},
+			},
+		},
+		'/customers/{id}': {
+			get: {
+				tags: ['Customers'],
+				summary: 'Get single customer detail with balance, aging, and credit left',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				responses: {
+					'200': {
+						description: 'Customer detail',
+						content: jsonContent({
+							type: 'object',
+							properties: { customer: { $ref: '#/components/schemas/CustomerSummary' } },
+						}),
+					},
+					'404': errorResponse('Customer not found in this shop'),
+				},
+			},
+			patch: {
+				tags: ['Customers'],
+				summary: 'Edit customer name, phone, or credit limit',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							name: { type: 'string' },
+							phone: { type: 'string' },
+							creditLimit: { type: ['integer', 'null'] },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Customer updated',
+						content: jsonContent({
+							type: 'object',
+							properties: { customer: { $ref: '#/components/schemas/CustomerSummary' } },
+						}),
+					},
+					'404': errorResponse('Customer not found'),
+					'409': errorResponse('Duplicate phone (DUPLICATE_PHONE)'),
+				},
+			},
+		},
+		'/customers/{id}/archive': {
+			post: {
+				tags: ['Customers'],
+				summary: 'Archive customer from active lists',
+				description: 'Rejects customers with balance > 0 (`409 CUSTOMER_HAS_BALANCE`) unless `confirmWithBalance: true`.',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				requestBody: {
+					required: false,
+					content: jsonContent({
+						type: 'object',
+						properties: { confirmWithBalance: { type: 'boolean', example: false } },
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Customer archived',
+						content: jsonContent({
+							type: 'object',
+							properties: { customer: { $ref: '#/components/schemas/CustomerSummary' } },
+						}),
+					},
+					'409': errorResponse('Customer still has unpaid balance (CUSTOMER_HAS_BALANCE)'),
+				},
+			},
+		},
+		'/customers/{id}/restore': {
+			post: {
+				tags: ['Customers'],
+				summary: 'Restore an archived customer',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				responses: {
+					'200': {
+						description: 'Customer restored',
+						content: jsonContent({
+							type: 'object',
+							properties: { customer: { $ref: '#/components/schemas/CustomerSummary' } },
+						}),
+					},
+					'409': errorResponse('Cannot restore an anonymised customer'),
+				},
+			},
+		},
+		'/customers/{id}/portal-link': {
+			post: {
+				tags: ['Customers'],
+				summary: 'Rotate customer private portal link (invalidates old link immediately)',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				responses: {
+					'200': {
+						description: 'Fresh 32-byte URL-safe portal token returned once (stored hashed)',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								portalToken: { type: 'string' },
+								portalPath: { type: 'string', example: '/p/...' },
+							},
+						}),
+					},
+				},
+			},
+		},
+		'/customers/{id}/personal-data': {
+			delete: {
+				tags: ['Customers'],
+				summary: 'Ghana Act 843 personal data erasure (anonymises PII, preserves ledger totals)',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/customerId' }],
+				responses: {
+					'200': {
+						description: 'Customer PII removed and portal links invalidated',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								deleted: { type: 'boolean', example: true },
+								customerId: { type: 'string' },
+							},
+						}),
+					},
+				},
+			},
+		},
+
+		/* -------------------- Ledger -------------------- */
+		'/customers/{id}/entries': {
+			get: {
+				tags: ['Ledger'],
+				summary: 'List customer ledger history (newest first, cursor-paged)',
+				security: ownerSecurity,
+				parameters: [
+					{ $ref: '#/components/parameters/customerId' },
+					{ name: 'cursor', in: 'query', schema: { type: 'string' } },
+					{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+				],
+				responses: {
+					'200': {
+						description: 'Paged ledger entries',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								entries: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/LedgerEntry' },
+								},
+								nextCursor: { type: ['string', 'null'] },
+							},
+						}),
+					},
+					'404': errorResponse('Customer not found'),
+				},
+			},
+			post: {
+				tags: ['Ledger'],
+				summary: 'Append CREDIT or PAYMENT_CASH entry (idempotent on clientId)',
+				description: 'Rate-limited to 30 writes/min per shop. Writes LedgerEntry and queues SMS receipt in one transaction; replays return 200 with zero duplicate SMS.',
+				security: ownerSecurity,
+				parameters: [
+					{ $ref: '#/components/parameters/customerId' },
+					{ $ref: '#/components/parameters/idempotencyKey' },
+				],
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['type', 'amountPesewas', 'clientId'],
+						properties: {
+							type: { type: 'string', enum: ['CREDIT', 'PAYMENT_CASH'], example: 'CREDIT' },
+							amountPesewas: { type: 'integer', minimum: 1, example: 12500 },
+							note: { type: 'string', maxLength: 280, example: 'Bag of rice' },
+							items: {
+								type: 'array',
+								items: { $ref: '#/components/schemas/LedgerItem' },
+							},
+							clientId: {
+								type: 'string',
+								format: 'uuid',
+								example: '550e8400-e29b-41d4-a716-446655440001',
+							},
+						},
+					}),
+				},
+				responses: {
+					'201': {
+						description: 'Entry created and SMS receipt enqueued',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								entry: { $ref: '#/components/schemas/LedgerEntry' },
+								balancePesewas: { type: 'integer', example: 12500 },
+							},
+						}),
+					},
+					'200': {
+						description: 'Idempotent replay of existing clientId (no duplicate write or SMS)',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								entry: { $ref: '#/components/schemas/LedgerEntry' },
+								balancePesewas: { type: 'integer', example: 12500 },
+							},
+						}),
+					},
+					'400': errorResponse('Validation error (non-integer pesewas or disallowed type)'),
+					'409': errorResponse('Customer is archived (CUSTOMER_ARCHIVED)'),
+					'429': errorResponse('Shop write rate limit exceeded (30/min)'),
+				},
+			},
+		},
+	},
+} as const;
+
+export default openApiSpec;
