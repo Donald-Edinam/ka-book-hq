@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLE_KEYS } from "./rbac";
 
 /** Max single-entry amount: GH₵ 1,000,000.00 (100,000,000 pesewas) to prevent accidental typos. */
 export const MAX_AMOUNT_PESEWAS = 100_000_000;
@@ -337,4 +338,56 @@ export const listPaymentsQuerySchema = z.object({
   customerId: z.string().min(1).optional(),
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+/* -------------------- Admin & RBAC -------------------- */
+
+export const adminEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Enter a valid @kabook.app email address")
+  .refine((email) => email.endsWith("@kabook.app"), {
+    message: "Admin accounts must use an @kabook.app email address",
+  });
+
+export const adminRoleKeySchema = z.enum(ROLE_KEYS);
+
+export const adminReasonSchema = z
+  .string()
+  .trim()
+  .min(5, "Please provide a reason (at least 5 characters)")
+  .max(300, "Reason must be at most 300 characters");
+
+export const adminInviteCreateSchema = z.object({
+  email: adminEmailSchema,
+  roleKey: adminRoleKeySchema.default("read_only"),
+});
+
+export const adminRoleChangeSchema = z.object({
+  roleKey: adminRoleKeySchema,
+  reason: adminReasonSchema.optional(),
+});
+
+export const adminReasonBodySchema = z.object({
+  reason: adminReasonSchema,
+});
+
+export const adminCustomerLookupQuerySchema = z.object({
+  phone: z.string().trim().min(1).max(32).optional(),
+  query: z.string().trim().min(1).max(120).optional(),
+  reason: adminReasonSchema,
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export const adminSecuritySettingsSchema = z.object({
+  requireWebAuthnForAdmins: z.boolean().optional(),
+  sessionTtlHours: z.coerce.number().int().min(1).max(24).optional(),
+  stepUpWindowMinutes: z.coerce.number().int().min(5).max(60).optional(),
+});
+
+export const adminPrivacyCompleteSchema = z.object({
+  reason: adminReasonSchema,
+  resolutionNote: z.string().trim().max(500).optional(),
 });
