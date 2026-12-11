@@ -391,3 +391,52 @@ export const adminPrivacyCompleteSchema = z.object({
   reason: adminReasonSchema,
   resolutionNote: z.string().trim().max(500).optional(),
 });
+
+export const adminPasswordLoginSchema = z.object({
+  email: adminEmailSchema,
+  password: z.string().min(1, "Password is required").max(128),
+});
+
+export const adminTotpVerifySchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "Enter a 6-digit authenticator code"),
+  trustDevice: z.boolean().optional(),
+});
+
+export const adminBackupCodeVerifySchema = z.object({
+  code: z.string().trim().min(6, "Enter a valid backup code").max(32),
+  trustDevice: z.boolean().optional(),
+});
+
+export const adminInviteAcceptSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(120),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters")
+    .max(128)
+    .optional(),
+});
+
+export const adminEnrollTotpSchema = z.object({
+  label: z.string().trim().min(1).max(60).optional(),
+  secret: z.string().trim().min(16).max(128).optional(),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter a 6-digit authenticator code")
+    .optional(),
+});
+
+export const adminEnrollWebAuthnSchema = z.object({
+  label: z.string().trim().min(1).max(60).optional(),
+  credentialId: z.string().min(1).max(512),
+  publicKey: z.string().min(1).max(4096),
+});
+
+export const adminWebAuthnVerifySchema = z.object({
+  credentialId: z.string().min(1),
+  challenge: z.string().min(1),
+  clientDataJSON: z.string().min(1),
+  authenticatorData: z.string().min(1),
+  signature: z.string().min(1),
+  trustDevice: z.boolean().optional(),
+});

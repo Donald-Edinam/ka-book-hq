@@ -54,9 +54,9 @@
   - Session cookie `kb_admin`: `HttpOnly`, `Secure`, `SameSite=Strict`, **12 hours non-sliding**. Step-up refreshes `mfaAt` without extending `expiresAt`.
 
 ### 3. Acceptance Criteria
-- [ ] First-factor login alone cannot access any work route until two-step MFA completes (`mfaAt` set).
-- [ ] 5 consecutive wrong passwords or MFA codes lock the account for 15 minutes (`429`).
-- [ ] Backup code works once and fails on replay; non-`@kabook.app` Google logins are rejected.
+- [x] First-factor login alone cannot access any work route until two-step MFA completes (`mfaAt` set).
+- [x] 5 consecutive wrong passwords or MFA codes lock the account for 15 minutes (`429`).
+- [x] Backup code works once and fails on replay; non-`@kabook.app` Google logins are rejected.
 
 ### 4. Gotchas
 - Never log TOTP secrets, backup codes, or `kb_admin` tokens.
