@@ -46,8 +46,8 @@
     - `NavItem`: bottom nav item with `48×48px` minimum tap area and accessible label.
 
 ### 3. Acceptance Criteria
-- [ ] Every interactive control enforces `min-h-[48px] min-w-[48px]` touch targets and visible gold focus ring (`--color-border-focus`).
-- [ ] Icon-only buttons require `aria-label` via TypeScript props.
+- [x] Every interactive control enforces `min-h-[48px] min-w-[48px]` touch targets and visible gold focus ring (`--color-border-focus`).
+- [x] Icon-only buttons require `aria-label` via TypeScript props.
 
 ### 4. Gotchas
 - Allow ~30% extra horizontal breathing room in buttons/badges so Twi labels and 200% font scaling never clip.
