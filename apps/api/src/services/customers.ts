@@ -402,3 +402,235 @@ export async function updateShopCustomer(params: {
 		throw err;
 	}
 }
+
+export async function archiveShopCustomer(params: {
+	shopId: string;
+	customerId: string;
+	actorId: string;
+	creditTermsDays: number;
+	confirmWithBalance?: boolean;
+	now?: Date;
+}): Promise<{ customer: CustomerSummary }> {
+	const {
+		shopId,
+		customerId,
+		actorId,
+		creditTermsDays,
+		confirmWithBalance = false,
+		now = new Date(),
+	} = params;
+
+	const existing = await prisma.customer.findFirst({
+		where: { id: customerId, shopId },
+		select: {
+			...CUSTOMER_PUBLIC_SELECT,
+			entries: {
+				select: LEDGER_SUMMARY_SELECT,
+				orderBy: { createdAt: 'asc' },
+			},
+		},
+	});
+
+	if (!existing) {
+		throw new ApiError(404, ERROR_CODES.NOT_FOUND, 'Customer not found.');
+	}
+
+	const balancePesewas = computeBalance(existing.entries);
+	if (balancePesewas > 0 && !confirmWithBalance) {
+		throw new ApiError(
+			409,
+			ERROR_CODES.CUSTOMER_HAS_BALANCE,
+			'This customer still owes a balance. Confirm to archive anyway.',
+		);
+	}
+
+	const updated = await prisma.$transaction(async (tx) => {
+		const record = await tx.customer.update({
+			where: { id: existing.id },
+			data: { archivedAt: existing.archivedAt ?? now },
+			select: CUSTOMER_PUBLIC_SELECT,
+		});
+
+		await tx.auditEvent.create({
+			data: {
+				shopId,
+				actor: actorId,
+				action: 'CUSTOMER_ARCHIVED',
+				targetId: existing.id,
+				metadata: { balancePesewas, confirmWithBalance },
+			},
+		});
+
+		return record;
+	});
+
+	return {
+		customer: enrichCustomerWithBalance(
+			updated,
+			existing.entries,
+			creditTermsDays,
+			now,
+		),
+	};
+}
+
+export async function restoreShopCustomer(params: {
+	shopId: string;
+	customerId: string;
+	actorId: string;
+	creditTermsDays: number;
+}): Promise<{ customer: CustomerSummary }> {
+	const { shopId, customerId, actorId, creditTermsDays } = params;
+
+	const existing = await prisma.customer.findFirst({
+		where: { id: customerId, shopId },
+		select: {
+			id: true,
+			anonymisedAt: true,
+		},
+	});
+
+	if (!existing) {
+		throw new ApiError(404, ERROR_CODES.NOT_FOUND, 'Customer not found.');
+	}
+
+	if (existing.anonymisedAt) {
+		throw new ApiError(
+			409,
+			ERROR_CODES.CONFLICT,
+			'Personal data for this customer was deleted and cannot be restored.',
+		);
+	}
+
+	const updated = await prisma.$transaction(async (tx) => {
+		const record = await tx.customer.update({
+			where: { id: existing.id },
+			data: { archivedAt: null },
+			select: {
+				...CUSTOMER_PUBLIC_SELECT,
+				entries: {
+					select: LEDGER_SUMMARY_SELECT,
+					orderBy: { createdAt: 'asc' },
+				},
+			},
+		});
+
+		await tx.auditEvent.create({
+			data: {
+				shopId,
+				actor: actorId,
+				action: 'CUSTOMER_RESTORED',
+				targetId: existing.id,
+			},
+		});
+
+		return record;
+	});
+
+	return {
+		customer: enrichCustomerWithBalance(
+			updated,
+			updated.entries,
+			creditTermsDays,
+		),
+	};
+}
+
+export async function resetCustomerPortalLink(params: {
+	shopId: string;
+	customerId: string;
+	actorId: string;
+}): Promise<{ portalToken: string; portalPath: string }> {
+	const { shopId, customerId, actorId } = params;
+
+	const existing = await prisma.customer.findFirst({
+		where: { id: customerId, shopId },
+		select: { id: true, anonymisedAt: true },
+	});
+
+	if (!existing) {
+		throw new ApiError(404, ERROR_CODES.NOT_FOUND, 'Customer not found.');
+	}
+
+	if (existing.anonymisedAt) {
+		throw new ApiError(
+			409,
+			ERROR_CODES.CONFLICT,
+			'Cannot create a portal link for a deleted customer.',
+		);
+	}
+
+	const { rawToken, tokenHash } = generatePortalToken();
+
+	await prisma.$transaction(async (tx) => {
+		await tx.customer.update({
+			where: { id: existing.id },
+			data: {
+				portalTokenHash: tokenHash,
+				portalFailedChecks: 0,
+				portalLockedUntil: null,
+			},
+		});
+
+		await tx.auditEvent.create({
+			data: {
+				shopId,
+				actor: actorId,
+				action: 'PORTAL_LINK_RESET',
+				targetId: existing.id,
+			},
+		});
+	});
+
+	return {
+		portalToken: rawToken,
+		portalPath: `/p/${rawToken}`,
+	};
+}
+
+export async function deleteCustomerPersonalData(params: {
+	shopId: string;
+	customerId: string;
+	actorId: string;
+	now?: Date;
+}): Promise<{ deleted: true; customerId: string }> {
+	const { shopId, customerId, actorId, now = new Date() } = params;
+
+	const existing = await prisma.customer.findFirst({
+		where: { id: customerId, shopId },
+		select: { id: true, archivedAt: true },
+	});
+
+	if (!existing) {
+		throw new ApiError(404, ERROR_CODES.NOT_FOUND, 'Customer not found.');
+	}
+
+	// Rotate to a discarded random hash so no previous SMS link can ever resolve again
+	const { tokenHash: discardedHash } = generatePortalToken();
+
+	await prisma.$transaction(async (tx) => {
+		await tx.customer.update({
+			where: { id: existing.id },
+			data: {
+				name: 'Deleted customer',
+				phone: `deleted:${existing.id}`,
+				portalTokenHash: discardedHash,
+				portalFailedChecks: 0,
+				portalLockedUntil: null,
+				archivedAt: existing.archivedAt ?? now,
+				anonymisedAt: now,
+			},
+		});
+
+		await tx.auditEvent.create({
+			data: {
+				shopId,
+				actor: actorId,
+				action: 'CUSTOMER_PERSONAL_DATA_DELETED',
+				targetId: existing.id,
+			},
+		});
+	});
+
+	return { deleted: true, customerId: existing.id };
+}

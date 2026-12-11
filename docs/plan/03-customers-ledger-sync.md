@@ -48,9 +48,9 @@
   - `DELETE /api/v1/customers/:id/personal-data`: Ghana Act 843 anonymisation—strips `name` (e.g. `"Deleted customer"`), `phone`, and invalidates portal link while preserving anonymised `LedgerEntry` totals for shop books + writes `AuditEvent`.
 
 ### 3. Acceptance Criteria
-- [ ] Archiving a debtor with balance > 0 fails unless explicitly confirmed.
-- [ ] Portal link rotation invalidates the previous token hash immediately.
-- [ ] Personal data deletion removes PII while leaving SQL sum of shop ledger entries 100% intact.
+- [x] Archiving a debtor with balance > 0 fails unless explicitly confirmed.
+- [x] Portal link rotation invalidates the previous token hash immediately.
+- [x] Personal data deletion removes PII while leaving SQL sum of shop ledger entries 100% intact.
 
 ### 4. Gotchas
 - On personal-data deletion, replace `phone` with a unique anonymised placeholder (e.g., `deleted:<customerId>`) so the `@@unique([shopId, phone])` constraint doesn't collide if multiple customers request deletion.
