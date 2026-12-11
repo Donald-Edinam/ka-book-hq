@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M17 (System, Auth & Session, Shop & Settings, Customers, Ledger, and Dashboard & Notifications).*',
+			'*Currently documents all endpoints implemented through Milestone M18 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, and Offline Sync).*',
 		].join('\n'),
 	},
 	servers: [
@@ -62,6 +62,10 @@ export const openApiSpec = {
 		{
 			name: 'Dashboard & Notifications',
 			description: 'Owner book aggregates (owed total, overdue, due soon, paid this week in GMT) and notification bell',
+		},
+		{
+			name: 'Offline Sync',
+			description: 'Batch offline outbox push (max 50 mutations) and monotonic server-cursor pull',
 		},
 	],
 	components: {
@@ -1174,6 +1178,99 @@ export const openApiSpec = {
 					},
 					'400': errorResponse('Validation error (neither ids nor all=true provided)'),
 					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+
+		/* -------------------- Offline Sync -------------------- */
+		'/sync': {
+			post: {
+				tags: ['Offline Sync'],
+				summary: 'Push queued offline mutations (max 50) and pull changes since cursor',
+				description:
+					'Processes mutations in client chronological order. Ledger entries are idempotent on `(shopId, clientId)` and enqueue SMS receipts in the same transaction; customer edits use last-write-wins with `AuditEvent`. Invalid/archived items land in `rejected` without aborting the rest of the batch. Returns monotonic server `(timestamp, id)` `nextCursor` immune to phone clock skew.',
+				security: ownerSecurity,
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						required: ['mutations'],
+						properties: {
+							cursor: {
+								type: 'string',
+								description: 'Opaque base64url cursor returned by previous sync response',
+							},
+							mutations: {
+								type: 'array',
+								maxItems: 50,
+								items: {
+									type: 'object',
+									required: ['clientId', 'entity', 'action', 'createdAt', 'payload'],
+									properties: {
+										clientId: { type: 'string', format: 'uuid' },
+										entity: { type: 'string', enum: ['entry', 'customer'] },
+										action: { type: 'string', enum: ['create', 'update'] },
+										createdAt: { type: 'string', format: 'date-time' },
+										payload: { type: 'object' },
+									},
+								},
+							},
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Batch sync results and server delta changes',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								accepted: {
+									type: 'array',
+									items: {
+										type: 'object',
+										properties: {
+											clientId: { type: 'string', format: 'uuid' },
+											entity: { type: 'string', enum: ['entry', 'customer'] },
+											action: { type: 'string', enum: ['create', 'update'] },
+											serverId: { type: 'string' },
+											idempotentReplay: { type: 'boolean' },
+										},
+									},
+								},
+								rejected: {
+									type: 'array',
+									items: {
+										type: 'object',
+										properties: {
+											clientId: { type: 'string', format: 'uuid' },
+											entity: { type: 'string', enum: ['entry', 'customer'] },
+											action: { type: 'string', enum: ['create', 'update'] },
+											code: { $ref: '#/components/schemas/ErrorCode' },
+											message: { type: 'string' },
+										},
+									},
+								},
+								changes: {
+									type: 'object',
+									properties: {
+										customers: {
+											type: 'array',
+											items: { $ref: '#/components/schemas/CustomerSummary' },
+										},
+										entries: {
+											type: 'array',
+											items: { $ref: '#/components/schemas/LedgerEntry' },
+										},
+									},
+								},
+								nextCursor: { type: 'string' },
+								syncedAt: { type: 'string', format: 'date-time' },
+							},
+						}),
+					},
+					'400': errorResponse('Validation error (batch > 50 items or malformed cursor)'),
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+					'429': errorResponse('Shop write rate limit exceeded (30/min)'),
 				},
 			},
 		},

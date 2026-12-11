@@ -159,9 +159,9 @@
   - Returns `{ accepted, rejected, changes: { customers, entries }, nextCursor }`.
 
 ### 3. Acceptance Criteria
-- [ ] Pushing 3 offline credits twice results in 3 ledger entries total and 3 receipts total.
-- [ ] One invalid/archived-customer mutation in a batch lands in `rejected` while the other valid mutations succeed.
-- [ ] Pulling with `nextCursor` returns only subsequent changes.
+- [x] Pushing 3 offline credits twice results in 3 ledger entries total and 3 receipts total.
+- [x] One invalid/archived-customer mutation in a batch lands in `rejected` while the other valid mutations succeed.
+- [x] Pulling with `nextCursor` returns only subsequent changes.
 
 ### 4. Gotchas
 - Use monotonic server timestamp + tie-breaker ID for `cursor` so clock skew on cheap Android phones never causes missed server changes!
