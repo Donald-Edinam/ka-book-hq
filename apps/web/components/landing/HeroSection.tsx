@@ -1,55 +1,13 @@
 import Link from "next/link";
-import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
+import { HeroPhonePreview } from "./HeroPhonePreview";
 import { LandingNavbar } from "./LandingNavbar";
 import { PaperBookCard } from "./PaperBookCard";
 
-const MINI_CUSTOMERS = [
-  {
-    name: "Ama Serwaa",
-    initials: "AS",
-    tone: "clay" as const,
-    status: "Overdue",
-    statusStyle: "bg-danger-subtle text-[#B8342A]",
-    amount: "GH₵ 385.50",
-    amountStyle: "text-[#B8342A]",
-  },
-  {
-    name: "Kwame Asante",
-    initials: "KA",
-    tone: "green" as const,
-    status: "Overdue",
-    statusStyle: "bg-danger-subtle text-[#B8342A]",
-    amount: "GH₵ 212.00",
-    amountStyle: "text-[#B8342A]",
-  },
-  {
-    name: "Kofi Mensah",
-    initials: "KM",
-    tone: "gold" as const,
-    status: "Due soon",
-    statusStyle: "bg-accent-subtle text-warning",
-    amount: "GH₵ 120.00",
-    amountStyle: "text-ink",
-  },
-  {
-    name: "Akosua Darko",
-    initials: "AD",
-    tone: "green" as const,
-    status: "Due soon",
-    statusStyle: "bg-accent-subtle text-warning",
-    amount: "GH₵ 96.00",
-    amountStyle: "text-ink",
-  },
-  {
-    name: "Yaw Boateng",
-    initials: "YB",
-    tone: "green" as const,
-    status: "Paid",
-    statusStyle: "bg-brand-subtle text-ink-brand",
-    amount: "GH₵ 0.00",
-    amountStyle: "text-ink",
-  },
+const TRUST_POINTS = [
+  { icon: "gift" as const, label: "Free to start" },
+  { icon: "smartphone" as const, label: "No password, just your phone" },
+  { icon: "wallet" as const, label: "All MoMo networks" },
 ];
 
 export function HeroSection() {
@@ -66,7 +24,7 @@ export function HeroSection() {
           {/* Eyebrow pill */}
           <div
             data-gsap="hero-item"
-            className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white/8 px-3.5 py-1.5"
+            className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white/8 px-3.5 py-1.5 transition-colors hover:bg-white/12"
           >
             <span className="text-[15px] font-semibold text-accent">ɛka</span>
             <span className="text-[13px] font-medium text-[#FFFAF0]/80">
@@ -96,15 +54,15 @@ export function HeroSection() {
           >
             <Link
               href="/onboarding"
-              className="inline-flex h-[52px] items-center justify-center rounded-md bg-accent px-6 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-95"
+              className="inline-flex h-[52px] items-center justify-center rounded-md bg-accent px-6 text-[15px] font-bold text-on-accent shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(242,169,59,0.35)] active:translate-y-0 active:scale-[0.97]"
             >
               Start your book, it’s free
             </Link>
             <a
               href="#story"
-              className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-md border-[1.5px] border-white/35 px-5 text-[15px] font-bold text-[#FFFAF0] transition-colors hover:bg-white/8"
+              className="group inline-flex h-[52px] items-center justify-center gap-2.5 rounded-md border-[1.5px] border-white/35 px-5 text-[15px] font-bold text-[#FFFAF0] transition-all duration-150 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/10 active:translate-y-0 active:scale-[0.97]"
             >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 transition-transform duration-200 group-hover:scale-110 group-hover:bg-accent group-hover:text-on-accent">
                 <Icon name="play" size={12} className="translate-x-[1px]" />
               </span>
               <span>Follow Ama’s day</span>
@@ -116,25 +74,23 @@ export function HeroSection() {
             data-gsap="hero-item"
             className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1"
           >
-            {(
-              [
-                { icon: "gift", label: "Free to start" },
-                { icon: "smartphone", label: "No password, just your phone" },
-                { icon: "wallet", label: "All MoMo networks" },
-              ] as const
-            ).map((point) => (
+            {TRUST_POINTS.map((point) => (
               <div
                 key={point.label}
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#FFFAF0]/80"
+                className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[#FFFAF0]/80 transition-colors hover:text-[#FFFAF0]"
               >
-                <Icon name={point.icon} size={16} className="text-accent" />
+                <Icon
+                  name={point.icon}
+                  size={16}
+                  className="text-accent transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"
+                />
                 <span>{point.label}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Right column: Paper book vs Ka Book phone composition */}
+        {/* Right column: Paper book vs Interactive Ka Book phone */}
         <div className="relative mx-auto flex min-h-[480px] w-full max-w-[600px] items-center justify-center sm:min-h-[580px] lg:min-h-[610px]">
           {/* Tilted paper credit book (behind on left) */}
           <div
@@ -144,74 +100,7 @@ export function HeroSection() {
             <PaperBookCard />
           </div>
 
-          {/* Tilted Ka Book Phone (foreground on right) */}
-          <div
-            data-gsap="hero-phone"
-            aria-label="Ka Book mobile app preview showing GH₵ 2,450.00 owed across 38 customers"
-            className="relative z-10 w-[280px] -rotate-2 rounded-[42px] border border-white/15 bg-[#0A0F0D] p-[10px] shadow-[0_18px_44px_rgba(0,0,0,0.45)] will-change-transform sm:absolute sm:right-2 sm:top-4 sm:-rotate-3 lg:right-0"
-          >
-            <div className="overflow-hidden rounded-[33px] bg-canvas px-3.5 pb-3.5 pt-3">
-              {/* Status */}
-              <div className="flex items-center justify-between text-[12px] font-semibold text-ink">
-                <span>9:41</span>
-                <span className="h-1.5 w-10 rounded-full bg-ink/15" />
-              </div>
-
-              <p className="mt-2 text-[18px] font-bold tracking-[-0.01em] text-ink">
-                Customers
-              </p>
-
-              {/* Owed summary card */}
-              <div className="mt-2.5 rounded-lg bg-brand-strong px-3.5 py-3 text-on-brand">
-                <p className="text-[12px] font-medium opacity-75">
-                  Owed to you
-                </p>
-                <p className="mt-0.5 text-[20px] font-extrabold tracking-[-0.02em] tabular-nums">
-                  GH₵ 2,450.00
-                </p>
-                <p className="mt-1 text-[12px] font-medium">
-                  <span>38 customers</span>
-                  <span className="ml-1.5 text-accent">· 6 overdue</span>
-                </p>
-              </div>
-
-              {/* Customer rows */}
-              <div className="mt-3 overflow-hidden rounded-lg border border-line bg-surface">
-                {MINI_CUSTOMERS.map((c, idx) => (
-                  <div
-                    key={c.name}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 ${
-                      idx > 0 ? "border-t border-line" : ""
-                    }`}
-                  >
-                    <Avatar
-                      name={c.name}
-                      size="small"
-                      tone={c.tone}
-                      className="h-8 w-8 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold leading-5 text-ink">
-                        {c.name}
-                      </p>
-                      <div className="mt-0.5 flex items-center justify-between gap-2">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4 ${c.statusStyle}`}
-                        >
-                          {c.status}
-                        </span>
-                        <span
-                          className={`text-[13px] font-bold tabular-nums ${c.amountStyle}`}
-                        >
-                          {c.amount}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <HeroPhonePreview />
         </div>
       </div>
     </section>

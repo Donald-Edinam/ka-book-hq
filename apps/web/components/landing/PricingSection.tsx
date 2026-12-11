@@ -79,10 +79,10 @@ export function PricingSection() {
             <div
               key={plan.name}
               data-gsap="pricing-card"
-              className={`flex flex-col gap-5 rounded-[28px] px-7 py-8 will-change-transform ${
+              className={`group flex flex-col gap-5 rounded-[28px] px-7 py-8 transition-all duration-300 will-change-transform hover:-translate-y-1.5 hover:shadow-xl ${
                 plan.featured
-                  ? "bg-brand-strong text-on-brand shadow-lg lg:-translate-y-2"
-                  : "border border-line bg-canvas text-ink"
+                  ? "bg-brand-strong text-on-brand shadow-lg ring-1 ring-accent/25 hover:ring-accent/60 lg:-translate-y-2"
+                  : "border border-line bg-canvas text-ink hover:border-line-brand/60"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -143,17 +143,17 @@ export function PricingSection() {
               {plan.ctaHref.startsWith("tel:") ? (
                 <a
                   href={plan.ctaHref}
-                  className="mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-md border-[1.5px] border-line-strong bg-surface-raised px-6 text-[15px] font-bold text-ink transition-colors hover:bg-subtle"
+                  className="mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-md border-[1.5px] border-line-strong bg-surface-raised px-6 text-[15px] font-bold text-ink transition-all duration-150 hover:border-ink hover:bg-subtle active:scale-[0.97]"
                 >
                   {plan.ctaLabel}
                 </a>
               ) : (
                 <Link
                   href={plan.ctaHref}
-                  className={`mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-md px-6 text-[15px] font-bold transition-opacity hover:opacity-95 ${
+                  className={`mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-md px-6 text-[15px] font-bold transition-all duration-150 active:scale-[0.97] ${
                     plan.featured
-                      ? "bg-accent text-on-accent"
-                      : "border-[1.5px] border-line-strong bg-surface-raised text-ink hover:bg-subtle"
+                      ? "bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(242,169,59,0.35)]"
+                      : "border-[1.5px] border-line-strong bg-surface-raised text-ink hover:border-ink hover:bg-subtle"
                   }`}
                 >
                   {plan.ctaLabel}

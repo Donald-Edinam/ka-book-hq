@@ -50,14 +50,14 @@ export function LandingNavbar() {
           {/* Logo */}
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center gap-2.5 text-[#FFFAF0] transition-opacity hover:opacity-90"
+            className="group inline-flex min-h-[44px] items-center gap-2.5 text-[#FFFAF0] transition-opacity hover:opacity-95"
           >
             <img
               src="/images/landing/app-icon-small.svg"
               alt=""
               width={36}
               height={36}
-              className="h-9 w-9 shrink-0"
+              className="h-9 w-9 shrink-0 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-105"
             />
             <span className="text-[19px] font-extrabold tracking-[-0.01em] text-[#FFFAF0]">
               Ka Book
@@ -70,7 +70,7 @@ export function LandingNavbar() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-[15px] font-semibold text-[#FFFAF0]/80 transition-colors hover:text-[#FFFAF0]"
+                className="relative py-1 text-[15px] font-semibold text-[#FFFAF0]/80 transition-colors hover:text-[#FFFAF0] after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-0 after:rounded-full after:bg-accent after:transition-all after:duration-200 hover:after:w-full"
               >
                 {item.label}
               </a>
@@ -81,13 +81,13 @@ export function LandingNavbar() {
           <div className="hidden items-center gap-6 lg:flex">
             <Link
               href="/unlock"
-              className="inline-flex min-h-[44px] items-center px-2 text-[15px] font-semibold text-[#FFFAF0] transition-opacity hover:opacity-85"
+              className="inline-flex min-h-[44px] items-center px-2 text-[15px] font-semibold text-[#FFFAF0] transition-colors hover:text-accent"
             >
               Sign in
             </Link>
             <Link
               href="/onboarding"
-              className="inline-flex h-[44px] items-center justify-center rounded-md bg-accent px-5 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-95"
+              className="inline-flex h-[44px] items-center justify-center rounded-md bg-accent px-5 text-[15px] font-bold text-on-accent shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(242,169,59,0.35)] active:translate-y-0 active:scale-[0.97]"
             >
               Start free
             </Link>

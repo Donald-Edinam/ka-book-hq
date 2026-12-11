@@ -41,7 +41,7 @@ export function PaperVsKaBookSection() {
           {/* Paper book card */}
           <div
             data-gsap="diff-paper"
-            className="relative overflow-hidden rounded-[28px] border border-line bg-[#FBF5E3] px-6 py-8 will-change-transform sm:px-10 sm:py-9"
+            className="relative overflow-hidden rounded-[28px] border border-line bg-[#FBF5E3] px-6 py-8 transition-transform duration-300 will-change-transform hover:-rotate-[0.6deg] hover:shadow-md sm:px-10 sm:py-9"
           >
             {/* Horizontal ruled lines */}
             {Array.from({ length: 7 }).map((_, idx) => (
@@ -85,7 +85,7 @@ export function PaperVsKaBookSection() {
           {/* Ka Book card */}
           <div
             data-gsap="diff-kabook"
-            className="flex flex-col justify-between rounded-[28px] bg-brand-strong px-6 py-8 text-[#FFFAF0] will-change-transform sm:px-10 sm:py-9"
+            className="flex flex-col justify-between rounded-[28px] bg-brand-strong px-6 py-8 text-[#FFFAF0] ring-1 ring-transparent transition-all duration-300 will-change-transform hover:-translate-y-1 hover:shadow-xl hover:ring-accent/40 sm:px-10 sm:py-9"
           >
             <div>
               <div className="flex items-center gap-3">
@@ -101,14 +101,14 @@ export function PaperVsKaBookSection() {
                 </h3>
               </div>
 
-              <ul className="mt-7 flex flex-col gap-5">
+              <ul className="mt-7 flex flex-col gap-4">
                 {KABOOK_ITEMS.map((item) => (
                   <li
                     key={item}
                     data-gsap="diff-check"
-                    className="flex items-center gap-3.5"
+                    className="group flex items-center gap-3.5 rounded-xl px-2 py-1.5 -mx-2 transition-colors duration-150 hover:bg-white/6"
                   >
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
                       <Icon name="check" size={16} />
                     </span>
                     <span className="text-[17px] font-semibold leading-6 tracking-[-0.005em] text-[#FFFAF0]">

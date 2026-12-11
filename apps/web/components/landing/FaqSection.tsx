@@ -51,9 +51,13 @@ export function FaqSection() {
           </p>
           <a
             href="tel:+233302900000"
-            className="mt-2 inline-flex h-[52px] items-center justify-center gap-2 rounded-md border-[1.5px] border-line-strong bg-surface-raised px-6 text-[15px] font-bold text-ink transition-colors hover:bg-subtle"
+            className="group mt-2 inline-flex h-[52px] items-center justify-center gap-2 rounded-md border-[1.5px] border-line-strong bg-surface-raised px-6 text-[15px] font-bold text-ink transition-all duration-150 hover:-translate-y-0.5 hover:border-ink hover:bg-subtle active:translate-y-0 active:scale-[0.97]"
           >
-            <Icon name="phone" size={18} />
+            <Icon
+              name="phone"
+              size={18}
+              className="transition-transform duration-200 group-hover:rotate-12"
+            />
             <span>Talk to us</span>
           </a>
         </div>
@@ -67,8 +71,10 @@ export function FaqSection() {
               <div
                 key={item.q}
                 data-gsap="faq-item"
-                className={`rounded-[18px] border bg-surface transition-colors ${
-                  isOpen ? "border-line-brand" : "border-line"
+                className={`rounded-[18px] border bg-surface transition-all duration-200 ${
+                  isOpen
+                    ? "border-line-brand shadow-sm"
+                    : "border-line hover:border-line-strong"
                 }`}
               >
                 <button
@@ -81,17 +87,30 @@ export function FaqSection() {
                   <span className="text-[17px] font-semibold leading-6 tracking-[-0.005em] text-ink">
                     {item.q}
                   </span>
-                  <span className="shrink-0 text-ink-secondary">
-                    <Icon name={isOpen ? "x" : "plus"} size={20} />
+                  <span
+                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                      isOpen
+                        ? "rotate-45 bg-brand-subtle text-ink-brand"
+                        : "text-ink-secondary"
+                    }`}
+                  >
+                    <Icon name="plus" size={20} />
                   </span>
                 </button>
-                {isOpen && (
-                  <div id={panelId} className="px-6 pb-5 pt-0">
-                    <p className="text-[15px] leading-[22px] text-ink-secondary">
+                <div
+                  id={panelId}
+                  className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out ${
+                    isOpen
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-6 pb-5 pt-0 text-[15px] leading-[22px] text-ink-secondary">
                       {item.a}
                     </p>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
