@@ -15,7 +15,10 @@ export function YourNumberCalculator() {
       aria-labelledby="your-number-heading"
       className="bg-canvas px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
     >
-      <div className="mx-auto w-full max-w-[1200px] rounded-[28px] border border-line bg-surface p-6 shadow-sm sm:p-10 lg:p-12">
+      <div
+        data-gsap="calc-card"
+        className="mx-auto w-full max-w-[1200px] rounded-[28px] border border-line bg-surface p-6 shadow-sm will-change-transform sm:p-10 lg:p-12"
+      >
         <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto] lg:gap-12">
           {/* Left: Interactive sliders */}
           <div className="flex flex-col gap-6">

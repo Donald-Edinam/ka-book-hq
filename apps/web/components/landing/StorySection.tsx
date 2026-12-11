@@ -12,16 +12,18 @@ function TimeBadge({ label }: { label: string }) {
   );
 }
 
-function TimelineMarker({ isLast = false }: { isLast?: boolean }) {
+function TimelineMarker() {
   return (
     <div
       aria-hidden="true"
       className="hidden flex-col items-center self-stretch lg:flex"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-brand-subtle">
+      <div
+        data-gsap="story-dot"
+        className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-brand-subtle will-change-transform"
+      >
         <div className="h-3.5 w-3.5 rounded-full bg-brand" />
       </div>
-      {!isLast && <div className="w-[2px] flex-1 bg-line-strong/60" />}
     </div>
   );
 }
@@ -169,21 +171,42 @@ export function StorySection() {
         </div>
 
         {/* 5-chapter vertical story timeline */}
-        <div className="flex w-full flex-col gap-14 lg:gap-0">
+        <div
+          data-gsap="story-timeline"
+          className="relative flex w-full flex-col gap-14 lg:gap-0"
+        >
+          {/* Continuous scroll-scrubbed center track on desktop */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-16 left-1/2 top-5 hidden w-[2px] -translate-x-1/2 bg-line-strong/35 lg:block"
+          >
+            <div
+              data-gsap="story-progress"
+              className="h-full w-full origin-top bg-brand will-change-transform"
+            />
+          </div>
+
           {/* Chapter 1 */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10">
-            <div className="lg:pb-20">
+          <div
+            data-gsap="story-chapter"
+            className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
+          >
+            <div data-gsap="story-media" className="lg:pb-20">
               <div className="overflow-hidden rounded-[28px] bg-subtle shadow-md">
                 <img
+                  data-gsap="parallax-img"
                   src="/images/landing/story-morning.png"
                   alt="Ama at her provisions shop counter greeting Kofi in the morning"
-                  className="h-[260px] w-full object-cover sm:h-[340px]"
+                  className="h-[260px] w-full object-cover will-change-transform sm:h-[340px]"
                   loading="lazy"
                 />
               </div>
             </div>
             <TimelineMarker />
-            <div className="flex flex-col items-start gap-4 lg:pb-20 lg:pt-2">
+            <div
+              data-gsap="story-text"
+              className="flex flex-col items-start gap-4 lg:pb-20 lg:pt-2"
+            >
               <TimeBadge label="MONDAY · 7:30 AM" />
               <h3 className="type-h1 text-ink">
                 Kofi needs rice. He’ll pay on Friday.
@@ -196,8 +219,14 @@ export function StorySection() {
           </div>
 
           {/* Chapter 2 */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10">
-            <div className="order-2 flex flex-col items-start gap-4 lg:order-1 lg:pb-20 lg:pt-2">
+          <div
+            data-gsap="story-chapter"
+            className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
+          >
+            <div
+              data-gsap="story-text"
+              className="order-2 flex flex-col items-start gap-4 lg:order-1 lg:pb-20 lg:pt-2"
+            >
               <TimeBadge label="MONDAY · 7:30 AM, 3 SECONDS LATER" />
               <h3 className="type-h1 text-ink">Written in three taps.</h3>
               <p className="text-[16px] leading-6 text-ink-secondary">
@@ -208,14 +237,23 @@ export function StorySection() {
             <div className="order-1 hidden lg:order-2 lg:flex lg:self-stretch">
               <TimelineMarker />
             </div>
-            <div className="order-1 flex justify-center lg:order-3 lg:pb-20">
+            <div
+              data-gsap="story-media"
+              className="order-1 flex justify-center lg:order-3 lg:pb-20"
+            >
               <AddCreditPhoneMockup />
             </div>
           </div>
 
           {/* Chapter 3 */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10">
-            <div className="flex justify-center lg:pb-20">
+          <div
+            data-gsap="story-chapter"
+            className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
+          >
+            <div
+              data-gsap="story-media"
+              className="flex justify-center lg:pb-20"
+            >
               <SmsLockScreen
                 time="7:31"
                 date="Monday 25 November"
@@ -223,7 +261,10 @@ export function StorySection() {
               />
             </div>
             <TimelineMarker />
-            <div className="flex flex-col items-start gap-4 lg:pb-20 lg:pt-2">
+            <div
+              data-gsap="story-text"
+              className="flex flex-col items-start gap-4 lg:pb-20 lg:pt-2"
+            >
               <TimeBadge label="MONDAY · 7:31 AM" />
               <h3 className="type-h1 text-ink">
                 Kofi gets a receipt. No arguments later.
@@ -236,8 +277,14 @@ export function StorySection() {
           </div>
 
           {/* Chapter 4 */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10">
-            <div className="order-2 flex flex-col items-start gap-4 lg:order-1 lg:pb-20 lg:pt-2">
+          <div
+            data-gsap="story-chapter"
+            className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
+          >
+            <div
+              data-gsap="story-text"
+              className="order-2 flex flex-col items-start gap-4 lg:order-1 lg:pb-20 lg:pt-2"
+            >
               <TimeBadge label="FRIDAY · 9:00 AM" />
               <h3 className="type-h1 text-ink">
                 The reminder asks, so Ama doesn’t have to.
@@ -250,31 +297,44 @@ export function StorySection() {
             <div className="order-1 hidden lg:order-2 lg:flex lg:self-stretch">
               <TimelineMarker />
             </div>
-            <div className="order-1 flex flex-col items-center gap-4 lg:order-3 lg:pb-20">
+            <div
+              data-gsap="story-media"
+              className="order-1 flex flex-col items-center gap-4 lg:order-3 lg:pb-20"
+            >
               <SmsLockScreen
                 time="9:00"
                 date="Friday 29 November"
                 message="Hello Kofi, this is Ama Provisions. GHS 170.00 is due today. Pay by MoMo here: kabook.app/ama-provisions. Thank you!"
               />
-              <p className="font-hand rotate-2 text-[28px] font-bold text-warning">
+              <p
+                data-gsap="hand-note"
+                className="font-hand rotate-2 text-[28px] font-bold text-warning"
+              >
                 Ama didn’t have to ask!
               </p>
             </div>
           </div>
 
           {/* Chapter 5 */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10">
-            <div className="relative pb-6 lg:pb-10">
+          <div
+            data-gsap="story-chapter"
+            className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
+          >
+            <div data-gsap="story-media" className="relative pb-6 lg:pb-10">
               <div className="overflow-hidden rounded-[28px] bg-subtle shadow-md">
                 <img
+                  data-gsap="parallax-img"
                   src="/images/landing/story-paid.png"
                   alt="Kofi paying his shop balance comfortably from his phone via Mobile Money"
-                  className="h-[260px] w-full object-cover sm:h-[340px]"
+                  className="h-[260px] w-full object-cover will-change-transform sm:h-[340px]"
                   loading="lazy"
                 />
               </div>
               {/* Floating MoMo received toast */}
-              <div className="relative -mt-8 mx-4 flex items-center gap-3 rounded-[18px] border border-line bg-surface px-4 py-3.5 shadow-lg sm:mx-6">
+              <div
+                data-gsap="story-toast"
+                className="relative -mt-8 mx-4 flex items-center gap-3 rounded-[18px] border border-line bg-surface px-4 py-3.5 shadow-lg will-change-transform sm:mx-6"
+              >
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-ink-brand">
                   <Icon name="check" size={20} />
                 </span>
@@ -288,8 +348,11 @@ export function StorySection() {
                 </div>
               </div>
             </div>
-            <TimelineMarker isLast />
-            <div className="flex flex-col items-start gap-4 lg:pt-2">
+            <TimelineMarker />
+            <div
+              data-gsap="story-text"
+              className="flex flex-col items-start gap-4 lg:pt-2"
+            >
               <TimeBadge label="FRIDAY · 6:12 PM" />
               <h3 className="type-h1 text-ink">Kofi pays from his porch.</h3>
               <p className="text-[16px] leading-6 text-ink-secondary">
@@ -301,7 +364,10 @@ export function StorySection() {
         </div>
 
         {/* Handwritten payoff */}
-        <p className="font-hand pt-2 text-center text-[32px] font-bold leading-snug text-ink-brand sm:text-[42px]">
+        <p
+          data-gsap="hand-note"
+          className="font-hand pt-2 text-center text-[32px] font-bold leading-snug text-ink-brand sm:text-[42px]"
+        >
           Ama got paid. Kofi kept his dignity. Nobody lost a page.
         </p>
       </div>

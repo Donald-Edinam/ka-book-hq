@@ -20,6 +20,7 @@ export function PaperVsKaBookSection() {
   return (
     <section
       id="difference"
+      data-gsap="diff-section"
       aria-labelledby="difference-heading"
       className="bg-surface px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
     >
@@ -38,7 +39,10 @@ export function PaperVsKaBookSection() {
         {/* Side-by-side comparison cards */}
         <div className="grid w-full gap-6 lg:grid-cols-2">
           {/* Paper book card */}
-          <div className="relative overflow-hidden rounded-[28px] border border-line bg-[#FBF5E3] px-6 py-8 sm:px-10 sm:py-9">
+          <div
+            data-gsap="diff-paper"
+            className="relative overflow-hidden rounded-[28px] border border-line bg-[#FBF5E3] px-6 py-8 will-change-transform sm:px-10 sm:py-9"
+          >
             {/* Horizontal ruled lines */}
             {Array.from({ length: 7 }).map((_, idx) => (
               <div
@@ -79,7 +83,10 @@ export function PaperVsKaBookSection() {
           </div>
 
           {/* Ka Book card */}
-          <div className="flex flex-col justify-between rounded-[28px] bg-brand-strong px-6 py-8 text-[#FFFAF0] sm:px-10 sm:py-9">
+          <div
+            data-gsap="diff-kabook"
+            className="flex flex-col justify-between rounded-[28px] bg-brand-strong px-6 py-8 text-[#FFFAF0] will-change-transform sm:px-10 sm:py-9"
+          >
             <div>
               <div className="flex items-center gap-3">
                 <img
@@ -96,7 +103,11 @@ export function PaperVsKaBookSection() {
 
               <ul className="mt-7 flex flex-col gap-5">
                 {KABOOK_ITEMS.map((item) => (
-                  <li key={item} className="flex items-center gap-3.5">
+                  <li
+                    key={item}
+                    data-gsap="diff-check"
+                    className="flex items-center gap-3.5"
+                  >
                     <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
                       <Icon name="check" size={16} />
                     </span>

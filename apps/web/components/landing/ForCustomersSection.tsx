@@ -55,6 +55,7 @@ export function ForCustomersSection() {
   return (
     <section
       id="customers"
+      data-gsap="customers-section"
       aria-labelledby="customers-heading"
       className="bg-brand-subtle px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
     >
@@ -75,7 +76,11 @@ export function ForCustomersSection() {
 
           <ul className="mt-1 flex w-full flex-col gap-4">
             {CUSTOMER_BENEFITS.map((item) => (
-              <li key={item.title} className="flex items-start gap-3.5">
+              <li
+                key={item.title}
+                data-gsap="customer-point"
+                className="flex items-start gap-3.5"
+              >
                 <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
                   <Icon name="check" size={16} />
                 </span>
@@ -94,8 +99,9 @@ export function ForCustomersSection() {
 
         {/* Customer Portal Phone Preview */}
         <div
+          data-gsap="customers-phone"
           aria-label="Customer portal preview for Ama Provisions"
-          className="mx-auto w-full max-w-[336px] rounded-[48px] bg-[#121A14] p-3 shadow-lg"
+          className="mx-auto w-full max-w-[336px] rounded-[48px] bg-[#121A14] p-3 shadow-lg will-change-transform"
         >
           <div className="overflow-hidden rounded-[38px] bg-canvas pb-5">
             {/* Status bar */}

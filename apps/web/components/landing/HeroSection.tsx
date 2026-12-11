@@ -54,31 +54,46 @@ const MINI_CUSTOMERS = [
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-brand-strong px-5 pb-16 pt-5 sm:px-8 md:px-12 lg:px-16 lg:pb-20 lg:pt-7">
+    <section
+      data-gsap="hero-section"
+      className="relative overflow-hidden bg-brand-strong px-5 pb-16 pt-5 sm:px-8 md:px-12 lg:px-16 lg:pb-20 lg:pt-7"
+    >
       <LandingNavbar />
 
       <div className="mx-auto mt-10 grid w-full max-w-[1200px] items-center gap-12 lg:mt-14 lg:grid-cols-[minmax(0,540px)_1fr] lg:gap-10">
         {/* Left column: Copy & CTAs */}
         <div className="flex flex-col items-start gap-6 lg:pb-12 lg:pt-6">
           {/* Eyebrow pill */}
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white/8 px-3.5 py-1.5">
+          <div
+            data-gsap="hero-item"
+            className="inline-flex flex-wrap items-center gap-2 rounded-full bg-white/8 px-3.5 py-1.5"
+          >
             <span className="text-[15px] font-semibold text-accent">ɛka</span>
             <span className="text-[13px] font-medium text-[#FFFAF0]/80">
               is Twi for debt. Every shop keeps a book of it.
             </span>
           </div>
 
-          <h1 className="text-[38px] font-extrabold leading-[1.1] tracking-[-0.025em] text-[#FFFAF0] sm:text-[46px] lg:text-[56px] lg:leading-[62px]">
+          <h1
+            data-gsap="hero-item"
+            className="text-[38px] font-extrabold leading-[1.1] tracking-[-0.025em] text-[#FFFAF0] sm:text-[46px] lg:text-[56px] lg:leading-[62px]"
+          >
             Every shop has a book of ɛka. Yours shouldn’t get wet.
           </h1>
 
-          <p className="max-w-[500px] text-[16px] leading-6 text-[#FFFAF0]/85">
+          <p
+            data-gsap="hero-item"
+            className="max-w-[500px] text-[16px] leading-6 text-[#FFFAF0]/85"
+          >
             Ka Book turns the paper credit book into your phone. You write it in
             seconds, customers get an SMS, and they pay you back by MoMo.
           </p>
 
           {/* CTAs */}
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div
+            data-gsap="hero-item"
+            className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row"
+          >
             <Link
               href="/onboarding"
               className="inline-flex h-[52px] items-center justify-center rounded-md bg-accent px-6 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-95"
@@ -97,7 +112,10 @@ export function HeroSection() {
           </div>
 
           {/* Trust points */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1">
+          <div
+            data-gsap="hero-item"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1"
+          >
             {[
               "Free to start",
               "No password, just your phone",
@@ -117,14 +135,18 @@ export function HeroSection() {
         {/* Right column: Paper book vs Ka Book phone composition */}
         <div className="relative mx-auto flex min-h-[480px] w-full max-w-[600px] items-center justify-center sm:min-h-[580px] lg:min-h-[610px]">
           {/* Tilted paper credit book (behind on left) */}
-          <div className="hidden rotate-6 sm:block sm:-translate-x-20 sm:translate-y-4 lg:-translate-x-28">
+          <div
+            data-gsap="hero-book"
+            className="hidden rotate-6 will-change-transform sm:block sm:-translate-x-20 sm:translate-y-4 lg:-translate-x-28"
+          >
             <PaperBookCard />
           </div>
 
           {/* Tilted Ka Book Phone (foreground on right) */}
           <div
+            data-gsap="hero-phone"
             aria-label="Ka Book mobile app preview showing GH₵ 2,450.00 owed across 38 customers"
-            className="relative z-10 w-[280px] -rotate-2 rounded-[42px] border border-white/15 bg-[#0A0F0D] p-[10px] shadow-[0_18px_44px_rgba(0,0,0,0.45)] sm:absolute sm:right-2 sm:top-4 sm:-rotate-3 lg:right-0"
+            className="relative z-10 w-[280px] -rotate-2 rounded-[42px] border border-white/15 bg-[#0A0F0D] p-[10px] shadow-[0_18px_44px_rgba(0,0,0,0.45)] will-change-transform sm:absolute sm:right-2 sm:top-4 sm:-rotate-3 lg:right-0"
           >
             <div className="overflow-hidden rounded-[33px] bg-canvas px-3.5 pb-3.5 pt-3">
               {/* Status */}

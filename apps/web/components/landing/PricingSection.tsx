@@ -71,13 +71,17 @@ export function PricingSection() {
         </div>
 
         {/* 3 Plan Cards */}
-        <div className="grid w-full items-stretch gap-6 lg:grid-cols-3">
+        <div
+          data-gsap="pricing-grid"
+          className="grid w-full items-stretch gap-6 lg:grid-cols-3"
+        >
           {PLANS.map((plan) => (
             <div
               key={plan.name}
-              className={`flex flex-col gap-5 rounded-[28px] px-7 py-8 ${
+              data-gsap="pricing-card"
+              className={`flex flex-col gap-5 rounded-[28px] px-7 py-8 will-change-transform ${
                 plan.featured
-                  ? "bg-brand-strong text-on-brand shadow-lg"
+                  ? "bg-brand-strong text-on-brand shadow-lg lg:-translate-y-2"
                   : "border border-line bg-canvas text-ink"
               }`}
             >
