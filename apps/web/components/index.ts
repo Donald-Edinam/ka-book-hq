@@ -18,4 +18,5 @@ export {
 } from "./Keypad";
 export { NavItem, type NavItemProps } from "./NavItem";
 export { Sheet, type SheetProps } from "./Sheet";
+export { SyncStatusBar, type SyncStatusBarProps } from "./SyncStatusBar";
 export { Toast, type ToastProps, type ToastTone } from "./Toast";

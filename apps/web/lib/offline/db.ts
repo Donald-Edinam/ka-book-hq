@@ -1,37 +1,61 @@
 import Dexie, { type EntityTable } from "dexie";
+import type { LedgerEntryType, SyncMutation } from "@ka-book/shared";
 
 export interface OfflineCustomer {
   id: string;
   name: string;
   phone: string;
-  balanceMinor: number;
+  creditLimitPesewas: number | null;
+  balancePesewas: number;
+  archivedAt: string | null;
   updatedAt: string;
+  unsynced?: boolean;
 }
 
 export interface OfflineLedgerEntry {
   id: string;
+  clientId?: string;
   customerId: string;
-  direction: "CREDIT" | "PAYMENT";
-  amountMinor: number;
-  note?: string;
-  occurredAt: string;
+  type: LedgerEntryType;
+  amountPesewas: number;
+  note: string | null;
+  createdAt: string;
   synced: boolean;
 }
 
-export interface OutboxMutation {
+export interface OutboxRecord {
   id?: number;
-  mutationId: string;
-  entity: "customer" | "entry" | "product" | "order";
-  action: "create" | "update" | "delete";
-  payload: Record<string, unknown>;
+  clientId: string;
+  entity: SyncMutation["entity"];
+  action: SyncMutation["action"];
+  payload: SyncMutation["payload"];
   createdAt: string;
   attempts: number;
+}
+
+export interface RejectedMutationRecord {
+  id?: number;
+  clientId: string;
+  entity: SyncMutation["entity"];
+  action: SyncMutation["action"];
+  payload: Record<string, unknown>;
+  errorCode: string;
+  errorMessage: string;
+  createdAt: string;
+  rejectedAt: string;
+}
+
+export interface SyncMetaRecord {
+  key: "cursor" | "lastSyncedAt";
+  value: string;
 }
 
 export class KaBookOfflineDb extends Dexie {
   customers!: EntityTable<OfflineCustomer, "id">;
   entries!: EntityTable<OfflineLedgerEntry, "id">;
-  outbox!: EntityTable<OutboxMutation, "id">;
+  outbox!: EntityTable<OutboxRecord, "id">;
+  rejected!: EntityTable<RejectedMutationRecord, "id">;
+  syncMeta!: EntityTable<SyncMetaRecord, "key">;
 
   constructor() {
     super("kabook-offline");
@@ -40,7 +64,25 @@ export class KaBookOfflineDb extends Dexie {
       entries: "id, customerId, occurredAt, synced",
       outbox: "++id, mutationId, entity, createdAt",
     });
+    this.version(2).stores({
+      customers: "id, phone, updatedAt, archivedAt",
+      entries: "id, clientId, customerId, createdAt, synced",
+      outbox: "++id, &clientId, entity, createdAt",
+      rejected: "++id, &clientId, createdAt",
+      syncMeta: "key",
+    });
   }
 }
 
-export const offlineDb = new KaBookOfflineDb();
+let dbInstance: KaBookOfflineDb | null = null;
+
+/**
+ * SSR-safe Dexie accessor: returns null during Next.js server rendering.
+ */
+export function getOfflineDb(): KaBookOfflineDb | null {
+  if (typeof window === "undefined") return null;
+  if (!dbInstance) {
+    dbInstance = new KaBookOfflineDb();
+  }
+  return dbInstance;
+}
