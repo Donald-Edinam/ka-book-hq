@@ -1,13 +1,38 @@
 import { Router } from 'express';
 import { ERROR_CODES } from '@ka-book/shared';
 import prisma from '@/db/prisma';
+import { getPaymentAdapter } from '@/payments';
+import { processVerifiedGatewayPayment } from '@/services/payments';
 import { getSmsAdapter } from '@/sms';
 import ApiError from '@/utils/ApiError';
 
 const router = Router();
 
-router.post('/payments', (_req, res) => {
-	res.status(501).json({ message: 'Payment webhook handler not implemented yet' });
+router.post('/payments', async (req, res) => {
+	const rawBody = Buffer.isBuffer(req.body)
+		? req.body
+		: Buffer.from(
+				typeof req.body === 'string'
+					? req.body
+					: JSON.stringify(req.body ?? {}),
+				'utf8',
+			);
+
+	const adapter = getPaymentAdapter();
+	const verified = adapter.verifyWebhook(rawBody, req.headers);
+
+	const result = await processVerifiedGatewayPayment({
+		providerRef: verified.providerRef,
+		status: verified.status,
+		amountPesewas: verified.amountPesewas,
+		rawEvent: verified.rawEvent,
+	});
+
+	res.status(200).json({
+		received: true,
+		outcome: result.outcome,
+		paymentId: result.paymentId,
+	});
 });
 
 router.post('/sms', async (req, res) => {

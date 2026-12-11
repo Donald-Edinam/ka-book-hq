@@ -72,6 +72,10 @@ export const openApiSpec = {
 			description: 'Shop product catalogue (no stock tracking) and Cloudflare R2 signed photo uploads',
 		},
 		{
+			name: 'Payments',
+			description: 'MoMo payment history, signed webhook settlement, and stale-payment reconciliation',
+		},
+		{
 			name: 'Orders',
 			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
 		},
@@ -1701,7 +1705,69 @@ export const openApiSpec = {
 			},
 		},
 
+		/* -------------------- Payments -------------------- */
+		'/payments': {
+			get: {
+				tags: ['Payments'],
+				summary: 'List MoMo payment attempts for the authenticated shop',
+				security: ownerSecurity,
+				parameters: [
+					{
+						name: 'status',
+						in: 'query',
+						schema: {
+							type: 'string',
+							enum: ['PENDING', 'SUCCESS', 'FAILED', 'EXPIRED', 'REVIEW_REQUIRED'],
+						},
+					},
+					{
+						name: 'customerId',
+						in: 'query',
+						schema: { type: 'string' },
+					},
+					{
+						name: 'cursor',
+						in: 'query',
+						schema: { type: 'string' },
+					},
+					{
+						name: 'limit',
+						in: 'query',
+						schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+					},
+				],
+				responses: {
+					'200': { description: 'Paginated shop payment history' },
+					'401': errorResponse('Owner authentication required'),
+				},
+			},
+		},
+
 		/* -------------------- Webhooks & Worker -------------------- */
+		'/webhooks/payments': {
+			post: {
+				tags: ['Webhooks & Worker'],
+				summary: 'Signed MoMo payment webhook (settles PAYMENT_MOMO + receipt SMS)',
+				description:
+					'Verifies provider signature against the exact `express.raw()` body, checks amount integrity (`REVIEW_REQUIRED` on mismatch), and atomically writes `PAYMENT_MOMO` + `PAYMENT_RECEIPT` SMS in one transaction.',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							providerRef: { type: 'string', example: 'mock_pay_123' },
+							status: { type: 'string', enum: ['SUCCESS', 'FAILED', 'EXPIRED'] },
+							amountPesewas: { type: 'integer', example: 5000 },
+							currency: { type: 'string', example: 'GHS' },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'Payment webhook processed (idempotent)' },
+					'401': errorResponse('Missing or invalid provider webhook signature'),
+				},
+			},
+		},
 		'/webhooks/sms': {
 			post: {
 				tags: ['Webhooks & Worker'],

@@ -13,6 +13,7 @@ import ordersRoutes from '@/routes/orders';
 import remindersRoutes from '@/routes/reminders';
 import smsRoutes from '@/routes/sms';
 import portalRoutes from '@/routes/portal';
+import paymentsRoutes from '@/routes/payments';
 import webhooksRoutes from '@/routes/webhooks';
 import internalRoutes from '@/routes/internal';
 
@@ -49,6 +50,7 @@ router.use('/orders', ordersRoutes);
 router.use('/reminders', remindersRoutes);
 router.use('/sms', smsRoutes);
 router.use('/portal', portalRoutes);
+router.use('/payments', paymentsRoutes);
 router.use('/webhooks', webhooksRoutes);
 router.use('/internal', internalRoutes);
 

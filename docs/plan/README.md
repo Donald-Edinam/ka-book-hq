@@ -95,7 +95,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M32` | Credit orders API (list, detail, transactional accept → `CREDIT`, decline) | `routes/orders.ts`, `services/orders.ts` | `[x]` |
 | `M33` | SMS templates (≤160 chars EN + TW stub) & reminder/retry APIs (24h cap) | `src/sms/templates.ts`, `routes/sms.ts`, `routes/customers.ts` | `[x]` |
 | `M34` | Background worker: SMS queue (1/5/30m retries, 20:00–07:00 GMT quiet hours) & SMS webhook | `src/jobs/smsQueue.ts`, `routes/webhooks.ts` | `[x]` |
-| `M35` | MoMo sandbox charge, signed payment webhook (`express.raw`) & reconciliation job | `routes/webhooks.ts`, `jobs/reconciliation.ts`, `routes/payments.ts` | `[ ]` |
+| `M35` | MoMo sandbox charge, signed payment webhook (`express.raw`) & reconciliation job | `routes/webhooks.ts`, `jobs/reconciliation.ts`, `routes/payments.ts` | `[x]` |
 | `M36` | Customer portal API (`portalToken`, last-4-digit 15m pass, entries, orders, payments) | `middleware/portalToken.ts`, `routes/portal.ts` | `[ ]` |
 | `M37` | Customer portal SSR UI (`/p/[token]`, <100KB JS, `noindex`, MoMo poll, credit order) | `app/(portal)/p/[token]/*` | `[ ]` |
 | `M38` | Recorded EN/TW voice clips (Opus/MP3 <300KB total) & Workbox precache verification | `public/audio/en/*`, `public/audio/tw/*`, SW config | `[ ]` |
