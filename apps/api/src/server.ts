@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import app from './app';
 import config from '@/config/environment';
+import { startWorkerLoop, stopWorkerLoop } from '@/jobs/worker';
 import { assertSandboxPaymentCredentials } from '@/payments/adapter';
 import logger from '@/utils/logger';
 
@@ -17,11 +18,15 @@ const server = app.listen(config.port, () => {
 			`API docs (Scalar) at http://${config.host}:${config.port}/api/v1/docs`,
 		);
 	}
+	if (process.env.ENABLE_IN_PROCESS_WORKER !== 'false') {
+		startWorkerLoop();
+	}
 });
 
 // Graceful shutdown
 const shutdown = (signal: string) => {
 	logger.info(`${signal} received. Shutting down gracefully...`);
+	stopWorkerLoop();
 	server.close(() => {
 		logger.info('Server closed.');
 		process.exit(0);

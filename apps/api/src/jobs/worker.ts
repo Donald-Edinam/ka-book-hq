@@ -28,15 +28,40 @@ export async function runWorkerTick(
 
 const DEFAULT_WORKER_INTERVAL_MS = 15_000;
 
-if (require.main === module) {
-	const intervalMs = Number(
+let workerTimer: NodeJS.Timeout | null = null;
+let isTickRunning = false;
+
+export function startWorkerLoop(
+	intervalMs: number = Number(
 		process.env.WORKER_INTERVAL_MS || DEFAULT_WORKER_INTERVAL_MS,
-	);
+	),
+): void {
+	if (workerTimer) return;
 	logger.info(`Starting KaBook background worker loop (${intervalMs}ms)`);
-	void runWorkerTick();
-	setInterval(() => {
-		void runWorkerTick().catch((err) => {
-			logger.error('Worker tick failed', err);
-		});
-	}, intervalMs);
+
+	const executeTick = () => {
+		if (isTickRunning) return;
+		isTickRunning = true;
+		void runWorkerTick()
+			.catch((err) => {
+				logger.error({ err }, 'Worker tick failed');
+			})
+			.finally(() => {
+				isTickRunning = false;
+			});
+	};
+
+	executeTick();
+	workerTimer = setInterval(executeTick, intervalMs);
+}
+
+export function stopWorkerLoop(): void {
+	if (!workerTimer) return;
+	clearInterval(workerTimer);
+	workerTimer = null;
+	logger.info('Stopped KaBook background worker loop.');
+}
+
+if (require.main === module) {
+	startWorkerLoop();
 }
