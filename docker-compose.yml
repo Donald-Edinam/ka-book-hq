@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ka-book-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kabook
+      POSTGRES_PASSWORD: kabook_dev_password
+      POSTGRES_DB: kabook
+    ports:
+      - "5432:5432"
+    volumes:
+      - ka_book_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kabook -d kabook"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  ka_book_pgdata:

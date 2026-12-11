@@ -1,8 +1,10 @@
 import type { SmsAdapter } from '@/sms/adapter';
+import { AgooSmsAdapter } from '@/sms/agoosms';
 import { ArkeselSmsAdapter } from '@/sms/arkesel';
 import { MockSmsAdapter } from '@/sms/mock';
 
 export * from '@/sms/adapter';
+export * from '@/sms/agoosms';
 export * from '@/sms/mock';
 export * from '@/sms/arkesel';
 export * from '@/sms/templates';
@@ -15,6 +17,21 @@ export function createSmsAdapterFromEnv(
 	const provider = (env.SMS_PROVIDER || 'mock').trim().toLowerCase();
 	if (env.NODE_ENV === 'test' || provider === 'mock') {
 		return new MockSmsAdapter();
+	}
+
+	if (provider === 'agoosms') {
+		const apiKey = env.AGOOSMS_API_KEY;
+		if (!apiKey) {
+			throw new Error(
+				'AGOOSMS_API_KEY is required when SMS_PROVIDER=agoosms.',
+			);
+		}
+		return new AgooSmsAdapter({
+			apiKey,
+			webhookSecret: env.SMS_WEBHOOK_SECRET,
+			defaultSenderId: env.SMS_SENDER_ID,
+			baseUrl: env.AGOOSMS_BASE_URL,
+		});
 	}
 
 	if (provider === 'arkesel') {
