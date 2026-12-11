@@ -2,7 +2,10 @@ import Link from "next/link";
 
 export function FooterSection() {
   return (
-    <footer className="overflow-hidden bg-brand-strong px-5 pt-16 text-[#FFFAF0] sm:px-8 md:px-12 lg:px-16">
+    <footer
+      data-gsap="footer-section"
+      className="overflow-hidden bg-brand-strong px-5 pt-16 text-[#FFFAF0] sm:px-8 md:px-12 lg:px-16"
+    >
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10">
         {/* Top columns */}
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,320px)_1fr_1fr_1fr] lg:gap-12">
@@ -123,13 +126,17 @@ export function FooterSection() {
 
         {/* Oversized subtle watermark matching Figma 165:922 */}
         <div
+          data-gsap="footer-watermark"
           aria-hidden="true"
-          className="relative -mb-4 flex select-none items-baseline justify-center overflow-hidden pt-2 sm:-mb-8"
+          className="relative -mb-4 flex select-none items-baseline justify-center overflow-hidden pt-2 will-change-transform sm:-mb-8"
         >
           <span className="whitespace-nowrap text-[clamp(72px,17vw,240px)] font-extrabold leading-[0.86] tracking-[-0.05em] text-[#FFFAF0]/[0.06]">
             Ka Book
           </span>
-          <span className="ml-2 inline-block h-[clamp(16px,4vw,52px)] w-[clamp(16px,4vw,52px)] shrink-0 rounded-full bg-accent" />
+          <span
+            data-gsap="footer-watermark-dot"
+            className="ml-2 inline-block h-[clamp(16px,4vw,52px)] w-[clamp(16px,4vw,52px)] shrink-0 rounded-full bg-accent will-change-transform"
+          />
         </div>
       </div>
     </footer>

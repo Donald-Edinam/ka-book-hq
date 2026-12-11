@@ -8,7 +8,10 @@ export function FinalCtaSection() {
       aria-labelledby="final-cta-heading"
       className="bg-canvas px-5 py-16 sm:px-8 md:px-12 lg:px-16 lg:py-24"
     >
-      <div className="relative mx-auto w-full max-w-[1200px] overflow-hidden rounded-[32px] bg-brand-strong px-6 py-12 text-[#FFFAF0] sm:px-12 sm:py-16 lg:min-h-[440px] lg:rounded-[40px] lg:px-16 lg:py-16">
+      <div
+        data-gsap="cta-banner"
+        className="relative mx-auto w-full max-w-[1200px] overflow-hidden rounded-[32px] bg-brand-strong px-6 py-12 text-[#FFFAF0] sm:px-12 sm:py-16 lg:min-h-[440px] lg:rounded-[40px] lg:px-16 lg:py-16"
+      >
         {/* Copy */}
         <div className="relative z-10 flex max-w-[600px] flex-col items-start gap-4">
           <p className="font-hand text-[44px] font-bold leading-none text-accent sm:text-[56px] lg:text-[64px]">
@@ -47,10 +50,13 @@ export function FinalCtaSection() {
           aria-hidden="true"
           className="pointer-events-none absolute -right-8 -top-8 hidden lg:block xl:right-8"
         >
-          <div className="-rotate-12">
+          <div data-gsap="cta-book" className="-rotate-12 will-change-transform">
             <PaperBookCard compact />
           </div>
-          <div className="absolute -left-6 top-52 rotate-12 rounded-[14px] border-4 border-accent bg-[#13281E]/90 px-6 py-4 shadow-lg">
+          <div
+            data-gsap="cta-stamp"
+            className="absolute -left-6 top-52 rotate-12 rounded-[14px] border-4 border-accent bg-[#13281E]/90 px-6 py-4 shadow-lg will-change-transform"
+          >
             <p className="text-[18px] font-bold tracking-[0.02em] text-accent">
               MOVED TO KA BOOK
             </p>

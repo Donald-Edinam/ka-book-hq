@@ -59,13 +59,14 @@ export function FaqSection() {
         </div>
 
         {/* Right column: Accordion */}
-        <div className="flex flex-col gap-3">
+        <div data-gsap="faq-list" className="flex flex-col gap-3">
           {FAQS.map((item, idx) => {
             const isOpen = openIndex === idx;
             const panelId = `faq-panel-${idx}`;
             return (
               <div
                 key={item.q}
+                data-gsap="faq-item"
                 className={`rounded-[18px] border bg-surface transition-colors ${
                   isOpen ? "border-line-brand" : "border-line"
                 }`}
