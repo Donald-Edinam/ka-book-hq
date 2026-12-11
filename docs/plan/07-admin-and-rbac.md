@@ -84,9 +84,9 @@
   - **Paused-Shop enforcement:** Update `requireOwner` / `shopScope` / owner write middleware so a shop with `status === 'PAUSED'` allows owner **GET reads** (with `shop.status: 'PAUSED'` visible to render the read-only banner) but blocks owner write routes (`POST/PATCH/PUT/DELETE` on entries, customers, sync, products, orders, reminders) with `403 SHOP_PAUSED`, while keeping Customer Portal reads and MoMo payments working!
 
 ### 3. Acceptance Criteria
-- [ ] Unauthenticated, MFA-incomplete, disabled, or expired admin sessions receive `401`.
-- [ ] Missing permission returns `403 FORBIDDEN`; stale `mfaAt` (>15m) returns `401 STEP_UP_REQUIRED`.
-- [ ] A paused shop allows owner read routes (`GET /dashboard`, `GET /customers`) and blocks owner writes (`403 SHOP_PAUSED`).
+- [x] Unauthenticated, MFA-incomplete, disabled, or expired admin sessions receive `401`.
+- [x] Missing permission returns `403 FORBIDDEN`; stale `mfaAt` (>15m) returns `401 STEP_UP_REQUIRED`.
+- [x] A paused shop allows owner read routes (`GET /dashboard`, `GET /customers`) and blocks owner writes (`403 SHOP_PAUSED`).
 
 ### 4. Gotchas
 - Keep `CLOSED` shops returning `403 FORBIDDEN` on **all** owner routes (reads and writes), while `PAUSED` shops stay read-only (`GET` allowed, writes return `403 SHOP_PAUSED`).

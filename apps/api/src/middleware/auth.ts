@@ -29,7 +29,7 @@ export const requireSession = async (
 	const now = new Date();
 	const session = await loadActiveSessionFromCookie(req, now);
 
-	if (session.owner.shop.closedAt) {
+	if (session.owner.shop.closedAt || session.owner.shop.status === 'CLOSED') {
 		throw new ApiError(
 			403,
 			ERROR_CODES.FORBIDDEN,
@@ -66,6 +66,7 @@ export const requireSession = async (
 			language: session.owner.shop.language,
 			voiceGuide: session.owner.shop.voiceGuide,
 			creditTermsDays: session.owner.shop.creditTermsDays,
+			status: session.owner.shop.status ?? 'ACTIVE',
 		},
 	};
 

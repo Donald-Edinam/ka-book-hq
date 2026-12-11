@@ -1,5 +1,6 @@
 import 'express';
-import type { Language, MomoNetwork } from '@prisma/client';
+import type { Language, MomoNetwork, ShopStatus } from '@prisma/client';
+import type { AdminRoleKey, Permission } from '@ka-book/shared';
 
 export interface AuthenticatedShopSummary {
 	id: string;
@@ -11,6 +12,7 @@ export interface AuthenticatedShopSummary {
 	language: Language;
 	voiceGuide: boolean;
 	creditTermsDays: number;
+	status?: ShopStatus;
 }
 
 export interface AuthenticatedOwner {
@@ -41,10 +43,22 @@ export interface PortalCustomerContext {
 	};
 }
 
+export interface AuthenticatedAdmin {
+	id: string;
+	email: string;
+	name: string;
+	role: AdminRoleKey;
+	perms: readonly Permission[];
+	mfaAt: Date;
+	sessionId: string;
+}
+
 declare global {
 	namespace Express {
 		interface Request {
 			owner?: AuthenticatedOwner;
+			admin?: AuthenticatedAdmin;
+			adminReason?: string;
 			portalCustomer?: PortalCustomerContext;
 			sessionId?: string;
 			shopId?: string;
