@@ -36,3 +36,15 @@ export const otpIpRateLimiter = rateLimit({
 		'Too many code requests from this network. Please wait an hour and try again.',
 	),
 });
+
+/** 30 write requests per minute per shop (applied after requireOwner + shopScope). */
+export const shopWriteRateLimiter = rateLimit({
+	windowMs: 60 * 1000,
+	max: 30,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => req.shopId ?? 'anonymous',
+	message: rateLimitMessage(
+		'Too many writes in a short time. Please wait a moment and try again.',
+	),
+});
