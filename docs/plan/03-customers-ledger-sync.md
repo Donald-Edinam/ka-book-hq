@@ -184,9 +184,9 @@
   - End-to-end API scenario covering: sign up → PIN → shop setup → add customers → offline sync 3 credits → partial cash payment → reversal + replacement → dashboard check → cross-shop probe on every R1 route → run `reconcile()`.
 
 ### 3. Acceptance Criteria
-- [ ] Entire backend test suite passes (`bun --filter @ka-book/api test`).
-- [ ] Cross-shop isolation verified on every single R1 route.
-- [ ] `reconcile()` confirms zero balance drift across all seeded and test customers.
+- [x] Entire backend test suite passes (`bun --filter @ka-book/api test`).
+- [x] Cross-shop isolation verified on every single R1 route.
+- [x] `reconcile()` confirms zero balance drift across all seeded and test customers.
 
 ### 4. Gotchas
 - This is the **R1 Backend Gate**—do not proceed to R2 backend work until every test here is green.
