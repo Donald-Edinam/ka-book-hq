@@ -1,9 +1,13 @@
 import dotenv from 'dotenv';
 import app from './app';
 import config from '@/config/environment';
+import { assertSandboxPaymentCredentials } from '@/payments/adapter';
 import logger from '@/utils/logger';
 
 dotenv.config();
+
+// Fail fast if live real-money payment credentials are ever configured
+assertSandboxPaymentCredentials();
 
 // Start server
 const server = app.listen(config.port, () => {

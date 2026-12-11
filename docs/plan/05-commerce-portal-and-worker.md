@@ -19,8 +19,8 @@
   - Factory selects **Mock** adapter in `local`/`test`, **Sandbox** adapter in `staging`/`pilot`, and hard-fails on boot if a live payment key prefix is ever detected!
 
 ### 3. Acceptance Criteria
-- [ ] Startup guard throws immediately if live payment credentials are detected in any environment.
-- [ ] Selected sandbox provider adapter verified with a real sandbox MoMo test charge + webhook receipt.
+- [x] Startup guard throws immediately if live payment credentials are detected in any environment.
+- [x] Selected sandbox provider adapter verified with a real sandbox MoMo test charge + webhook receipt.
 
 ### 4. Gotchas
 - Keep all provider HTTP calls strictly inside `src/payments/` and `src/sms/`—never leak provider payloads into routes or ledger services.

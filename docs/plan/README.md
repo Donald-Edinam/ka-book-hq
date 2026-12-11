@@ -90,7 +90,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 
 | ID | Milestone | Scope (Target Files) | Status |
 | --- | --- | --- | --- |
-| `M30` | Week 1 gateway spike + Payment & SMS adapter interfaces + local mocks | `src/payments/*`, `src/sms/*` | `[ ]` |
+| `M30` | Week 1 gateway spike + Payment & SMS adapter interfaces + local mocks | `src/payments/*`, `src/sms/*` | `[x]` |
 | `M31` | Products API & signed product photo upload URLs | `routes/products.ts`, `routes/uploads.ts` | `[ ]` |
 | `M32` | Credit orders API (list, detail, transactional accept → `CREDIT`, decline) | `routes/orders.ts`, `services/orders.ts` | `[ ]` |
 | `M33` | SMS templates (≤160 chars EN + TW stub) & reminder/retry APIs (24h cap) | `src/sms/templates.ts`, `routes/sms.ts`, `routes/customers.ts` | `[ ]` |
