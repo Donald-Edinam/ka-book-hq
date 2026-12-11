@@ -1,26 +1,140 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "../styles/tokens.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Semantic background utilities (e.g. bg-canvas, bg-surface, bg-brand) */
+  --color-canvas: var(--color-bg-canvas);
+  --color-surface: var(--color-bg-surface);
+  --color-surface-raised: var(--color-bg-surface-raised);
+  --color-subtle: var(--color-bg-subtle);
+  --color-brand: var(--color-bg-brand);
+  --color-brand-strong: var(--color-bg-brand-strong);
+  --color-brand-subtle: var(--color-bg-brand-subtle);
+  --color-accent: var(--color-bg-accent);
+  --color-accent-subtle: var(--color-bg-accent-subtle);
+  --color-clay: var(--color-bg-clay);
+  --color-danger: var(--color-bg-danger);
+  --color-danger-subtle: var(--color-bg-danger-subtle);
+  --color-info-subtle: var(--color-bg-info-subtle);
+
+  /* Semantic ink utilities (e.g. text-ink, text-ink-secondary, text-warning) */
+  --color-ink: var(--color-text-primary);
+  --color-ink-secondary: var(--color-text-secondary);
+  --color-ink-tertiary: var(--color-text-tertiary);
+  --color-ink-brand: var(--color-text-brand);
+  --color-success: var(--color-text-success);
+  --color-warning: var(--color-text-warning);
+  --color-info: var(--color-text-info);
+  --color-on-brand: var(--color-text-on-brand);
+  --color-on-accent: var(--color-text-on-accent);
+
+  /* Semantic border utilities (e.g. border-line, border-line-strong, ring-focus) */
+  --color-line: var(--color-border-default);
+  --color-line-strong: var(--color-border-strong);
+  --color-line-brand: var(--color-border-brand);
+  --color-focus: var(--color-border-focus);
+  --color-line-danger: var(--color-border-danger);
+
+  /* Typography */
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
+
+  /* Radii */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-full: var(--radius-full);
+
+  /* Shadows */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Consistent high-contrast gold focus ring on every interactive control */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Prevent double-tap zoom delay on mobile touch controls */
+:where(button, a, input, select, textarea, [role="button"]) {
+  touch-action: manipulation;
+}
+
+/* Figma typography utilities bound to Responsive collection */
+.type-display {
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-line);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.type-h1 {
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-line);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.type-h2 {
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-line);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.type-h3 {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-line);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.type-amount-lg {
+  font-size: var(--type-amount-size);
+  line-height: var(--type-amount-line);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-amount-row {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-overline {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Respect user motion preferences globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

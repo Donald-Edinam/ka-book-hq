@@ -1,0 +1,116 @@
+/*
+ * Ka Book Design Tokens — 1:1 mapping from Figma "01 · Foundations"
+ * File: Ka-Book-Design-System-&-UI (node 2:2)
+ *
+ * Accessibility guard:
+ * - Never use --color-bg-accent (#F2A93B) as body text on cream (#F6F0E4);
+ *   always use --color-text-warning (#7A4F0E) for WCAG AA 4.5:1+ contrast.
+ */
+
+:root {
+  /* Backgrounds */
+  --color-bg-canvas: #f6f0e4;
+  --color-bg-surface: #fffbf3;
+  --color-bg-surface-raised: #ffffff;
+  --color-bg-subtle: #ece4d3;
+  --color-bg-brand: #1f6b4a;
+  --color-bg-brand-strong: #0e1f17;
+  --color-bg-brand-subtle: #eaf3ee;
+  --color-bg-accent: #f2a93b;
+  --color-bg-accent-subtle: #fef5e4;
+  --color-bg-clay: #d9653b;
+  --color-bg-danger: #b8342a;
+  --color-bg-danger-subtle: #fbeae8;
+  --color-bg-info-subtle: #e8eff6;
+
+  /* Text */
+  --color-text-primary: #14201a;
+  --color-text-secondary: #56625b;
+  --color-text-tertiary: #a39c8c;
+  --color-text-brand: #1f6b4a;
+  --color-text-success: #164f37;
+  --color-text-warning: #7a4f0e;
+  --color-text-danger: #b8342a;
+  --color-text-info: #2f5d8a;
+  --color-text-on-brand: #f6f0e4;
+  --color-text-on-accent: #0e1f17;
+
+  /* Borders */
+  --color-border-default: #e2d7c2;
+  --color-border-strong: #a39c8c;
+  --color-border-brand: #1f6b4a;
+  --color-border-focus: #f2a93b;
+  --color-border-danger: #b8342a;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* Elevation shadows (green/900 tint #0E1F17) */
+  --shadow-sm: 0 1px 2px 0 rgba(14, 31, 23, 0.06), 0 1px 3px 0 rgba(14, 31, 23, 0.04);
+  --shadow-md: 0 4px 12px 0 rgba(14, 31, 23, 0.08);
+  --shadow-lg: 0 12px 32px 0 rgba(14, 31, 23, 0.14);
+
+  /* Touch target minimum (WCAG + low-end Android thumb ergonomics) */
+  --touch-target-min: 48px;
+
+  /* Responsive Typography & Layout — Mobile default (390px, margin 16, 4 col) */
+  --page-margin: 16px;
+  --type-display-size: 34px;
+  --type-display-line: 40px;
+  --type-h1-size: 28px;
+  --type-h1-line: 34px;
+  --type-h2-size: 22px;
+  --type-h2-line: 28px;
+  --type-h3-size: 18px;
+  --type-h3-line: 24px;
+  --type-amount-size: 36px;
+  --type-amount-line: 40px;
+}
+
+/* Tablet mode (834px, margin 32, 8 col) */
+@media (min-width: 768px) {
+  :root {
+    --page-margin: 32px;
+    --type-display-size: 40px;
+    --type-display-line: 46px;
+    --type-h1-size: 32px;
+    --type-h1-line: 38px;
+    --type-h2-size: 24px;
+    --type-h2-line: 30px;
+    --type-h3-size: 20px;
+    --type-h3-line: 26px;
+    --type-amount-size: 40px;
+    --type-amount-line: 44px;
+  }
+}
+
+/* Desktop mode (1440px, margin 64, 12 col) */
+@media (min-width: 1200px) {
+  :root {
+    --page-margin: 64px;
+    --type-display-size: 48px;
+    --type-display-line: 54px;
+    --type-h1-size: 36px;
+    --type-h1-line: 42px;
+    --type-h2-size: 28px;
+    --type-h2-line: 36px;
+    --type-h3-size: 22px;
+    --type-h3-line: 28px;
+    --type-amount-size: 48px;
+    --type-amount-line: 52px;
+  }
+}
