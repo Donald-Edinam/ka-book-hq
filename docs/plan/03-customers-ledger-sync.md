@@ -77,10 +77,10 @@
     3. Compute updated balance and insert `SmsMessage` receipt (`CREDIT_RECEIPT` or `PAYMENT_RECEIPT`) in the same transaction.
 
 ### 3. Acceptance Criteria
-- [ ] Sending the exact same `clientId` twice creates **1** ledger entry and **1** `SmsMessage`.
-- [ ] `CREDIT` stores positive pesewas; `PAYMENT_CASH` stores negative pesewas.
-- [ ] Rejects `PAYMENT_MOMO` or `REVERSAL` via this route (those have dedicated paths).
-- [ ] Rate-limited to `30` writes/min per shop.
+- [x] Sending the exact same `clientId` twice creates **1** ledger entry and **1** `SmsMessage`.
+- [x] `CREDIT` stores positive pesewas; `PAYMENT_CASH` stores negative pesewas.
+- [x] Rejects `PAYMENT_MOMO` or `REVERSAL` via this route (those have dedicated paths).
+- [x] Rate-limited to `30` writes/min per shop.
 
 ### 4. Gotchas
 - Reject writes to an archived customer (`409 CUSTOMER_ARCHIVED`) so offline sync can place them in *"Needs your attention"* (`M18`).

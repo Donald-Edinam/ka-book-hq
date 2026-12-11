@@ -1,17 +1,22 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import {
 	archiveCustomerSchema,
 	createCustomerSchema,
+	createLedgerEntrySchema,
 	importCustomersSchema,
 	listCustomersQuerySchema,
+	listEntriesQuerySchema,
 	updateCustomerSchema,
 	type ArchiveCustomerInput,
 	type CreateCustomerInput,
+	type CreateLedgerEntryInput,
 	type ImportCustomersInput,
 	type ListCustomersQuery,
+	type ListEntriesQuery,
 	type UpdateCustomerInput,
 } from '@ka-book/shared';
 import { requireOwner } from '@/middleware/auth';
+import { shopWriteRateLimiter } from '@/middleware/rateLimit';
 import { shopScope } from '@/middleware/shopScope';
 import { validate } from '@/middleware/validate';
 import {
@@ -25,6 +30,22 @@ import {
 	restoreShopCustomer,
 	updateShopCustomer,
 } from '@/services/customers';
+import {
+	createOwnerLedgerEntry,
+	listCustomerEntries,
+} from '@/services/ledger';
+
+function attachIdempotencyKeyToBody(
+	req: Request,
+	_res: Response,
+	next: NextFunction,
+) {
+	const headerKey = req.get('Idempotency-Key');
+	if (headerKey && req.body && typeof req.body === 'object' && !req.body.clientId) {
+		req.body.clientId = headerKey;
+	}
+	next();
+}
 
 const router = Router();
 
@@ -138,5 +159,41 @@ router.delete('/:id/personal-data', async (req, res) => {
 	});
 	res.status(200).json(result);
 });
+
+router.get(
+	'/:id/entries',
+	validate({ query: listEntriesQuerySchema }),
+	async (req, res) => {
+		const query = (req.validated?.query ?? {}) as ListEntriesQuery;
+		const result = await listCustomerEntries({
+			shopId: req.shopId!,
+			customerId: String(req.params.id),
+			query,
+		});
+		res.status(200).json(result);
+	},
+);
+
+router.post(
+	'/:id/entries',
+	shopWriteRateLimiter,
+	attachIdempotencyKeyToBody,
+	validate({ body: createLedgerEntrySchema }),
+	async (req, res) => {
+		const input = req.validated?.body as CreateLedgerEntryInput;
+		const result = await createOwnerLedgerEntry({
+			shopId: req.shopId!,
+			shopName: req.owner!.shop.name,
+			customerId: String(req.params.id),
+			actorId: req.owner!.id,
+			input,
+		});
+
+		res.status(result.idempotentReplay ? 200 : 201).json({
+			entry: result.entry,
+			balancePesewas: result.balancePesewas,
+		});
+	},
+);
 
 export default router;
