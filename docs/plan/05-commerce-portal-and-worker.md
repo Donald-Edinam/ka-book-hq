@@ -70,9 +70,9 @@
   - `POST /api/v1/orders/:id/decline`: updates status → `DECLINED` with optional reason and queues `ORDER_UPDATE` SMS.
 
 ### 3. Acceptance Criteria
-- [ ] Accepting an order twice is idempotent/rejected (`409 ORDER_ALREADY_DECIDED`) and never creates two `CREDIT` entries.
-- [ ] Declining an order never touches `LedgerEntry`.
-- [ ] Snapshot product unit prices inside `Order.lines` JSON so future product price edits never alter past orders.
+- [x] Accepting an order twice is idempotent/rejected (`409 ORDER_ALREADY_DECIDED`) and never creates two `CREDIT` entries.
+- [x] Declining an order never touches `LedgerEntry`.
+- [x] Snapshot product unit prices inside `Order.lines` JSON so future product price edits never alter past orders.
 
 ### 4. Gotchas
 - Re-verify `order.total` equals the sum of its snapshot lines before writing the `CREDIT` entry.

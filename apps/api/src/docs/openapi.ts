@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M31 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, and Products).*',
+			'*Currently documents all endpoints implemented through Milestone M32 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, Products, and Credit Orders).*',
 		].join('\n'),
 	},
 	servers: [
@@ -71,6 +71,10 @@ export const openApiSpec = {
 			name: 'Products',
 			description: 'Shop product catalogue (no stock tracking) and Cloudflare R2 signed photo uploads',
 		},
+		{
+			name: 'Orders',
+			description: 'Customer credit orders review, transactional accept-to-ledger, and decline flows',
+		},
 	],
 	components: {
 		securitySchemes: {
@@ -103,6 +107,13 @@ export const openApiSpec = {
 				required: true,
 				schema: { type: 'string' },
 				description: 'Product ID (scoped strictly to the authenticated shop)',
+			},
+			orderId: {
+				name: 'id',
+				in: 'path',
+				required: true,
+				schema: { type: 'string' },
+				description: 'Order ID (scoped strictly to the authenticated shop)',
 			},
 			idempotencyKey: {
 				name: 'Idempotency-Key',
@@ -266,6 +277,35 @@ export const openApiSpec = {
 					pricePesewas: { type: 'integer', example: 12500 },
 					photoUrl: { type: ['string', 'null'], example: 'https://media.kabook.app/shops/shop_1/products/abc.jpg' },
 					active: { type: 'boolean', example: true },
+					createdAt: { type: 'string', format: 'date-time' },
+					updatedAt: { type: 'string', format: 'date-time' },
+				},
+			},
+			OrderLineSnapshot: {
+				type: 'object',
+				properties: {
+					productId: { type: 'string' },
+					name: { type: 'string', example: 'Perfumed Rice (5kg)' },
+					unitPricePesewas: { type: 'integer', example: 12500 },
+					quantity: { type: 'integer', example: 2 },
+					lineTotalPesewas: { type: 'integer', example: 25000 },
+				},
+			},
+			Order: {
+				type: 'object',
+				properties: {
+					id: { type: 'string', example: 'ord_1' },
+					shopId: { type: 'string', example: 'shop_1' },
+					customerId: { type: 'string', example: 'cust_1' },
+					status: { type: 'string', enum: ['NEW', 'ACCEPTED', 'DECLINED'] },
+					lines: {
+						type: 'array',
+						items: { $ref: '#/components/schemas/OrderLineSnapshot' },
+					},
+					totalPesewas: { type: 'integer', example: 25000 },
+					declineReason: { type: ['string', 'null'] },
+					decidedAt: { type: ['string', 'null'], format: 'date-time' },
+					ledgerEntryId: { type: ['string', 'null'] },
 					createdAt: { type: 'string', format: 'date-time' },
 					updatedAt: { type: 'string', format: 'date-time' },
 				},
@@ -1435,6 +1475,117 @@ export const openApiSpec = {
 					},
 					'400': errorResponse('Invalid MIME type or file size exceeds 2 MB'),
 					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+
+		/* -------------------- Orders -------------------- */
+		'/orders': {
+			get: {
+				tags: ['Orders'],
+				summary: 'List credit orders for the shop (newest first, filterable by status)',
+				security: ownerSecurity,
+				parameters: [
+					{
+						name: 'status',
+						in: 'query',
+						schema: { type: 'string', enum: ['new', 'accepted', 'declined'] },
+					},
+					{ name: 'cursor', in: 'query', schema: { type: 'string' } },
+					{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+				],
+				responses: {
+					'200': {
+						description: 'Paged orders list',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								orders: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/Order' },
+								},
+								nextCursor: { type: ['string', 'null'] },
+							},
+						}),
+					},
+					'401': errorResponse('Unauthorized or PIN_REQUIRED'),
+				},
+			},
+		},
+		'/orders/{id}': {
+			get: {
+				tags: ['Orders'],
+				summary: 'Get order detail with snapshot lines and customer credit left',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/orderId' }],
+				responses: {
+					'200': {
+						description: 'Order detail with live customer balance and credit left',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								order: { $ref: '#/components/schemas/Order' },
+								customerBalancePesewas: { type: 'integer', example: 15000 },
+								customerCreditLeftPesewas: { type: ['integer', 'null'], example: 35000 },
+							},
+						}),
+					},
+					'404': errorResponse('Order not found in this shop'),
+				},
+			},
+		},
+		'/orders/{id}/accept': {
+			post: {
+				tags: ['Orders'],
+				summary: 'Accept a NEW credit order (transactional CREDIT entry + ORDER_UPDATE SMS)',
+				description:
+					'Re-verifies snapshot line totals, atomically transitions `NEW` → `ACCEPTED`, appends a `CREDIT` `LedgerEntry` (`source: ORDER`), and queues an `ORDER_UPDATE` SMS in one transaction. Repeating returns `409 ORDER_ALREADY_DECIDED`.',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/orderId' }],
+				responses: {
+					'200': {
+						description: 'Order accepted and added to customer credit book',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								order: { $ref: '#/components/schemas/Order' },
+								entry: { $ref: '#/components/schemas/LedgerEntry' },
+								balancePesewas: { type: 'integer', example: 40000 },
+							},
+						}),
+					},
+					'404': errorResponse('Order not found'),
+					'409': errorResponse('Order already decided (ORDER_ALREADY_DECIDED) or snapshot total mismatch'),
+				},
+			},
+		},
+		'/orders/{id}/decline': {
+			post: {
+				tags: ['Orders'],
+				summary: 'Decline a NEW credit order with optional reason (never writes to ledger)',
+				security: ownerSecurity,
+				parameters: [{ $ref: '#/components/parameters/orderId' }],
+				requestBody: {
+					required: false,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							reason: { type: 'string', maxLength: 280, example: 'Out of 5kg bags today' },
+						},
+					}),
+				},
+				responses: {
+					'200': {
+						description: 'Order declined and customer notified via SMS outbox',
+						content: jsonContent({
+							type: 'object',
+							properties: {
+								order: { $ref: '#/components/schemas/Order' },
+							},
+						}),
+					},
+					'404': errorResponse('Order not found'),
+					'409': errorResponse('Order already decided (ORDER_ALREADY_DECIDED)'),
 				},
 			},
 		},
