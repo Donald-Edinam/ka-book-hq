@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="171" height="126" viewBox="0 0 171 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Water stain">
+<ellipse cx="85.5" cy="63" rx="85.5" ry="63" fill="#A68047" fill-opacity="0.07"/>
+<mask id="stroke0_0_38" fill="white">
+<path d="M171 63C171 97.7939 132.72 126 85.5 126C38.2797 126 0 97.7939 0 63C0 28.2061 38.2797 0 85.5 0C132.72 0 171 28.2061 171 63Z"/>
+</mask>
+<ellipse cx="85.5" cy="63" rx="85.5" ry="63" stroke-width="3.6" stroke="#8C6633" stroke-opacity="0.22" mask="url(#stroke0_0_38)"/>
+</g>
+</svg>
