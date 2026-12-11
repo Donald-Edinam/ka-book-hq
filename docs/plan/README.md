@@ -62,7 +62,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | ID | Milestone | Scope (Target Files) | Status |
 | --- | --- | --- | --- |
 | `M13` | Customers CRUD, status/search filtering & bulk contact import | `routes/customers.ts`, `services/customers.ts` | `[x]` |
-| `M14` | Archive/restore, hashed 32-byte portal link reset & Act 843 anonymisation | `routes/customers.ts`, `utils/portalToken.ts` | `[ ]` |
+| `M14` | Archive/restore, hashed 32-byte portal link reset & Act 843 anonymisation | `routes/customers.ts`, `utils/portalToken.ts` | `[x]` |
 | `M15` | Ledger entries (`CREDIT`, `PAYMENT_CASH`) + `clientId` idempotency + SMS outbox | `routes/entries.ts`, `services/ledger.ts` | `[ ]` |
 | `M16` | Ledger entry reversal (`REVERSAL` + `reversesId` + `AuditEvent`) | `routes/entries.ts`, `services/ledger.ts` | `[ ]` |
 | `M17` | Owner dashboard aggregates & notification bell endpoints | `routes/dashboard.ts`, `routes/notifications.ts` | `[ ]` |

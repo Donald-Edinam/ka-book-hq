@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import {
+	archiveCustomerSchema,
 	createCustomerSchema,
 	importCustomersSchema,
 	listCustomersQuerySchema,
 	updateCustomerSchema,
+	type ArchiveCustomerInput,
 	type CreateCustomerInput,
 	type ImportCustomersInput,
 	type ListCustomersQuery,
@@ -13,10 +15,14 @@ import { requireOwner } from '@/middleware/auth';
 import { shopScope } from '@/middleware/shopScope';
 import { validate } from '@/middleware/validate';
 import {
+	archiveShopCustomer,
 	createShopCustomer,
+	deleteCustomerPersonalData,
 	getShopCustomerDetail,
 	importShopCustomers,
 	listShopCustomers,
+	resetCustomerPortalLink,
+	restoreShopCustomer,
 	updateShopCustomer,
 } from '@/services/customers';
 
@@ -88,5 +94,49 @@ router.patch(
 		res.status(200).json(result);
 	},
 );
+
+router.post(
+	'/:id/archive',
+	validate({ body: archiveCustomerSchema }),
+	async (req, res) => {
+		const body = (req.validated?.body ?? {}) as ArchiveCustomerInput;
+		const result = await archiveShopCustomer({
+			shopId: req.shopId!,
+			customerId: String(req.params.id),
+			actorId: req.owner!.id,
+			creditTermsDays: req.owner!.shop.creditTermsDays,
+			confirmWithBalance: body.confirmWithBalance,
+		});
+		res.status(200).json(result);
+	},
+);
+
+router.post('/:id/restore', async (req, res) => {
+	const result = await restoreShopCustomer({
+		shopId: req.shopId!,
+		customerId: String(req.params.id),
+		actorId: req.owner!.id,
+		creditTermsDays: req.owner!.shop.creditTermsDays,
+	});
+	res.status(200).json(result);
+});
+
+router.post('/:id/portal-link', async (req, res) => {
+	const result = await resetCustomerPortalLink({
+		shopId: req.shopId!,
+		customerId: String(req.params.id),
+		actorId: req.owner!.id,
+	});
+	res.status(200).json(result);
+});
+
+router.delete('/:id/personal-data', async (req, res) => {
+	const result = await deleteCustomerPersonalData({
+		shopId: req.shopId!,
+		customerId: String(req.params.id),
+		actorId: req.owner!.id,
+	});
+	res.status(200).json(result);
+});
 
 export default router;
