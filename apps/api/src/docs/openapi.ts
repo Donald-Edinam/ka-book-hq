@@ -34,7 +34,7 @@ export const openApiSpec = {
 			'- **Errors:** Every error returns `{ "error": { "code": "STABLE_CODE", "message": "Plain English" } }`.',
 			'- **Phone numbers:** Ghanaian numbers (`024...` or `+23324...`) are normalized to E.164 (`+233XXXXXXXXX`).',
 			'',
-			'*Currently documents all endpoints implemented through Milestone M33 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, Products, Credit Orders, and Reminders & SMS).*',
+			'*Currently documents all endpoints implemented through Milestone M34 (System, Auth & Session, Shop & Settings, Customers, Ledger, Dashboard & Notifications, Offline Sync, Products, Credit Orders, Reminders & SMS, and Webhooks/Worker).*',
 		].join('\n'),
 	},
 	servers: [
@@ -78,6 +78,10 @@ export const openApiSpec = {
 		{
 			name: 'Reminders & SMS',
 			description: 'Payment reminders (24h cooldown, 20:00–07:00 GMT quiet hours), bulk preview/send, SMS delivery history, and failed-message retries',
+		},
+		{
+			name: 'Webhooks & Worker',
+			description: 'Signed provider webhooks (raw body HMAC verification) and background worker cron tick',
 		},
 	],
 	components: {
@@ -1693,6 +1697,49 @@ export const openApiSpec = {
 					'200': { description: 'SMS requeued' },
 					'404': errorResponse('SMS message not found'),
 					'409': errorResponse('Only FAILED or UNDELIVERED messages can be retried'),
+				},
+			},
+		},
+
+		/* -------------------- Webhooks & Worker -------------------- */
+		'/webhooks/sms': {
+			post: {
+				tags: ['Webhooks & Worker'],
+				summary: 'Signed SMS delivery report webhook (updates DELIVERED / UNDELIVERED)',
+				description:
+					'Verifies provider signature against the exact `express.raw()` body and updates the matching `SmsMessage` status.',
+				requestBody: {
+					required: true,
+					content: jsonContent({
+						type: 'object',
+						properties: {
+							providerId: { type: 'string', example: 'mock_sms_123' },
+							status: { type: 'string', enum: ['DELIVERED', 'UNDELIVERED'] },
+						},
+					}),
+				},
+				responses: {
+					'200': { description: 'Delivery report processed' },
+					'401': errorResponse('Missing or invalid provider webhook signature'),
+				},
+			},
+		},
+		'/internal/worker-tick': {
+			post: {
+				tags: ['Webhooks & Worker'],
+				summary: 'Trigger one background worker tick (SMS outbox, reminders, reconciliation)',
+				description: 'Protected by `x-worker-secret` header matching `WORKER_SECRET`.',
+				parameters: [
+					{
+						name: 'x-worker-secret',
+						in: 'header',
+						required: true,
+						schema: { type: 'string' },
+					},
+				],
+				responses: {
+					'200': { description: 'Worker tick completed' },
+					'401': errorResponse('Missing or invalid worker secret'),
 				},
 			},
 		},

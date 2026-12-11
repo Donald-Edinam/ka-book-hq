@@ -38,6 +38,8 @@ describe('Scalar OpenAPI documentation routes', () => {
 		expect(documentedPaths).toContain('/reminders/bulk');
 		expect(documentedPaths).toContain('/sms');
 		expect(documentedPaths).toContain('/sms/{id}/retry');
+		expect(documentedPaths).toContain('/webhooks/sms');
+		expect(documentedPaths).toContain('/internal/worker-tick');
 		expect(documentedPaths.length).toBe(Object.keys(openApiSpec.paths).length);
 	});
 

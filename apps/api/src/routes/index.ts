@@ -14,6 +14,7 @@ import remindersRoutes from '@/routes/reminders';
 import smsRoutes from '@/routes/sms';
 import portalRoutes from '@/routes/portal';
 import webhooksRoutes from '@/routes/webhooks';
+import internalRoutes from '@/routes/internal';
 
 const router = Router();
 
@@ -49,5 +50,6 @@ router.use('/reminders', remindersRoutes);
 router.use('/sms', smsRoutes);
 router.use('/portal', portalRoutes);
 router.use('/webhooks', webhooksRoutes);
+router.use('/internal', internalRoutes);
 
 export default router;

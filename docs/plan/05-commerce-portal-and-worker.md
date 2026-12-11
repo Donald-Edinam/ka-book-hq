@@ -124,8 +124,8 @@
   - Expose optional secret-header-protected internal tick route (`POST /api/v1/internal/worker-tick`) for free-tier Koyeb + Vercel Cron if a dedicated second worker container isn't running yet.
 
 ### 3. Acceptance Criteria
-- [ ] Simulated transient SMS failure retries at +1m, +5m, +30m and marks `FAILED` after attempt 3.
-- [ ] Signed SMS delivery webhook updates message status; unsigned/tampered webhook returns `401`.
+- [x] Simulated transient SMS failure retries at +1m, +5m, +30m and marks `FAILED` after attempt 3.
+- [x] Signed SMS delivery webhook updates message status; unsigned/tampered webhook returns `401`.
 
 ### 4. Gotchas
 - Staging environment must restrict outbound SMS to whitelisted team test numbers only!
