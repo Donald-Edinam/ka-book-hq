@@ -130,10 +130,13 @@ router.post(
 			});
 
 		setSessionCookie(res, rawToken, session.expiresAt);
+		const isMobileClient =
+			req.get('x-client-type')?.toLowerCase() === 'mobile';
 
 		res.status(200).json({
 			isNewOwner,
 			needsPinSetup: !owner.pinHash,
+			...(isMobileClient ? { sessionToken: rawToken } : {}),
 			owner: {
 				id: owner.id,
 				phone: owner.phone,
