@@ -72,8 +72,8 @@
   - `Sheet` & `Toast`: accessible bottom confirmation sheet (replaces browser `confirm()` everywhere) and polite `aria-live` toast.
 
 ### 3. Acceptance Criteria
-- [ ] Typing `1`, `2`, `.`, `5`, `0` on `Keypad` produces exact integer `1250` pesewas.
-- [ ] `Sheet` traps focus, closes on Escape/backdrop, and requires explicit button tap for destructive/money confirmations.
+- [x] Typing `1`, `2`, `.`, `5`, `0` on `Keypad` produces exact integer `1250` pesewas.
+- [x] `Sheet` traps focus, closes on Escape/backdrop, and requires explicit button tap for destructive/money confirmations.
 
 ### 4. Gotchas
 - Handle rapid taps on low-end Android without double-tap zoom (`touch-action: manipulation`).

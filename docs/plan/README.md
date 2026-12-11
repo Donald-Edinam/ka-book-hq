@@ -76,7 +76,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | --- | --- | --- | --- |
 | `M20` | Figma CSS tokens, `Manrope`/`Caveat` fonts & contrast-safe palette | `styles/tokens.css`, `globals.css`, `layout.tsx` | `[x]` |
 | `M21` | Core UI primitives (`Button`, `Avatar`, `Badge`, `NavItem`, SVG sprite) | `apps/web/components/*` | `[x]` |
-| `M22` | Money & interaction primitives (`Keypad`, `AmountField`, `CustomerRow`, `Sheet`, `Toast`) | `apps/web/components/*` | `[ ]` |
+| `M22` | Money & interaction primitives (`Keypad`, `AmountField`, `CustomerRow`, `Sheet`, `Toast`) | `apps/web/components/*` | `[x]` |
 | `M23` | `AudioGuide` player (Playing/Paused/Muted), `highlightAt` ring & clip manifest | `components/AudioGuide.tsx`, `lib/audio/*` | `[ ]` |
 | `M24` | Dexie schema, TanStack Query persistence, sync client & 3-state sync bar | `lib/offline/*`, `components/SyncStatusBar.tsx` | `[ ]` |
 | `M25` | Owner onboarding (9 steps + voice guide) & Welcome Back PIN unlock | `app/(owner)/onboarding/*`, `app/(owner)/unlock/*` | `[ ]` |
