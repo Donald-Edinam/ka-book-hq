@@ -17,6 +17,7 @@ import {
   listCustomersQuerySchema,
   listEntriesQuerySchema,
   listOrdersQuerySchema,
+  listPaymentsQuerySchema,
   listProductsQuerySchema,
   listSmsQuerySchema,
   markNotificationsReadSchema,
@@ -95,3 +96,4 @@ export type CreatePortalPaymentInput = z.infer<typeof createPortalPaymentSchema>
 export type MarkNotificationsReadInput = z.infer<typeof markNotificationsReadSchema>;
 export type BulkRemindInput = z.infer<typeof bulkRemindSchema>;
 export type ListSmsQuery = z.infer<typeof listSmsQuerySchema>;
+export type ListPaymentsQuery = z.infer<typeof listPaymentsQuerySchema>;

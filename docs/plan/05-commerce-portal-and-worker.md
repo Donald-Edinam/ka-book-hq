@@ -155,9 +155,9 @@
   - `reconciliation.ts` nightly job: queries gateway `getStatus` for any `Payment` still `PENDING` after 30 minutes and settles it.
 
 ### 3. Acceptance Criteria
-- [ ] Bad signature, duplicate `providerRef`, or tampered amount changes **nothing** in `LedgerEntry`.
-- [ ] Valid sandbox webhook updates balance and queues SMS receipt in one transaction (< 10s end-to-end target).
-- [ ] Reconciliation job settles stale `PENDING` payments cleanly.
+- [x] Bad signature, duplicate `providerRef`, or tampered amount changes **nothing** in `LedgerEntry`.
+- [x] Valid sandbox webhook updates balance and queues SMS receipt in one transaction (< 10s end-to-end target).
+- [x] Reconciliation job settles stale `PENDING` payments cleanly.
 
 ### 4. Gotchas
 - Never update a balance in the charge initiation endpoint or polling endpoint—**only** in verified webhook settlement or gateway-verified reconciliation.

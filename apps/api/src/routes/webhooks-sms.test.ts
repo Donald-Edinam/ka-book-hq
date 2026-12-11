@@ -76,6 +76,7 @@ describe('/api/v1/webhooks/sms & /api/v1/internal/worker-tick (M34)', () => {
 		expect(res401.status).toBe(401);
 
 		vi.spyOn(prisma.smsMessage, 'findMany').mockResolvedValueOnce([] as never);
+		vi.spyOn(prisma.payment, 'findMany').mockResolvedValueOnce([] as never);
 		const res200 = await apiRequest()
 			.post('/api/v1/internal/worker-tick')
 			.set('x-worker-secret', 'ka-book-dev-worker-secret');
