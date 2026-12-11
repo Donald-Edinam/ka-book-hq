@@ -30,6 +30,10 @@ describe('Scalar OpenAPI documentation routes', () => {
 		expect(documentedPaths).toContain('/products');
 		expect(documentedPaths).toContain('/products/{id}');
 		expect(documentedPaths).toContain('/uploads/product-photo');
+		expect(documentedPaths).toContain('/orders');
+		expect(documentedPaths).toContain('/orders/{id}');
+		expect(documentedPaths).toContain('/orders/{id}/accept');
+		expect(documentedPaths).toContain('/orders/{id}/decline');
 		expect(documentedPaths.length).toBe(Object.keys(openApiSpec.paths).length);
 	});
 
