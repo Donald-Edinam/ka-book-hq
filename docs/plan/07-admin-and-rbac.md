@@ -20,9 +20,9 @@
   - Seed `admin_roles` & `admin_role_permissions` in `prisma/seed.ts`, and add one-off CLI script `bun --filter @ka-book/api admin:create --email ...`.
 
 ### 3. Acceptance Criteria
-- [ ] `prisma validate` and `prisma generate` succeed; `@ka-book/shared` builds cleanly.
-- [ ] `ROLES` matrix in `packages/shared/src/rbac.ts` matches [11-admin-and-rbac.md](../11-admin-and-rbac.md) 100%.
-- [ ] `admin:create` rejects non-`@kabook.app` emails and never exposes a public sign-up route.
+- [x] `prisma validate` and `prisma generate` succeed; `@ka-book/shared` builds cleanly.
+- [x] `ROLES` matrix in `packages/shared/src/rbac.ts` matches [11-admin-and-rbac.md](../11-admin-and-rbac.md) 100%.
+- [x] `admin:create` rejects non-`@kabook.app` emails and never exposes a public sign-up route.
 
 ### 4. Gotchas
 - Making `AuditEvent.shopId` nullable (`String?`) allows platform-wide admin events (team invites, security settings) while preserving existing shop-scoped queries.

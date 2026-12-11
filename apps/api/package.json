@@ -17,7 +17,8 @@
 		"db:generate": "prisma generate",
 		"db:migrate": "prisma migrate dev",
 		"db:seed": "tsx prisma/seed.ts",
-		"reconcile": "tsx src/ledger/reconcile.ts"
+		"reconcile": "tsx src/ledger/reconcile.ts",
+		"admin:create": "tsx src/scripts/createAdmin.ts"
 	},
 	"keywords": [
 		"express",

@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  adminCustomerLookupQuerySchema,
+  adminInviteCreateSchema,
+  adminPrivacyCompleteSchema,
+  adminReasonBodySchema,
+  adminRoleChangeSchema,
+  adminSecuritySettingsSchema,
   archiveCustomerSchema,
   bulkRemindSchema,
   closeShopSchema,
@@ -97,3 +103,10 @@ export type MarkNotificationsReadInput = z.infer<typeof markNotificationsReadSch
 export type BulkRemindInput = z.infer<typeof bulkRemindSchema>;
 export type ListSmsQuery = z.infer<typeof listSmsQuerySchema>;
 export type ListPaymentsQuery = z.infer<typeof listPaymentsQuerySchema>;
+
+export type AdminInviteCreateInput = z.infer<typeof adminInviteCreateSchema>;
+export type AdminRoleChangeInput = z.infer<typeof adminRoleChangeSchema>;
+export type AdminReasonBodyInput = z.infer<typeof adminReasonBodySchema>;
+export type AdminCustomerLookupQuery = z.infer<typeof adminCustomerLookupQuerySchema>;
+export type AdminSecuritySettingsInput = z.infer<typeof adminSecuritySettingsSchema>;
+export type AdminPrivacyCompleteInput = z.infer<typeof adminPrivacyCompleteSchema>;

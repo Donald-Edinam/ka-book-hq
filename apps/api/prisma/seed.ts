@@ -6,6 +6,7 @@ import {
 	MomoNetwork,
 	PrismaClient,
 } from '@prisma/client';
+import { ROLE_KEYS, ROLES } from '@ka-book/shared';
 
 const prisma = new PrismaClient();
 const MS_PER_DAY = 86_400_000;
@@ -340,8 +341,47 @@ async function main() {
 
 	await seedProducts();
 	await seedCustomersAndLedger();
+	await seedAdminRoles();
 
 	console.log('Seed completed idempotently.');
+}
+
+async function seedAdminRoles() {
+	for (const roleKey of ROLE_KEYS) {
+		const def = ROLES[roleKey];
+		await prisma.adminRole.upsert({
+			where: { key: def.key },
+			update: { name: def.name, description: def.description },
+			create: {
+				key: def.key,
+				name: def.name,
+				description: def.description,
+			},
+		});
+
+		await prisma.adminRolePermission.deleteMany({
+			where: {
+				roleKey: def.key,
+				permission: { notIn: [...def.permissions] },
+			},
+		});
+
+		for (const permission of def.permissions) {
+			await prisma.adminRolePermission.upsert({
+				where: {
+					roleKey_permission: {
+						roleKey: def.key,
+						permission,
+					},
+				},
+				update: {},
+				create: {
+					roleKey: def.key,
+					permission,
+				},
+			});
+		}
+	}
 }
 
 main()

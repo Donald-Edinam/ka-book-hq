@@ -115,7 +115,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 
 | ID | Milestone | Scope (Target Files) | Status |
 | --- | --- | --- | --- |
-| `M43` | Shared RBAC (`rbac.ts`), 8 Admin Prisma tables, `Shop.status/flagged` & `admin:create` CLI | `packages/shared/src/rbac.ts`, `schema.prisma`, `scripts/createAdmin.ts` | `[ ]` |
+| `M43` | Shared RBAC (`rbac.ts`), 8 Admin Prisma tables, `Shop.status/flagged` & `admin:create` CLI | `packages/shared/src/rbac.ts`, `schema.prisma`, `scripts/createAdmin.ts` | `[x]` |
 | `M44` | Admin sign-in (Google OIDC + Argon2id), mandatory TOTP/WebAuthn MFA & 12h `kb_admin` cookie | `services/adminAuth.ts`, `adminMfa.ts`, `routes/admin/auth.ts` | `[ ]` |
 | `M45` | RBAC middleware (`requireAdmin`, `can`, `stepUp`, `needsReason`), phone masking & paused-shop guard | `middleware/adminAuth.ts`, `utils/adminMasking.ts`, `middleware/shopScope.ts` | `[ ]` |
 | `M46` | Admin Team & Roles (invite, role change, disable, `LAST_ADMIN`) & Audit Log APIs | `services/adminTeam.ts`, `routes/admin/team.ts`, `audit.ts` | `[ ]` |

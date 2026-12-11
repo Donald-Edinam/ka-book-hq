@@ -64,6 +64,38 @@ enum SmsStatus {
   FAILED
 }
 
+enum ShopStatus {
+  ACTIVE
+  PAUSED
+  CLOSED
+}
+
+enum AdminUserStatus {
+  invited
+  active
+  disabled
+}
+
+enum AdminMfaType {
+  totp
+  webauthn
+}
+
+enum PrivacyRequestKind {
+  export
+  delete
+}
+
+enum PrivacySubjectType {
+  customer
+  owner
+}
+
+enum PrivacyRequestStatus {
+  open
+  completed
+}
+
 model Shop {
   id              String       @id @default(cuid())
   name            String
@@ -75,18 +107,24 @@ model Shop {
   voiceGuide      Boolean      @default(true)
   creditTermsDays Int          @default(30)
   dailySmsCap     Int          @default(100)
+  status          ShopStatus   @default(ACTIVE)
+  statusReason    String?
+  statusChangedBy String?
+  statusChangedAt DateTime?
+  flagged         Boolean      @default(false)
   closedAt        DateTime?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  owners      Owner[]
-  customers   Customer[]
-  entries     LedgerEntry[]
-  products    Product[]
-  orders      Order[]
-  payments    Payment[]
-  smsMessages SmsMessage[]
-  auditEvents AuditEvent[]
+  owners          Owner[]
+  customers       Customer[]
+  entries         LedgerEntry[]
+  products        Product[]
+  orders          Order[]
+  payments        Payment[]
+  smsMessages     SmsMessage[]
+  auditEvents     AuditEvent[]
+  privacyRequests PrivacyRequest[]
 }
 
 model Owner {
@@ -261,14 +299,140 @@ model OtpCode {
 }
 
 model AuditEvent {
-  id       String   @id @default(cuid())
-  shopId   String
-  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  actor    String   // ownerId, "system", "webhook", or "portal"
-  action   String
-  targetId String?
-  metadata Json?
-  at       DateTime @default(now())
+  id        String   @id @default(cuid())
+  shopId    String?
+  shop      Shop?    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  actor     String   // ownerId, adminId, "system", "webhook", or "portal"
+  actorType String   @default("owner") // owner | customer | admin | system | webhook
+  action    String
+  targetId  String?
+  reason    String?
+  sensitive Boolean  @default(false)
+  ip        String?
+  metadata  Json?
+  at        DateTime @default(now())
 
   @@index([shopId, at])
+  @@index([actorType, at])
+  @@index([sensitive, at])
+}
+
+model AdminRole {
+  key         String                @id
+  name        String
+  description String
+  permissions AdminRolePermission[]
+  users       AdminUser[]
+  invites     AdminInvite[]
+}
+
+model AdminRolePermission {
+  roleKey    String
+  permission String
+  role       AdminRole @relation(fields: [roleKey], references: [key], onDelete: Cascade)
+
+  @@id([roleKey, permission])
+}
+
+model AdminUser {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  roleKey      String
+  role         AdminRole       @relation(fields: [roleKey], references: [key])
+  passwordHash String?
+  status       AdminUserStatus @default(invited)
+  failedLogins Int             @default(0)
+  lockedUntil  DateTime?
+  lastActiveAt DateTime?
+  createdBy    String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  mfaFactors      AdminMfaFactor[]
+  backupCodes     AdminBackupCode[]
+  sessions        AdminSession[]
+  sentInvites     AdminInvite[]    @relation("AdminInvitedBy")
+  privacyHandled  PrivacyRequest[] @relation("PrivacyHandledBy")
+
+  @@index([roleKey, status])
+}
+
+model AdminMfaFactor {
+  id                 String       @id @default(cuid())
+  adminUserId        String
+  adminUser          AdminUser    @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  type               AdminMfaType
+  encryptedSecret    String?      // AES-256-GCM encrypted TOTP secret
+  credentialId       String?      @unique // WebAuthn credential ID
+  publicKey          String?      // WebAuthn public key (base64url)
+  counter            Int          @default(0)
+  label              String
+  createdAt          DateTime     @default(now())
+  lastUsedAt         DateTime?
+
+  @@index([adminUserId, type])
+}
+
+model AdminBackupCode {
+  id          String    @id @default(cuid())
+  adminUserId String
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  codeHash    String
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([adminUserId, usedAt])
+}
+
+model AdminSession {
+  id           String    @id @default(cuid())
+  adminUserId  String
+  adminUser    AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  tokenHash    String    @unique
+  ip           String?
+  userAgent    String?
+  mfaAt        DateTime?
+  trustedUntil DateTime?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([adminUserId])
+  @@index([expiresAt])
+}
+
+model AdminInvite {
+  id          String     @id @default(cuid())
+  email       String
+  roleKey     String
+  role        AdminRole  @relation(fields: [roleKey], references: [key])
+  tokenHash   String     @unique
+  invitedById String
+  invitedBy   AdminUser  @relation("AdminInvitedBy", fields: [invitedById], references: [id])
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([email, acceptedAt])
+}
+
+model PrivacyRequest {
+  id          String               @id @default(cuid())
+  kind        PrivacyRequestKind
+  subjectType PrivacySubjectType
+  subjectId   String
+  shopId      String?
+  shop        Shop?                @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  receivedVia String
+  status      PrivacyRequestStatus @default(open)
+  notes       String?
+  handledById String?
+  handledBy   AdminUser?           @relation("PrivacyHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([shopId, status])
 }
