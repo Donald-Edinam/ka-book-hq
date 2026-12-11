@@ -113,9 +113,9 @@
   - `GET /admin/audit` (`audit.read`): cursor-paged audit log with `?who=`, `?area=`, `?from=`, `?to=`, `?sensitive=true` filters.
 
 ### 3. Acceptance Criteria
-- [ ] Self role change fails; demoting or disabling the last active `admin` returns `409 LAST_ADMIN`.
-- [ ] Disabling an admin immediately revokes all of their sessions.
-- [ ] Every mutation writes an append-only `AuditEvent` with `actorType: 'admin'`, `sensitive`, and IP.
+- [x] Self role change fails; demoting or disabling the last active `admin` returns `409 LAST_ADMIN`.
+- [x] Disabling an admin immediately revokes all of their sessions.
+- [x] Every mutation writes an append-only `AuditEvent` with `actorType: 'admin'`, `sensitive`, and IP.
 
 ### 4. Gotchas
 - Never return `passwordHash`, TOTP secrets, or raw invite tokens after creation in `GET /admin/team`.

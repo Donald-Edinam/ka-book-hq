@@ -60,6 +60,12 @@ describe('Scalar OpenAPI documentation routes', () => {
 		expect(documentedPaths).toContain('/admin/me/mfa/{id}');
 		expect(documentedPaths).toContain('/admin/me');
 		expect(documentedPaths).toContain('/admin/auth/logout');
+		expect(documentedPaths).toContain('/admin/team');
+		expect(documentedPaths).toContain('/admin/team/invites');
+		expect(documentedPaths).toContain('/admin/team/invites/{id}/resend');
+		expect(documentedPaths).toContain('/admin/team/{id}/role');
+		expect(documentedPaths).toContain('/admin/team/{id}/disable');
+		expect(documentedPaths).toContain('/admin/audit');
 		expect(documentedPaths).toContain('/webhooks/payments');
 		expect(documentedPaths).toContain('/webhooks/sms');
 		expect(documentedPaths).toContain('/internal/worker-tick');

@@ -118,7 +118,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M43` | Shared RBAC (`rbac.ts`), 8 Admin Prisma tables, `Shop.status/flagged` & `admin:create` CLI | `packages/shared/src/rbac.ts`, `schema.prisma`, `scripts/createAdmin.ts` | `[x]` |
 | `M44` | Admin sign-in (Google OIDC + Argon2id), mandatory TOTP/WebAuthn MFA & 12h `kb_admin` cookie | `services/adminAuth.ts`, `adminMfa.ts`, `routes/admin/auth.ts` | `[x]` |
 | `M45` | RBAC middleware (`requireAdmin`, `can`, `stepUp`, `needsReason`), phone masking & paused-shop guard | `middleware/adminAuth.ts`, `utils/adminMasking.ts`, `middleware/shopScope.ts` | `[x]` |
-| `M46` | Admin Team & Roles (invite, role change, disable, `LAST_ADMIN`) & Audit Log APIs | `services/adminTeam.ts`, `routes/admin/team.ts`, `audit.ts` | `[ ]` |
+| `M46` | Admin Team & Roles (invite, role change, disable, `LAST_ADMIN`) & Audit Log APIs | `services/adminTeam.ts`, `routes/admin/team.ts`, `audit.ts` | `[x]` |
 | `M47` | Admin Overview, Shops (pause/flag/sign-out-owner), Customer lookup ("Why you looked") & Transactions | `services/adminOps.ts`, `routes/admin/{overview,shops,customers,transactions}.ts` | `[ ]` |
 | `M48` | Admin Payments (recheck/settle), SMS, Settings, Exports, Privacy Requests & Scalar OpenAPI docs | `routes/admin/{payments,sms,settings,privacy}.ts`, `docs/openapi.ts` | `[ ]` |
 | `M49` | Automated RBAC Security Gate (30×6 matrix, `can()` router lint, phone-masking scan & step-up tests) | `test/admin-rbac-matrix.test.ts`, `test/admin-security.test.ts` | `[ ]` |
