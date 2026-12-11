@@ -131,8 +131,8 @@
   - `POST /api/v1/notifications/read`: marks notification IDs (or all) as read.
 
 ### 3. Acceptance Criteria
-- [ ] Dashboard totals exactly match the sum of customer balances for `req.shopId` only.
-- [ ] Paid-this-week total counts both `PAYMENT_CASH` and `PAYMENT_MOMO` (net of any reversals).
+- [x] Dashboard totals exactly match the sum of customer balances for `req.shopId` only.
+- [x] Paid-this-week total counts both `PAYMENT_CASH` and `PAYMENT_MOMO` (net of any reversals).
 
 ### 4. Gotchas
 - Do not include customers with negative balances (overpaid surplus) as reducing other customers' owed totals unless explicitly netted—`totalOwed` = sum of `MAX(balance, 0)` across active customers.
