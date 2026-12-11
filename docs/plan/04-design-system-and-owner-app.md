@@ -100,8 +100,8 @@
   - Exposes active highlight field ID so the referenced input receives the gold focus ring.
 
 ### 3. Acceptance Criteria
-- [ ] Captions are always visible on screen and readable by screen readers even when muted or if audio fails to load.
-- [ ] Replay restarts from `0s`; Mute persists across steps; reduced-motion disables wave animation.
+- [x] Captions are always visible on screen and readable by screen readers even when muted or if audio fails to load.
+- [x] Replay restarts from `0s`; Mute persists across steps; reduced-motion disables wave animation.
 
 ### 4. Gotchas
 - Gracefully handle missing audio files during early dev (before `M38` recordings land) by keeping captions visible without crashing the UI.
