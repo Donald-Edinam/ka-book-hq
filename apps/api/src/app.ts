@@ -8,6 +8,7 @@ import config from '@/config/environment';
 import morganMiddleware from '@/middleware/morgan';
 import { apiRateLimiter } from '@/middleware/rateLimit';
 import { errorHandler, notFoundHandler } from '@/middleware/errors';
+import docsRouter from '@/docs';
 import router from '@/routes';
 
 const app: Express = express();
@@ -38,6 +39,11 @@ app.use(cookieParser());
 
 // Global API rate limit
 app.use(apiRateLimiter);
+
+// Interactive Scalar OpenAPI Docs (enabled in dev/test, or opt-in via ENABLE_API_DOCS=true)
+if (!config.isProduction || process.env.ENABLE_API_DOCS === 'true') {
+	app.use('/api/v1', docsRouter);
+}
 
 // Routes
 app.use('/api/v1', router);

@@ -8,6 +8,11 @@ dotenv.config();
 // Start server
 const server = app.listen(config.port, () => {
 	logger.info(`Server running at http://${config.host}:${config.port}`);
+	if (!config.isProduction || process.env.ENABLE_API_DOCS === 'true') {
+		logger.info(
+			`API docs (Scalar) at http://${config.host}:${config.port}/api/v1/docs`,
+		);
+	}
 });
 
 // Graceful shutdown

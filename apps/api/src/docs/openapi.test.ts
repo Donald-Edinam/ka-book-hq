@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { apiRequest } from '@/test/helpers';
+import openApiSpec from '@/docs/openapi';
+
+describe('Scalar OpenAPI documentation routes', () => {
+	it('GET /api/v1/openapi.json serves a valid OpenAPI 3.1.0 spec for all built routes', async () => {
+		const res = await apiRequest().get('/api/v1/openapi.json');
+
+		expect(res.status).toBe(200);
+		expect(res.body.openapi).toBe('3.1.0');
+		expect(res.body.info.title).toBe('Ka Book API');
+
+		const documentedPaths = Object.keys(res.body.paths);
+		expect(documentedPaths).toContain('/health');
+		expect(documentedPaths).toContain('/auth/otp');
+		expect(documentedPaths).toContain('/auth/verify');
+		expect(documentedPaths).toContain('/auth/pin/unlock');
+		expect(documentedPaths).toContain('/auth/me');
+		expect(documentedPaths).toContain('/shop');
+		expect(documentedPaths).toContain('/shop/export');
+		expect(documentedPaths).toContain('/customers');
+		expect(documentedPaths).toContain('/customers/{id}/portal-link');
+		expect(documentedPaths).toContain('/customers/{id}/personal-data');
+		expect(documentedPaths).toContain('/customers/{id}/entries');
+		expect(documentedPaths.length).toBe(Object.keys(openApiSpec.paths).length);
+	});
+
+	it('GET /api/v1/docs renders the interactive Scalar API Reference HTML without blocking CSP', async () => {
+		const res = await apiRequest().get('/api/v1/docs');
+
+		expect(res.status).toBe(200);
+		expect(res.headers['content-type']).toContain('text/html');
+		expect(res.headers['content-security-policy']).toBeUndefined();
+		expect(res.text).toContain('/api/v1/openapi.json');
+		expect(res.text.toLowerCase()).toContain('scalar');
+	});
+});

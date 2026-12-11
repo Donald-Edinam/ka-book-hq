@@ -134,7 +134,7 @@ bun --filter @ka-book/shared build
 # Generate Prisma client (after setting DATABASE_URL / DIRECT_URL)
 bun --filter @ka-book/api db:generate
 
-# Start Express API (http://localhost:4000/api/v1/health)
+# Start Express API (http://localhost:4000/api/v1/health · Scalar docs at /api/v1/docs)
 bun run dev:api
 
 # Start Next.js PWA (http://localhost:3000)
