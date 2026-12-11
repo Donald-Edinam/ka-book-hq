@@ -126,8 +126,8 @@
   - `SyncStatusBar`: renders the 3 states (`Saved on this phone`, `Syncing`, `Sync failed` + Retry button).
 
 ### 3. Acceptance Criteria
-- [ ] Offline writes persist across page reload in IndexedDB and sync automatically once `online` fires.
-- [ ] Rejected mutations surface cleanly with plain-English reason and never silently vanish.
+- [x] Offline writes persist across page reload in IndexedDB and sync automatically once `online` fires.
+- [x] Rejected mutations surface cleanly with plain-English reason and never silently vanish.
 
 ### 4. Gotchas
 - Guard Dexie access so it never runs during Next.js SSR (`typeof window !== "undefined"`).

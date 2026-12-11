@@ -78,7 +78,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M21` | Core UI primitives (`Button`, `Avatar`, `Badge`, `NavItem`, SVG sprite) | `apps/web/components/*` | `[x]` |
 | `M22` | Money & interaction primitives (`Keypad`, `AmountField`, `CustomerRow`, `Sheet`, `Toast`) | `apps/web/components/*` | `[x]` |
 | `M23` | `AudioGuide` player (Playing/Paused/Muted), `highlightAt` ring & clip manifest | `components/AudioGuide.tsx`, `lib/audio/*` | `[x]` |
-| `M24` | Dexie schema, TanStack Query persistence, sync client & 3-state sync bar | `lib/offline/*`, `components/SyncStatusBar.tsx` | `[ ]` |
+| `M24` | Dexie schema, TanStack Query persistence, sync client & 3-state sync bar | `lib/offline/*`, `components/SyncStatusBar.tsx` | `[x]` |
 | `M25` | Owner onboarding (9 steps + voice guide) & Welcome Back PIN unlock | `app/(owner)/onboarding/*`, `app/(owner)/unlock/*` | `[ ]` |
 | `M26` | Customers home/dashboard (overdue first, search, install prompt after 1st credit) | `app/(owner)/page.tsx`, `components/InstallPrompt.tsx` | `[ ]` |
 | `M27` | Add Credit & Got Paid (cash) flows with check screen & offline outbox write | `app/(owner)/credit/*`, `app/(owner)/paid/*` | `[ ]` |

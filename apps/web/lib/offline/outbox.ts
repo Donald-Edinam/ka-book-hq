@@ -1,20 +1,19 @@
-import { offlineDb, type OutboxMutation } from "./db";
+import type { SyncMutation } from "@ka-book/shared";
+import { getOfflineDb, type OutboxRecord } from "./db";
+import { enqueueOfflineMutation } from "./syncEngine";
 
-export async function enqueueMutation(
-  mutation: Omit<OutboxMutation, "id" | "createdAt" | "attempts">,
-): Promise<number> {
-  const id = await offlineDb.outbox.add({
-    ...mutation,
-    createdAt: new Date().toISOString(),
-    attempts: 0,
-  });
-  return id ?? 0;
+export async function enqueueMutation(mutation: SyncMutation): Promise<void> {
+  await enqueueOfflineMutation(mutation);
 }
 
-export async function getPendingMutations(): Promise<OutboxMutation[]> {
-  return offlineDb.outbox.orderBy("createdAt").toArray();
+export async function getPendingMutations(): Promise<OutboxRecord[]> {
+  const db = getOfflineDb();
+  if (!db) return [];
+  return db.outbox.orderBy("createdAt").toArray();
 }
 
 export async function markMutationSynced(id: number): Promise<void> {
-  await offlineDb.outbox.delete(id);
+  const db = getOfflineDb();
+  if (!db) return;
+  await db.outbox.delete(id);
 }
