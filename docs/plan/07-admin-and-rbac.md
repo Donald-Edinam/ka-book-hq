@@ -201,9 +201,9 @@
   - **Step-Up, Separation & Audit Gate:** Verifies stale `mfaAt` (>15m) returns `401 STEP_UP_REQUIRED`, self role change fails, last-admin removal returns `409 LAST_ADMIN`, disabled user sessions fail immediately, and every write/sensitive read writes an `AuditEvent` with reason.
 
 ### 3. Acceptance Criteria
-- [ ] All 180 role × route matrix assertions pass automatically.
-- [ ] Router-table `can()` lint gate catches an intentionally unguarded test route and passes on the real admin router.
-- [ ] Full backend suite (`bun --filter @ka-book/api test`), `typecheck`, and `build` are 100% green.
+- [x] All 180 role × route matrix assertions pass automatically.
+- [x] Router-table `can()` lint gate catches an intentionally unguarded test route and passes on the real admin router.
+- [x] Full backend suite (`bun --filter @ka-book/api test`), `typecheck`, and `build` are 100% green.
 
 ### 4. Gotchas
 - This is the **Admin Backend Security Gate** — do not build Admin UI until every assertion here is green.
