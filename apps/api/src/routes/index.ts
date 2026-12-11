@@ -10,6 +10,8 @@ import syncRoutes from '@/routes/sync';
 import productsRoutes from '@/routes/products';
 import uploadsRoutes from '@/routes/uploads';
 import ordersRoutes from '@/routes/orders';
+import remindersRoutes from '@/routes/reminders';
+import smsRoutes from '@/routes/sms';
 import portalRoutes from '@/routes/portal';
 import webhooksRoutes from '@/routes/webhooks';
 
@@ -43,6 +45,8 @@ router.use('/sync', syncRoutes);
 router.use('/products', productsRoutes);
 router.use('/uploads', uploadsRoutes);
 router.use('/orders', ordersRoutes);
+router.use('/reminders', remindersRoutes);
+router.use('/sms', smsRoutes);
 router.use('/portal', portalRoutes);
 router.use('/webhooks', webhooksRoutes);
 

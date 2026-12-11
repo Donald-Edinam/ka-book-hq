@@ -97,8 +97,8 @@
   - `GET /api/v1/sms?customerId=` and `POST /api/v1/sms/:id/retry` (requeues a `FAILED` message).
 
 ### 3. Acceptance Criteria
-- [ ] Unit tests assert every rendered English template with realistic shop names and URLs stays `<= 160` characters.
-- [ ] Sending two reminders to the same customer within 24 hours returns `429 REMINDER_COOLDOWN`.
+- [x] Unit tests assert every rendered English template with realistic shop names and URLs stays `<= 160` characters.
+- [x] Sending two reminders to the same customer within 24 hours returns `429 REMINDER_COOLDOWN`.
 
 ### 4. Gotchas
 - Quiet hours (`20:00`–`07:00 GMT`) apply **only** to reminders—never delay OTP codes or transaction receipts!

@@ -323,3 +323,9 @@ export const bulkRemindSchema = z.object({
   customerIds: z.array(z.string().min(1)).min(1).max(200).optional(),
   preview: z.boolean().optional(),
 });
+
+export const listSmsQuerySchema = z.object({
+  customerId: z.string().min(1).optional(),
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
