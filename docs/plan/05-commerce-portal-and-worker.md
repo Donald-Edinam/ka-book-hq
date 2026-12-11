@@ -183,9 +183,9 @@
   - Write endpoints (token + action pass): `POST /portal/:token/orders` and `POST /portal/:token/payments`.
 
 ### 3. Acceptance Criteria
-- [ ] Portal responses never expose full phone numbers or other customers' records.
-- [ ] 5 failed last-4-digit checks return `429 PORTAL_LOCKED` for 1 hour, while `GET /portal/:token` still returns `200`.
-- [ ] Resetting the portal link (`M14`) immediately returns `404` for the old token.
+- [x] Portal responses never expose full phone numbers or other customers' records.
+- [x] 5 failed last-4-digit checks return `429 PORTAL_LOCKED` for 1 hour, while `GET /portal/:token` still returns `200`.
+- [x] Resetting the portal link (`M14`) immediately returns `404` for the old token.
 
 ### 4. Gotchas
 - Never log the raw `:token` path segment in `morgan` or `pino` logs (redact `/portal/:token` → `/portal/[REDACTED]`).
