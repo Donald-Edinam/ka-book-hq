@@ -84,7 +84,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M26` | Customers home/dashboard (overdue first, search, install prompt after 1st credit) | `app/(owner)/home/page.tsx`, `components/InstallPrompt.tsx` | `[x]` |
 | `M27` | Add Credit & Got Paid (cash) flows with check screen & offline outbox write | `app/(owner)/credit/*`, `app/(owner)/paid/*` | `[x]` |
 | `M28` | Customer detail, struck-through reversals & Remind preview/status screen | `app/(owner)/customers/[id]/*`, `reminders/*` | `[x]` |
-| `M29` | Owner Settings, Products catalogue & Orders accept/decline screens | `app/(owner)/settings/*`, `products/*`, `orders/*` | `[ ]` |
+| `M29` | Owner Settings, Products catalogue & Orders accept/decline screens | `app/(owner)/settings/*`, `products/*`, `orders/*` | `[x]` |
 
 ### Track 5 — Commerce, Gateways, Worker & Customer Portal (`WBS 1.4` · R2)
 *File:* [05-commerce-portal-and-worker.md](./05-commerce-portal-and-worker.md)

@@ -23,12 +23,14 @@ export interface ApiSmsMessage {
 
 export interface BulkRemindPreviewResponse {
   preview: true;
-  eligibleCount: number;
+  willSendCount: number;
   skippedCooldownCount: number;
-  items: Array<{
-    id: string;
-    name: string;
-    phone: string;
+  skippedCapCount: number;
+  sendAfter: string;
+  delayedByQuietHours: boolean;
+  sampleMessages: Array<{
+    customerId: string;
+    customerName: string;
     balancePesewas: number;
     body: string;
   }>;
