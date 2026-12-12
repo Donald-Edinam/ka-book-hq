@@ -138,7 +138,7 @@ export default function AdminTeamPage() {
   }
 
   const totalStaff =
-    (team?.users.length ?? 0) + (team?.pendingInvites.length ?? 0);
+    (team?.users?.length ?? 0) + (team?.pendingInvites?.length ?? 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -294,7 +294,7 @@ export default function AdminTeamPage() {
                         </Badge>
                       </td>
                       <td className="px-5 py-3 text-[13px] font-medium text-[#56625B]">
-                        {user.mfaFactors.length > 0 ? (
+                        {(user.mfaFactors?.length ?? 0) > 0 ? (
                           <span className="inline-flex items-center gap-1.5 text-[#1F6B4A]">
                             <Icon name="check" size={14} />
                             <span>Enrolled</span>
