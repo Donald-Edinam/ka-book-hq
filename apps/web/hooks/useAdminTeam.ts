@@ -12,6 +12,7 @@ export interface AdminTeamMember {
   status: string;
   lastActiveAt: string | null;
   createdAt: string;
+  mfaFactorCount?: number;
   mfaFactors: Array<{ id: string; type: string }>;
 }
 
@@ -57,9 +58,27 @@ export const ADMIN_AUDIT_KEY = ["admin", "audit"] as const;
 export function useAdminTeam() {
   return useQuery({
     queryKey: ADMIN_TEAM_KEY,
-    queryFn: async () => {
-      const res = await apiClient.get<AdminTeamResponse>("/admin/team");
-      return res.data;
+    queryFn: async (): Promise<AdminTeamResponse> => {
+      const res = await apiClient.get<{
+        users?: AdminTeamMember[];
+        members?: AdminTeamMember[];
+        pendingInvites?: AdminPendingInvite[];
+        roles?: AdminRoleSummary[];
+      }>("/admin/team");
+      const rawUsers = res.data.users ?? res.data.members ?? [];
+      return {
+        users: rawUsers.map((u) => ({
+          ...u,
+          mfaFactors:
+            u.mfaFactors ??
+            Array.from({ length: u.mfaFactorCount ?? 0 }, (_, idx) => ({
+              id: `factor-${idx}`,
+              type: "totp",
+            })),
+        })),
+        pendingInvites: res.data.pendingInvites ?? [],
+        roles: res.data.roles ?? [],
+      };
     },
   });
 }
