@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
+import { NavItem } from "@/components/NavItem";
 import { SyncStatusBar } from "@/components/SyncStatusBar";
 
 const LAST_ACTIVE_KEY = "kb_owner_last_active_at";
@@ -66,7 +67,50 @@ export function OwnerShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <div className="flex-1">{children}</div>
+
+      <div className={isAuthScreen ? "flex-1" : "flex-1 pb-24"}>{children}</div>
+
+      {!isAuthScreen && (
+        <nav
+          aria-label="Owner navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 py-1.5 backdrop-blur-xs"
+        >
+          <div className="mx-auto flex max-w-2xl items-center gap-1">
+            <NavItem
+              href="/home"
+              label="Book"
+              icon="book"
+              active={
+                pathname === "/home" || pathname.startsWith("/customers")
+              }
+            />
+            <NavItem
+              href="/reminders"
+              label="Remind"
+              icon="bell"
+              active={pathname.startsWith("/reminders")}
+            />
+            <NavItem
+              href="/orders"
+              label="Orders"
+              icon="bag"
+              active={pathname.startsWith("/orders")}
+            />
+            <NavItem
+              href="/products"
+              label="Items"
+              icon="home"
+              active={pathname.startsWith("/products")}
+            />
+            <NavItem
+              href="/settings"
+              label="Settings"
+              icon="settings"
+              active={pathname.startsWith("/settings")}
+            />
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
