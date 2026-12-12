@@ -348,3 +348,242 @@ export function useAdminTransactions(params: {
     },
   });
 }
+
+
+export interface AdminPaymentItem {
+  id: string;
+  shopId: string;
+  shopName: string;
+  customerId: string;
+  customerName: string;
+  customerPhoneMasked: string | null;
+  amountPesewas: number;
+  provider: string;
+  providerRef: string;
+  status: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED" | "REVIEW_REQUIRED";
+  ledgerEntryId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminSmsItem {
+  id: string;
+  shopId: string | null;
+  shopName: string | null;
+  customerId: string | null;
+  toPhoneMasked: string | null;
+  kind: "OTP" | "CREDIT_ALERT" | "PAYMENT_RECEIPT" | "REMINDER" | "ORDER_UPDATE";
+  status: "QUEUED" | "SENT" | "DELIVERED" | "UNDELIVERED" | "FAILED";
+  attempts: number;
+  lastError: string | null;
+  sendAfter: string;
+  sentAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminSmsSummary {
+  provider: string;
+  counts: {
+    queued: number;
+    sent: number;
+    delivered: number;
+    undelivered: number;
+    failed: number;
+  };
+}
+
+export interface AdminSettingsResponse {
+  providers: {
+    payment: {
+      provider: string;
+      secretMasked: string | null;
+      webhookSecretMasked: string | null;
+    };
+    sms: {
+      provider: string;
+      apiKeyMasked: string | null;
+      webhookSecretMasked: string | null;
+    };
+    storage: {
+      bucket: string | null;
+      accessKeyMasked: string | null;
+    };
+  };
+  security: {
+    requireWebAuthnForAdmins: boolean;
+    sessionTtlHours: number;
+    stepUpWindowMinutes: number;
+  };
+}
+
+export interface AdminPrivacyRequestItem {
+  id: string;
+  kind: string;
+  subjectType: string;
+  subjectId: string;
+  shopId: string | null;
+  receivedVia: string;
+  status: string;
+  notes: string | null;
+  handledById: string | null;
+  handledAt: string | null;
+  createdAt: string;
+}
+
+export function useAdminPayments(params: {
+  status?: AdminPaymentItem["status"];
+  shopId?: string;
+  cursor?: string;
+  limit?: number;
+}) {
+  return useQuery({
+    queryKey: ["admin", "payments", params],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{
+        items: AdminPaymentItem[];
+        nextCursor: string | null;
+      }>("/admin/payments", { params });
+      return data;
+    },
+  });
+}
+
+export function useRecheckAdminPayments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<{
+        summary: Record<string, number>;
+      }>("/admin/payments/recheck");
+      return data.summary;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "payments"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "overview"] });
+    },
+  });
+}
+
+export function useSettleAdminPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (paymentId: string) => {
+      const { data } = await apiClient.post<{
+        outcome: string;
+        paymentId?: string;
+      }>(`/admin/payments/${encodeURIComponent(paymentId)}/settle`);
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "payments"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "overview"] });
+    },
+  });
+}
+
+export function useAdminSms(params: {
+  status?: AdminSmsItem["status"];
+  kind?: AdminSmsItem["kind"];
+  shopId?: string;
+  cursor?: string;
+  limit?: number;
+}) {
+  return useQuery({
+    queryKey: ["admin", "sms", params],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{
+        items: AdminSmsItem[];
+        nextCursor: string | null;
+      }>("/admin/sms", { params });
+      return data;
+    },
+  });
+}
+
+export function useAdminSmsSummary() {
+  return useQuery({
+    queryKey: ["admin", "sms", "summary"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<AdminSmsSummary>(
+        "/admin/sms/summary",
+      );
+      return data;
+    },
+  });
+}
+
+export function useRetryAdminSms() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (smsId: string) => {
+      const { data } = await apiClient.post<{
+        sms: { id: string; status: string; sendAfter: string };
+      }>(`/admin/sms/${encodeURIComponent(smsId)}/retry`);
+      return data.sms;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "sms"] });
+    },
+  });
+}
+
+export function useAdminSettings() {
+  return useQuery({
+    queryKey: ["admin", "settings"],
+    queryFn: async () => {
+      const { data } =
+        await apiClient.get<AdminSettingsResponse>("/admin/settings");
+      return data;
+    },
+  });
+}
+
+export function useUpdateAdminSecuritySettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      requireWebAuthnForAdmins?: boolean;
+      sessionTtlHours?: number;
+      stepUpWindowMinutes?: number;
+    }) => {
+      const { data } = await apiClient.patch<{
+        security: AdminSettingsResponse["security"];
+      }>("/admin/settings/security", payload);
+      return data.security;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "settings"] });
+    },
+  });
+}
+
+export function useAdminPrivacyRequests(status?: "open" | "completed") {
+  return useQuery({
+    queryKey: ["admin", "privacy-requests", status],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{
+        items: AdminPrivacyRequestItem[];
+      }>("/admin/privacy-requests", {
+        params: status ? { status } : undefined,
+      });
+      return data.items;
+    },
+  });
+}
+
+export function useCompleteAdminPrivacyRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; resolutionNote?: string }) => {
+      const { data } = await apiClient.post(
+        `/admin/privacy-requests/${encodeURIComponent(input.id)}/complete`,
+        { resolutionNote: input.resolutionNote },
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "privacy-requests"] });
+    },
+  });
+}
