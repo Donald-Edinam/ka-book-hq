@@ -2,6 +2,7 @@
 
 import type { Language, MomoNetwork } from "@ka-book/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api/axios";
 import {
   checkMomoName,
   fetchOwnerMe,
@@ -126,6 +127,45 @@ export function useSaveMomo() {
     }) => saveMomo(momoNumber, momoNetwork),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: OWNER_ME_KEY });
+    },
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await apiClient.post("/auth/logout");
+    },
+    onSuccess: () => {
+      qc.clear();
+    },
+  });
+}
+
+export function useLogoutAll() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await apiClient.post<{ revokedCount: number }>(
+        "/auth/logout-all",
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.clear();
+    },
+  });
+}
+
+export function useCloseShop() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      await apiClient.delete("/shop", { data: { code } });
+    },
+    onSuccess: () => {
+      qc.clear();
     },
   });
 }
