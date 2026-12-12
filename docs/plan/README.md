@@ -98,7 +98,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M34` | Background worker: SMS queue (1/5/30m retries, 20:00–07:00 GMT quiet hours) & SMS webhook | `src/jobs/smsQueue.ts`, `routes/webhooks.ts` | `[x]` |
 | `M35` | MoMo sandbox charge, signed payment webhook (`express.raw`) & reconciliation job | `routes/webhooks.ts`, `jobs/reconciliation.ts`, `routes/payments.ts` | `[x]` |
 | `M36` | Customer portal API (`portalToken`, last-4-digit 15m pass, entries, orders, payments) | `middleware/portalToken.ts`, `routes/portal.ts` | `[x]` |
-| `M37` | Customer portal SSR UI (`/p/[token]`, <100KB JS, `noindex`, MoMo poll, credit order) | `app/(portal)/p/[token]/*` | `[ ]` |
+| `M37` | Customer portal SSR UI (`/p/[token]`, <100KB JS, `noindex`, MoMo poll, credit order) | `app/(portal)/p/[token]/*` | `[x]` |
 | `M38` | Recorded EN/TW voice clips (Opus/MP3 <300KB total) & Workbox precache verification | `public/audio/en/*`, `public/audio/tw/*`, SW config | `[ ]` |
 
 ### Track 6 — QA, CI/CD, Observability & Week 9 Pilot (`WBS 1.5` · R3)
