@@ -123,7 +123,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M47` | Admin Overview, Shops (pause/flag/sign-out-owner), Customer lookup ("Why you looked") & Transactions | `services/adminOps.ts`, `routes/admin/{overview,shops,customers,transactions}.ts` | `[x]` |
 | `M48` | Admin Payments (recheck/settle), SMS, Settings, Exports, Privacy Requests & Scalar OpenAPI docs | `routes/admin/{payments,sms,settings,privacy}.ts`, `docs/openapi.ts` | `[x]` |
 | `M49` | Automated RBAC Security Gate (30×6 matrix, `can()` router lint, phone-masking scan & step-up tests) | `test/admin-rbac-matrix.test.ts`, `test/admin-security.test.ts` | `[x]` |
-| `M50` | Admin UI Step A: Desktop shell, `PermissionGate`, Sign-in/2FA, Team & Roles, Audit Log | `app/admin/*`, `components/admin/*` | `[ ]` |
+| `M50` | Admin UI Step A: Desktop shell, `PermissionGate`, Sign-in/2FA, Team & Roles, Audit Log | `app/admin/*`, `components/admin/*` | `[x]` |
 | `M51` | Admin UI Step B: Overview, Shops (+ Pause), Customer Lookup ("Why you looked") & Transactions | `app/admin/{page,shops,customers,transactions}/*` | `[ ]` |
 | `M52` | Admin UI Step C: MoMo Payments, SMS, Security/Privacy Settings & Playwright Admin E2E | `app/admin/{payments,sms,settings}/*`, `tests/e2e/admin-rbac.spec.ts` | `[ ]` |
 
