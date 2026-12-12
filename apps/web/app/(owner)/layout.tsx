@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
+import { OwnerShell } from "@/components/OwnerShell";
 
 export default function OwnerLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen">{children}</div>;
+  return <OwnerShell>{children}</OwnerShell>;
 }

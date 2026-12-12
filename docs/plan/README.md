@@ -80,7 +80,7 @@ Each milestone is small enough to verify by eye (**1–4 files**), encodes one c
 | `M23` | `AudioGuide` player (Playing/Paused/Muted), `highlightAt` ring & clip manifest | `components/AudioGuide.tsx`, `lib/audio/*` | `[x]` |
 | `M24` | Dexie schema, TanStack Query persistence, sync client & 3-state sync bar | `lib/offline/*`, `components/SyncStatusBar.tsx` | `[x]` |
 | `M24.5` | Public Ka Book Landing Page (Figma `08 · Landing page` v2, interactive calculator & FAQ) | `app/page.tsx`, `components/landing/*` | `[x]` |
-| `M25` | Owner onboarding (9 steps + voice guide) & Welcome Back PIN unlock | `app/(owner)/onboarding/*`, `app/(owner)/unlock/*` | `[ ]` |
+| `M25` | Owner onboarding (9 steps + voice guide) & Welcome Back PIN unlock | `app/(owner)/onboarding/*`, `app/(owner)/unlock/*` | `[x]` |
 | `M26` | Customers home/dashboard (overdue first, search, install prompt after 1st credit) | `app/(owner)/home/page.tsx`, `components/InstallPrompt.tsx` | `[ ]` |
 | `M27` | Add Credit & Got Paid (cash) flows with check screen & offline outbox write | `app/(owner)/credit/*`, `app/(owner)/paid/*` | `[ ]` |
 | `M28` | Customer detail, struck-through reversals & Remind preview/status screen | `app/(owner)/customers/[id]/*`, `reminders/*` | `[ ]` |
