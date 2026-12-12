@@ -1,7 +1,7 @@
 "use client";
 
 import { ROLE_KEYS, ROLES, type AdminRoleKey } from "@ka-book/shared";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PermissionGate } from "@/components/admin/PermissionGate";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -18,6 +18,13 @@ import {
 } from "@/hooks/useAdminTeam";
 import { WebApiError } from "@/lib/api/axios";
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0) return "KA";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function AdminTeamPage() {
   const { data: me } = useAdminMe();
   const { data: team, isLoading } = useAdminTeam();
@@ -26,6 +33,7 @@ export default function AdminTeamPage() {
   const changeRole = useChangeAdminRole();
   const disableUser = useDisableAdminUser();
 
+  const [search, setSearch] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<AdminRoleKey>("support");
@@ -43,6 +51,20 @@ export default function AdminTeamPage() {
     tone: "ok" | "error";
     text: string;
   } | null>(null);
+
+  const filteredUsers = useMemo(() => {
+    const list = team?.users ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (ROLES[u.roleKey]?.name ?? u.roleKey).toLowerCase().includes(q),
+    );
+  }, [team?.users, search]);
+
+  const firstPendingInvite = team?.pendingInvites?.[0];
 
   async function handleInviteSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -115,12 +137,20 @@ export default function AdminTeamPage() {
     }
   }
 
+  const totalStaff =
+    (team?.users.length ?? 0) + (team?.pendingInvites.length ?? 0);
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      {/* Page Header — Figma 97:433 */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="type-overline text-ink-brand">ADMIN TEAM & RBAC</p>
-          <h1 className="type-h1 mt-1 text-ink">Team & Roles</h1>
+          <h1 className="text-[28px] font-bold leading-[34px] tracking-[-0.015em] text-[#14201A]">
+            Team and roles
+          </h1>
+          <p className="mt-1 text-[15px] text-[#56625B]">
+            {totalStaff} staff · Everyone must use two-step check to sign in
+          </p>
         </div>
 
         <PermissionGate role={me?.role} permission="team.manage">
@@ -130,18 +160,48 @@ export default function AdminTeamPage() {
             onClick={() => setInviteOpen(true)}
           >
             <Icon name="plus" size={18} />
-            <span>Invite teammate</span>
+            <span>Invite staff</span>
           </Button>
         </PermissionGate>
       </div>
 
+      {/* Pending invite alert banner — Figma 97:1033 */}
+      {firstPendingInvite && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-[#FEF5E4] px-4 py-3 text-[14.5px] text-[#14201A]">
+          <div className="flex items-center gap-3">
+            <Icon name="clock" size={18} className="shrink-0 text-[#8A6D2F]" />
+            <span>
+              <strong>{firstPendingInvite.email}</strong> has not completed
+              setup yet. They cannot sign in until they accept their invite and
+              enroll two-step check.
+            </span>
+          </div>
+          <PermissionGate role={me?.role} permission="team.manage">
+            <button
+              type="button"
+              disabled={resendInvite.isPending}
+              onClick={async () => {
+                await resendInvite.mutateAsync(firstPendingInvite.id);
+                setBanner({
+                  tone: "ok",
+                  text: `Resent invite to ${firstPendingInvite.email}.`,
+                });
+              }}
+              className="text-[14px] font-bold text-[#1F6B4A] hover:underline disabled:opacity-50"
+            >
+              Send invite again
+            </button>
+          </PermissionGate>
+        </div>
+      )}
+
       {banner && (
         <div
           role={banner.tone === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-2 rounded-[var(--radius-md)] border px-4 py-3 text-[14px] font-medium ${
+          className={`flex items-center justify-between gap-2 rounded-[12px] border px-4 py-3 text-[14px] font-medium ${
             banner.tone === "error"
               ? "border-line-danger bg-danger-subtle text-[#B8342A]"
-              : "border-line-brand bg-brand-subtle text-ink"
+              : "border-line-brand bg-brand-subtle text-[#14201A]"
           }`}
         >
           <span>{banner.text}</span>
@@ -155,85 +215,141 @@ export default function AdminTeamPage() {
         </div>
       )}
 
-      {/* Active Admin Members */}
-      <section className="overflow-hidden rounded-[20px] border border-line bg-surface">
-        <div className="border-b border-line px-5 py-3.5">
-          <h2 className="type-h3 text-ink">Team members</h2>
+      {/* People head + Search */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <h2 className="text-[18px] font-semibold tracking-[-0.005em] text-[#14201A]">
+          People
+        </h2>
+        <div className="flex items-center gap-2 rounded-[10px] border border-[#E2D7C2] bg-[#FFFBF3] px-3 py-2">
+          <Icon name="search" size={16} className="text-[#A39C8C]" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Find a person"
+            className="w-44 bg-transparent text-[13px] font-medium text-[#14201A] placeholder:text-[#A39C8C] focus:outline-none sm:w-56"
+          />
         </div>
+      </div>
 
+      {/* People Table — Figma 97:1052 */}
+      <section className="overflow-hidden rounded-[16px] border border-[#E2D7C2] bg-[#FFFBF3]">
         {isLoading ? (
-          <div className="h-40 animate-pulse bg-surface" />
-        ) : !team?.users.length ? (
-          <p className="p-6 text-[14px] text-ink-secondary">No team members.</p>
+          <div className="h-44 animate-pulse bg-[#FFFBF3]" />
+        ) : filteredUsers.length === 0 ? (
+          <p className="p-6 text-center text-[14px] text-[#56625B]">
+            No team members match your search.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[14px]">
-              <thead className="border-b border-line bg-canvas/60 text-[12px] font-bold uppercase tracking-[0.04em] text-ink-secondary">
+              <thead className="bg-[#ECE4D3] text-[12px] font-bold uppercase tracking-[0.06em] text-[#56625B]">
                 <tr>
-                  <th className="px-5 py-3">Member</th>
-                  <th className="px-5 py-3">Role</th>
-                  <th className="px-5 py-3">2FA</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="px-5 py-2.5">Person</th>
+                  <th className="px-5 py-2.5">Role</th>
+                  <th className="px-5 py-2.5">Two-step check</th>
+                  <th className="px-5 py-2.5">Status</th>
+                  <th className="px-5 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
-                {team.users.map((user) => (
-                  <tr key={user.id} className="hover:bg-canvas/40">
-                    <td className="px-5 py-3.5">
-                      <p className="font-bold text-ink">{user.name}</p>
-                      <p className="text-[12px] text-ink-secondary">
-                        {user.email}
-                      </p>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <Badge variant="current">
-                        {ROLES[user.roleKey]?.name ?? user.roleKey}
-                      </Badge>
-                    </td>
-                    <td className="px-5 py-3.5 text-[13px] text-ink-secondary">
-                      {user.mfaFactors.length > 0 ? "Enrolled" : "Pending"}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <Badge
-                        variant={
-                          user.status === "ACTIVE" ? "paid" : "paused"
-                        }
-                      >
-                        {user.status}
-                      </Badge>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <PermissionGate role={me?.role} permission="team.manage">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            variant="secondary"
-                            size="medium"
-                            onClick={() => {
-                              setRoleTarget(user);
-                              setNextRole(user.roleKey);
-                              setRoleReason("");
-                            }}
+              <tbody className="divide-y divide-[#E2D7C2]">
+                {filteredUsers.map((user) => {
+                  const isMe = user.id === me?.id;
+                  return (
+                    <tr
+                      key={user.id}
+                      className="transition-colors hover:bg-[#FAF3E6]"
+                    >
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12.5px] font-bold ${
+                              isMe
+                                ? "bg-[#FEF5E4] text-[#7A4F0E]"
+                                : "bg-[#EAF3EE] text-[#1F6B4A]"
+                            }`}
                           >
-                            Role
-                          </Button>
-                          {user.status === "ACTIVE" && (
+                            {getInitials(user.name)}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-[#14201A]">
+                                {user.name}
+                              </span>
+                              {isMe && (
+                                <span className="rounded-full bg-[#ECE4D3] px-2 py-0.5 text-[11px] font-semibold text-[#56625B]">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[12.5px] font-medium text-[#56625B]">
+                              {user.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3">
+                        <Badge variant="current">
+                          {ROLES[user.roleKey]?.name ?? user.roleKey}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-3 text-[13px] font-medium text-[#56625B]">
+                        {user.mfaFactors.length > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 text-[#1F6B4A]">
+                            <Icon name="check" size={14} />
+                            <span>Enrolled</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-[#7A4F0E]">
+                            <Icon name="clock" size={14} />
+                            <span>Pending</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3">
+                        <Badge
+                          variant={
+                            user.status === "ACTIVE" ? "paid" : "paused"
+                          }
+                        >
+                          {user.status}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <PermissionGate
+                          role={me?.role}
+                          permission="team.manage"
+                        >
+                          <div className="inline-flex items-center gap-2">
                             <Button
-                              variant="ghost"
+                              variant="secondary"
                               size="medium"
                               onClick={() => {
-                                setDisableTarget(user);
-                                setDisableReason("");
+                                setRoleTarget(user);
+                                setNextRole(user.roleKey);
+                                setRoleReason("");
                               }}
                             >
-                              Disable
+                              Role
                             </Button>
-                          )}
-                        </div>
-                      </PermissionGate>
-                    </td>
-                  </tr>
-                ))}
+                            {user.status === "ACTIVE" && !isMe && (
+                              <Button
+                                variant="ghost"
+                                size="medium"
+                                onClick={() => {
+                                  setDisableTarget(user);
+                                  setDisableReason("");
+                                }}
+                              >
+                                Disable
+                              </Button>
+                            )}
+                          </div>
+                        </PermissionGate>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -242,19 +358,21 @@ export default function AdminTeamPage() {
 
       {/* Pending Invites */}
       {team && team.pendingInvites.length > 0 && (
-        <section className="overflow-hidden rounded-[20px] border border-line bg-surface">
-          <div className="border-b border-line px-5 py-3.5">
-            <h2 className="type-h3 text-ink">Pending invites</h2>
+        <section className="overflow-hidden rounded-[16px] border border-[#E2D7C2] bg-[#FFFBF3]">
+          <div className="bg-[#ECE4D3] px-5 py-2.5">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#56625B]">
+              Pending invites ({team.pendingInvites.length})
+            </h2>
           </div>
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-[#E2D7C2]">
             {team.pendingInvites.map((inv) => (
               <div
                 key={inv.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
               >
                 <div>
-                  <p className="font-bold text-ink">{inv.email}</p>
-                  <p className="text-[12px] text-ink-secondary">
+                  <p className="font-semibold text-[#14201A]">{inv.email}</p>
+                  <p className="text-[12.5px] text-[#56625B]">
                     Role: {ROLES[inv.roleKey]?.name ?? inv.roleKey}
                   </p>
                 </div>
@@ -284,7 +402,7 @@ export default function AdminTeamPage() {
       <Sheet
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        title="Invite teammate"
+        title="Invite staff"
       >
         <form onSubmit={handleInviteSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
