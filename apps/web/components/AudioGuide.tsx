@@ -35,10 +35,14 @@ export function AudioGuide({
   onMuteChange,
   className = "",
 }: AudioGuideProps) {
-  const [state, setState] = useState<AudioGuideState>(() =>
-    readVoiceGuideMuted() ? "muted" : "paused",
-  );
+  const [state, setState] = useState<AudioGuideState>("paused");
   const clip = getVoiceClip(clipId, locale);
+
+  useEffect(() => {
+    if (readVoiceGuideMuted()) {
+      setState("muted");
+    }
+  }, []);
 
   const handlePlay = useCallback(
     (fromStart = false) => {

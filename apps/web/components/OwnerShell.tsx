@@ -61,9 +61,9 @@ export function OwnerShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       {!isAuthScreen && (
-        <div className="sticky top-0 z-30 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-xs">
-          <div className="mx-auto max-w-2xl">
-            <SyncStatusBar />
+        <div className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-xs">
+          <div className="mx-auto max-w-2xl px-4">
+            <SyncStatusBar className="my-2" />
           </div>
         </div>
       )}
