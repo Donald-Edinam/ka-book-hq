@@ -20,11 +20,13 @@ export function SyncStatusBar({
   onOpenRejected,
   className = "",
 }: SyncStatusBarProps) {
+  const [mounted, setMounted] = useState(false);
   const [snapshot, setSnapshot] = useState<SyncStatusSnapshot>(() =>
     getSyncSnapshot(),
   );
 
   useEffect(() => {
+    setMounted(true);
     const stopListeners = startSyncListeners();
     const unsubscribe = subscribeSyncStatus(setSnapshot);
     return () => {
@@ -34,10 +36,11 @@ export function SyncStatusBar({
   }, []);
 
   if (
-    snapshot.state === "idle" &&
-    snapshot.pendingCount === 0 &&
-    snapshot.rejectedCount === 0 &&
-    snapshot.isOnline
+    !mounted ||
+    (snapshot.state === "idle" &&
+      snapshot.pendingCount === 0 &&
+      snapshot.rejectedCount === 0 &&
+      snapshot.isOnline)
   ) {
     return null;
   }
