@@ -13,6 +13,7 @@ import {
 	decryptMfaSecret,
 	encryptMfaSecret,
 	generateBackupCodes,
+	generateTotpCode,
 	generateTotpSecret,
 	hashBackupCode,
 	issueWebAuthnChallenge,
@@ -27,6 +28,24 @@ export const ADMIN_SESSION_COOKIE_NAME = 'kb_admin';
 export const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours non-sliding
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+function logDevAdminTotpCode(
+	email: string,
+	factors: Array<{ type: string; encryptedSecret?: string | null }>,
+	nowMs: number,
+): void {
+	if (config.isProduction) return;
+	const totp = factors.find((f) => f.type === 'totp' && f.encryptedSecret);
+	if (!totp?.encryptedSecret) return;
+	try {
+		const secret = decryptMfaSecret(totp.encryptedSecret);
+		const code = generateTotpCode(secret, nowMs);
+		logger.info({ email, code }, '[DEV ADMIN 2FA] Current TOTP code');
+		console.info(`[DEV ADMIN 2FA] ${email} TOTP code: ${code}`);
+	} catch {
+		// Ignore decryption errors in dev helper
+	}
+}
 
 export function generateAdminSessionToken(): string {
 	return crypto.randomBytes(32).toString('base64url');
@@ -140,7 +159,7 @@ export async function loginAdminWithPassword(params: {
 			failedLogins: true,
 			lockedUntil: true,
 			mfaFactors: {
-				select: { id: true, type: true, label: true },
+				select: { id: true, type: true, label: true, encryptedSecret: true },
 			},
 		},
 	});
@@ -206,6 +225,8 @@ export async function loginAdminWithPassword(params: {
 		return createdSession;
 	});
 
+	logDevAdminTotpCode(user.email, user.mfaFactors, now.getTime());
+
 	return {
 		rawToken,
 		expiresAt,
@@ -217,7 +238,11 @@ export async function loginAdminWithPassword(params: {
 			roleKey: user.roleKey as AdminRoleKey,
 			status: user.status,
 			mfaRequired: true,
-			enrolledFactors: user.mfaFactors,
+			enrolledFactors: user.mfaFactors.map(({ id, type, label }) => ({
+				id,
+				type,
+				label,
+			})),
 		},
 	};
 }
@@ -272,7 +297,7 @@ export async function loginAdminWithGoogleProfile(params: {
 			status: true,
 			lockedUntil: true,
 			mfaFactors: {
-				select: { id: true, type: true, label: true },
+				select: { id: true, type: true, label: true, encryptedSecret: true },
 			},
 		},
 	});
@@ -321,6 +346,8 @@ export async function loginAdminWithGoogleProfile(params: {
 		});
 	});
 
+	logDevAdminTotpCode(user.email, user.mfaFactors, now.getTime());
+
 	return {
 		rawToken,
 		expiresAt,
@@ -331,7 +358,11 @@ export async function loginAdminWithGoogleProfile(params: {
 			roleKey: user.roleKey as AdminRoleKey,
 			status: user.status,
 			mfaRequired: true,
-			enrolledFactors: user.mfaFactors,
+			enrolledFactors: user.mfaFactors.map(({ id, type, label }) => ({
+				id,
+				type,
+				label,
+			})),
 		},
 	};
 }
