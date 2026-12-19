@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     lineHeight: 17,
   },
 });

@@ -59,13 +59,13 @@ const styles = StyleSheet.create({
   },
   currency: {
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: '#A39C8C',
     letterSpacing: -0.2,
   },
   amount: {
     fontSize: 34,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
     letterSpacing: -0.68,
     fontVariant: ['tabular-nums'],

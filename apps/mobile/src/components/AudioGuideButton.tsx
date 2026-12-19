@@ -212,13 +212,13 @@ const styles = StyleSheet.create({
   },
   labelActive: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     letterSpacing: 0.7,
     color: colors.bgAccent,
   },
   labelMuted: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     letterSpacing: 0.7,
     color: colors.textSecondary,
   },
@@ -234,13 +234,13 @@ const styles = StyleSheet.create({
   },
   captionActive: {
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     lineHeight: 20,
     color: '#F6F0E4',
   },
   captionMuted: {
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     lineHeight: 20,
     color: colors.textPrimary,
   },

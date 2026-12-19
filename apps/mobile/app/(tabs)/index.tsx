@@ -16,12 +16,12 @@ import {
   AppState,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomerRow } from '@/src/components';
 import { useMobileLogout, useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   scrollContent: {
@@ -326,13 +326,13 @@ const styles = StyleSheet.create({
   },
   shopOverline: {
     fontSize: 11,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     letterSpacing: 0.8,
     color: colors.bgBrand,
   },
   shopName: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
   },
   appBarRight: {
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   },
   syncText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrand,
   },
   syncTextWarn: {
@@ -383,18 +383,18 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: '#F6F0E4',
   },
   balanceAmount: {
     fontSize: 34,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     letterSpacing: -0.7,
     color: colors.bgAccent,
   },
   balanceMeta: {
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: 'Manrope_500Medium',
     color: 'rgba(246, 240, 228, 0.8)',
   },
   balanceActions: {
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   },
   addCreditText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrandStrong,
   },
   recordPayBtn: {
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   },
   recordPayText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   statsRow: {
@@ -449,12 +449,12 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   statValue: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
     marginTop: 2,
   },
@@ -480,12 +480,12 @@ const styles = StyleSheet.create({
   },
   attentionTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   seeAll: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrand,
   },
   emptyText: {

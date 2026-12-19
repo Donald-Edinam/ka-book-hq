@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router';
 import { CheckCircle2 } from 'lucide-react-native';
 import {
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AudioGuideButton } from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import type { VoiceLanguage } from '@/src/lib/audioManifest';
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
     textAlign: 'center',
   },
@@ -94,6 +94,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: '#F6F0E4',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
 });

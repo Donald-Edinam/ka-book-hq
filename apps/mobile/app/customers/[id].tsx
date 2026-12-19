@@ -14,13 +14,13 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBadge, Toast } from '@/src/components';
 import {
   useMobileCustomerDetail,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrand,
   },
   scrollContent: {
@@ -415,11 +415,11 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
   },
   name: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
   },
   phone: {
@@ -434,12 +434,12 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   balanceAmount: {
     fontSize: 34,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     letterSpacing: -0.6,
     fontVariant: ['tabular-nums'],
   },
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   },
   limitText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   actionsRow: {
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   historySection: {
@@ -501,12 +501,12 @@ const styles = StyleSheet.create({
   },
   historyTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   historyCount: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   historyCard: {
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   entryMain: { flex: 1 },
   entryTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textPrimary,
   },
   entrySub: {
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   },
   entryAmount: {
     fontSize: 15.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
   },
   creditBtnText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.bgBrandStrong,
   },
   payBtn: {
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   },
   payBtnText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: '#F6F0E4',
   },
 });

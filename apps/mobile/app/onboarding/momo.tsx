@@ -4,13 +4,13 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AudioGuideButton } from '@/src/components';
 import {
   useCheckMomoName,
@@ -200,12 +200,12 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   skipText: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrand,
   },
   progressBar: {
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   titles: { gap: 4 },
   title: {
     fontSize: 23,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
   },
   subtitle: {
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   label: {
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textPrimary,
   },
   inputWithIcon: {
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 14.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textPrimary,
   },
   chipTextActive: {
@@ -300,13 +300,13 @@ const styles = StyleSheet.create({
   },
   nameCheckValue: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   errorText: {
     color: colors.textDanger,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
   },
   primaryBtn: {
     marginTop: 6,
@@ -320,6 +320,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: '#F6F0E4',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
 });

@@ -2,6 +2,7 @@ export { ActionSheet, type ActionSheetProps } from './ActionSheet';
 export { AudioGuideButton, type AudioGuideButtonProps } from './AudioGuideButton';
 export { BigNumber, type BigNumberProps } from './BigNumber';
 export { CustomerRow, type CustomerRowProps } from './CustomerRow';
+export { KaBookMark, type KaBookMarkProps } from './KaBookMark';
 export { MoneyKeypad, type MoneyKeypadProps } from './MoneyKeypad';
 export { PinPad, type PinPadProps } from './PinPad';
 export { StatusBadge, type StatusBadgeProps, type StatusBadgeVariant } from './StatusBadge';

@@ -85,6 +85,6 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
   },
 });

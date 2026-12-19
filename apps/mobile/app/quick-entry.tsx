@@ -5,13 +5,13 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
   useMobileCustomers,
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
   },
   closeBtn: {
@@ -261,16 +261,16 @@ const styles = StyleSheet.create({
   },
   segText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   segTextActive: {
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
   label: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
     marginTop: 4,
   },
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     paddingHorizontal: 16,
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
   },
   chips: {
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   customerPills: {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   custPillText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textPrimary,
   },
   custPillTextActive: {
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: colors.textDanger,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
   },
   saveBtn: {
     marginTop: 12,
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   btnDisabled: { opacity: 0.6 },
   saveBtnText: {
     fontSize: 16,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.bgBrandStrong,
   },
 });

@@ -4,11 +4,11 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AudioGuideButton } from '@/src/components';
 import { useUpdateShop } from '@/src/hooks/useMobileAuth';
 import type { VoiceLanguage } from '@/src/lib/audioManifest';
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   titles: { gap: 8 },
   title: {
     fontSize: 26,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
     letterSpacing: -0.4,
   },
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   cardText: { flex: 1, gap: 2 },
   cardTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   cardSample: {
@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: '#F6F0E4',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
 });

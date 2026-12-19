@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
   keyText: {
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
 });

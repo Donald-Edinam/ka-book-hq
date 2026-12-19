@@ -7,13 +7,13 @@ import {
   Alert,
   FlatList,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionSheet, CustomerRow, Toast } from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
   },
   headerActions: {
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   },
   importText: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrand,
   },
   addBtn: {
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textPrimary,
   },
   chipTextActive: {
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   },
   offlineText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textWarning,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -438,6 +438,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     color: '#F6F0E4',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
 });
