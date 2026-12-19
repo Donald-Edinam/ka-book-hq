@@ -35,7 +35,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#F6F0E4"
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true
