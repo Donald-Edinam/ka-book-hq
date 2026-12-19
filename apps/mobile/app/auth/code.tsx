@@ -6,12 +6,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRequestOtpCall, useVerifyOtp } from '@/src/hooks/useMobileAuth';
 import { MobileApiError } from '@/src/lib/axios';
 import { colors, radii, spacing } from '@/src/theme/tokens';
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
     letterSpacing: -0.4,
   },
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgSurface,
     textAlign: 'center',
     fontSize: 26,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     letterSpacing: 10,
     color: colors.textPrimary,
   },
@@ -189,20 +189,20 @@ const styles = StyleSheet.create({
   },
   callText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrand,
   },
   infoText: {
     marginTop: 10,
     color: colors.bgBrand,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
   },
   errorText: {
     marginTop: 10,
     color: colors.textDanger,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
   },
   spacer: { flex: 1 },
   primaryBtn: {
@@ -216,6 +216,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: '#F6F0E4',
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
 });

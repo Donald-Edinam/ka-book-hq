@@ -1,10 +1,19 @@
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from '@expo-google-fonts/manrope';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import * as Network from 'expo-network';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setOnlineStatus, startSyncLoop, stopSyncLoop } from '@/src/lib/sync';
 
 export { ErrorBoundary } from 'expo-router';
@@ -29,6 +38,11 @@ export default function RootLayout() {
   );
 
   const [loaded, error] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
 
@@ -60,24 +74,27 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="auth/welcome" />
-        <Stack.Screen name="auth/phone" />
-        <Stack.Screen name="auth/code" />
-        <Stack.Screen name="auth/pin-setup" />
-        <Stack.Screen name="auth/lock" />
-        <Stack.Screen name="onboarding/language" />
-        <Stack.Screen name="onboarding/shop" />
-        <Stack.Screen name="onboarding/momo" />
-        <Stack.Screen name="onboarding/ready" />
-        <Stack.Screen name="customers/[id]" />
-        <Stack.Screen
-          name="quick-entry"
-          options={{ presentation: 'modal' }}
-        />
-      </Stack>
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <QueryClientProvider client={queryClient}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="auth/welcome" />
+          <Stack.Screen name="auth/phone" />
+          <Stack.Screen name="auth/code" />
+          <Stack.Screen name="auth/pin-setup" />
+          <Stack.Screen name="auth/lock" />
+          <Stack.Screen name="onboarding/language" />
+          <Stack.Screen name="onboarding/shop" />
+          <Stack.Screen name="onboarding/momo" />
+          <Stack.Screen name="onboarding/ready" />
+          <Stack.Screen name="customers/[id]" />
+          <Stack.Screen
+            name="quick-entry"
+            options={{ presentation: 'modal' }}
+          />
+        </Stack>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

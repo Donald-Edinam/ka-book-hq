@@ -1,55 +1,85 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { BookOpen, MessageSquare, Smartphone } from 'lucide-react-native';
 import {
-  Image,
-  Pressable,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { colors, radii, spacing } from '@/src/theme/tokens';
+  BookText,
+  ChevronDown,
+  MessageCircle,
+  Smartphone,
+} from 'lucide-react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KaBookMark } from '@/src/components';
+import { colors, fonts, radii } from '@/src/theme/tokens';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const [lang, setLang] = useState<'en' | 'tw'>('en');
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.container}>
-        {/* Hero Card — Figma 80:3 */}
+        {/* Hero illustration card — Figma 80:3 */}
         <View style={styles.heroCard}>
           <Image
             source={require('../../assets/images/welcome-hero.png')}
             style={styles.heroImage}
             resizeMode="cover"
           />
-          <View style={styles.heroOverlay} />
+          <LinearGradient
+            colors={[
+              'rgba(19, 40, 30, 0.25)',
+              'rgba(19, 40, 30, 0)',
+              'rgba(19, 40, 30, 0)',
+              'rgba(19, 40, 30, 0.92)',
+            ]}
+            locations={[0, 0.2, 0.55, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+
           <View style={styles.heroContent}>
-            <View style={styles.brandBadge}>
-              <Text style={styles.brandBadgeText}>KA BOOK · SHOP OWNER</Text>
+            {/* Top-right Language pill */}
+            <View style={styles.topRow}>
+              <Pressable
+                onPress={() => setLang((prev) => (prev === 'en' ? 'tw' : 'en'))}
+                style={styles.langPill}
+              >
+                <Text style={styles.langText}>
+                  {lang === 'en' ? 'English' : 'Twi'}
+                </Text>
+                <ChevronDown size={16} color={colors.textPrimary} />
+              </Pressable>
             </View>
-            <View>
-              <Text style={styles.heroTitle}>Ka Book</Text>
+
+            {/* Bottom Logo lockup + tagline */}
+            <View style={styles.caption}>
+              <View style={styles.logoLockup}>
+                <KaBookMark size={40} />
+                <Text style={styles.heroTitle}>Ka Book</Text>
+              </View>
               <Text style={styles.heroSubtitle}>
-                Your shop&apos;s credit book, on your phone.
+                {lang === 'en'
+                  ? 'Your shop’s credit book, on your phone.'
+                  : 'Wo sotɔɔ ka nwoma, wɔ wo fon so.'}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Benefits */}
+        {/* Benefits — Figma 80:24 */}
         <View style={styles.benefits}>
           <View style={styles.benefitRow}>
             <View style={styles.benefitIcon}>
-              <BookOpen size={18} color={colors.bgBrand} />
+              <BookText size={17} color={colors.textPrimary} />
             </View>
             <Text style={styles.benefitText}>
-              Write who owes you, in seconds — even offline
+              Write who owes you, in seconds
             </Text>
           </View>
           <View style={styles.benefitRow}>
             <View style={styles.benefitIcon}>
-              <Smartphone size={18} color={colors.bgBrand} />
+              <Smartphone size={17} color={colors.textPrimary} />
             </View>
             <Text style={styles.benefitText}>
               Customers pay you back by MoMo
@@ -57,7 +87,7 @@ export default function WelcomeScreen() {
           </View>
           <View style={styles.benefitRow}>
             <View style={styles.benefitIcon}>
-              <MessageSquare size={18} color={colors.bgBrand} />
+              <MessageCircle size={17} color={colors.textPrimary} />
             </View>
             <Text style={styles.benefitText}>
               Polite SMS reminders, sent for you
@@ -65,16 +95,22 @@ export default function WelcomeScreen() {
           </View>
         </View>
 
-        {/* CTAs */}
+        {/* Buttons — Figma 80:38 */}
         <View style={styles.buttons}>
           <Pressable
-            style={styles.primaryBtn}
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              pressed && styles.primaryBtnPressed,
+            ]}
             onPress={() => router.push('/auth/phone')}
           >
-            <Text style={styles.primaryBtnText}>Start my book, it&apos;s free</Text>
+            <Text style={styles.primaryBtnText}>Start my book, it’s free</Text>
           </Pressable>
           <Pressable
-            style={styles.ghostBtn}
+            style={({ pressed }) => [
+              styles.ghostBtn,
+              pressed && styles.ghostBtnPressed,
+            ]}
             onPress={() => router.push('/auth/phone')}
           >
             <Text style={styles.ghostBtnText}>I already have Ka Book</Text>
@@ -86,17 +122,20 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bgCanvas },
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bgCanvas,
+  },
   container: {
     flex: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    justifyContent: 'space-between',
-    gap: 16,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 16,
+    gap: 20,
   },
   heroCard: {
     flex: 1,
-    minHeight: 280,
+    minHeight: 340,
     borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: colors.bgBrandStrong,
@@ -110,46 +149,55 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  heroOverlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(14, 31, 23, 0.52)',
-  },
   heroContent: {
     flex: 1,
-    padding: 22,
+    padding: 20,
     justifyContent: 'space-between',
   },
-  brandBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 250, 240, 0.14)',
-    borderRadius: radii.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
-  brandBadgeText: {
-    color: colors.bgAccent,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.bgSurface,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    borderRadius: radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  langText: {
+    fontFamily: fonts.semiBold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.textPrimary,
+  },
+  caption: {
+    gap: 8,
+  },
+  logoLockup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   heroTitle: {
+    fontFamily: fonts.extraBold,
     color: '#FFFAF0',
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.56,
   },
   heroSubtitle: {
-    color: 'rgba(255, 250, 240, 0.9)',
+    fontFamily: fonts.regular,
+    color: 'rgba(255, 250, 240, 0.92)',
     fontSize: 16,
-    marginTop: 4,
+    lineHeight: 24,
   },
   benefits: {
     gap: 12,
-    paddingVertical: 4,
   },
   benefitRow: {
     flexDirection: 'row',
@@ -157,22 +205,22 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   benefitIcon: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     borderRadius: 10,
-    backgroundColor: '#EAF3EE',
+    backgroundColor: colors.bgBrandSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   benefitText: {
     flex: 1,
+    fontFamily: fonts.semiBold,
     fontSize: 15,
-    fontWeight: '600',
+    lineHeight: 22,
     color: colors.textPrimary,
   },
   buttons: {
     gap: 10,
-    paddingBottom: 6,
   },
   primaryBtn: {
     height: 52,
@@ -181,20 +229,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  primaryBtnPressed: {
+    opacity: 0.9,
+  },
   primaryBtnText: {
-    color: '#F6F0E4',
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
+    color: colors.textOnBrand,
+    fontSize: 15,
+    lineHeight: 20,
   },
   ghostBtn: {
-    height: 48,
+    height: 52,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ghostBtnPressed: {
+    backgroundColor: 'rgba(31, 107, 74, 0.08)',
+  },
   ghostBtnText: {
+    fontFamily: fonts.bold,
     color: colors.bgBrand,
     fontSize: 15,
-    fontWeight: '700',
+    lineHeight: 20,
   },
 });

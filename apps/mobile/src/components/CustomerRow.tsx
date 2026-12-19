@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
   },
   main: {
     flex: 1,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 15.5,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
   },
   metaRow: {
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },

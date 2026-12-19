@@ -3,11 +3,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { PinPad } from '@/src/components';
 import { useMobileMe, useSetPin } from '@/src/hooks/useMobileAuth';
 import { MobileApiError } from '@/src/lib/axios';
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   titles: { gap: 8 },
   title: {
     fontSize: 24,
-    fontWeight: '800',
+    fontFamily: 'Manrope_800ExtraBold',
     color: colors.textPrimary,
     letterSpacing: -0.3,
   },
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colors.textDanger,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: 'Manrope_700Bold',
   },
   savingWrap: {
     flex: 1,
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   },
   savingText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
   padWrap: {
