@@ -5,7 +5,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
-import { flushOutbox } from '@/src/lib/offlineDb';
+import { setOnlineStatus, startSyncLoop, stopSyncLoop } from '@/src/lib/sync';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -45,14 +45,15 @@ export default function RootLayout() {
   }, [loaded]);
 
   useEffect(() => {
-    if (network.isConnected && network.isInternetReachable !== false) {
-      void flushOutbox().then((res) => {
-        if (res.synced > 0) {
-          void queryClient.invalidateQueries({ queryKey: ['mobile'] });
-        }
-      });
-    }
-  }, [network.isConnected, network.isInternetReachable, queryClient]);
+    startSyncLoop();
+    return () => stopSyncLoop();
+  }, []);
+
+  useEffect(() => {
+    const online =
+      network.isConnected !== false && network.isInternetReachable !== false;
+    setOnlineStatus(online);
+  }, [network.isConnected, network.isInternetReachable]);
 
   if (!loaded) {
     return null;

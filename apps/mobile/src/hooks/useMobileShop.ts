@@ -1,13 +1,19 @@
+import type { SyncMutation } from '@ka-book/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { mobileApi, MobileApiError } from '../lib/axios';
 import {
-  type CachedCustomer,
-  enqueueOutboxEntry,
-  flushOutbox,
-  getOutboxCount,
-  loadCachedCustomers,
-  saveCachedCustomers,
-} from '../lib/offlineDb';
+  type LocalCustomer,
+  listLocalCustomers,
+  upsertCustomers,
+} from '../lib/db';
+import {
+  enqueueOfflineMutation,
+  flushSyncOutbox,
+  getSyncSnapshot,
+  type SyncStatusSnapshot,
+  subscribeSyncStatus,
+} from '../lib/sync';
 
 export interface DashboardResponse {
   totalOwedPesewas: number;
@@ -18,6 +24,19 @@ export interface DashboardResponse {
   collectedCountThisWeek: number;
   creditGivenThisWeekPesewas: number;
   creditCountThisWeek: number;
+}
+
+function generateClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `mob-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function useSyncStatus(): SyncStatusSnapshot {
+  const [snapshot, setSnapshot] = useState<SyncStatusSnapshot>(getSyncSnapshot);
+  useEffect(() => subscribeSyncStatus(setSnapshot), []);
+  return snapshot;
 }
 
 export function useMobileDashboard(enabled: boolean) {
@@ -40,17 +59,37 @@ export function useMobileCustomers(q: string, enabled: boolean) {
     queryFn: async () => {
       try {
         const { data } = await mobileApi.get<{
-          items: CachedCustomer[];
+          items: Array<{
+            id: string;
+            name: string;
+            phone: string;
+            creditLimit?: number | null;
+            creditLimitPesewas?: number | null;
+            balancePesewas: number;
+            archivedAt?: string | null;
+            updatedAt?: string;
+          }>;
         }>('/customers', {
           params: q.trim() ? { q: q.trim() } : undefined,
         });
+
+        const normalized: LocalCustomer[] = data.items.map((c) => ({
+          id: c.id,
+          name: c.name,
+          phone: c.phone,
+          creditLimit: c.creditLimit ?? c.creditLimitPesewas ?? null,
+          balancePesewas: c.balancePesewas,
+          archivedAt: c.archivedAt ?? null,
+          updatedAt: c.updatedAt ?? new Date().toISOString(),
+        }));
+
         if (!q.trim()) {
-          saveCachedCustomers(data.items);
+          upsertCustomers(normalized);
         }
-        return { items: data.items, fromCache: false };
+        return { items: normalized, fromCache: false };
       } catch (err) {
         if (err instanceof MobileApiError && err.code === 'NETWORK_ERROR') {
-          return { items: loadCachedCustomers(q), fromCache: true };
+          return { items: listLocalCustomers(q), fromCache: true };
         }
         throw err;
       }
@@ -61,9 +100,9 @@ export function useMobileCustomers(q: string, enabled: boolean) {
 export function useOutboxSync() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => flushOutbox(),
+    mutationFn: async () => flushSyncOutbox(),
     onSuccess: (res) => {
-      if (res.synced > 0) {
+      if (res.applied > 0) {
         void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
         void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
       }
@@ -80,18 +119,28 @@ export function useRecordQuickEntry() {
       amountPesewas: number;
       note?: string;
     }) => {
-      const clientId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      const payload = { clientId, ...input };
-      try {
-        const { data } = await mobileApi.post('/ledger/entries', payload);
-        return { queuedOffline: false, data };
-      } catch (err) {
-        if (err instanceof MobileApiError && err.code === 'NETWORK_ERROR') {
-          enqueueOutboxEntry(payload);
-          return { queuedOffline: true, pendingCount: getOutboxCount() };
-        }
-        throw err;
+      const mutation: SyncMutation = {
+        clientId: generateClientId(),
+        entity: 'entry',
+        action: 'create',
+        createdAt: new Date().toISOString(),
+        payload: {
+          customerId: input.customerId,
+          type: input.type,
+          amountPesewas: input.amountPesewas,
+          ...(input.note ? { note: input.note } : {}),
+        },
+      };
+
+      const snap = getSyncSnapshot();
+      enqueueOfflineMutation(mutation);
+
+      if (!snap.isOnline) {
+        return { queuedOffline: true };
       }
+
+      const res = await flushSyncOutbox();
+      return { queuedOffline: res.applied === 0 };
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });

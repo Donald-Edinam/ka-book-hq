@@ -1,6 +1,6 @@
 import { apiErrorResponseSchema, type ErrorCode } from '@ka-book/shared';
 import axios, { AxiosError } from 'axios';
-import { getSessionToken } from './storage';
+import { getSessionToken } from './auth';
 
 const DEFAULT_API_URL = 'http://localhost:4000/api/v1';
 

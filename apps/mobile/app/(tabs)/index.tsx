@@ -1,5 +1,4 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Network from 'expo-network';
 import { useRouter } from 'expo-router';
 import {
   AlertCircle,
@@ -11,7 +10,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -27,8 +26,8 @@ import {
   useMobileCustomers,
   useMobileDashboard,
   useOutboxSync,
+  useSyncStatus,
 } from '@/src/hooks/useMobileShop';
-import { getOutboxCount } from '@/src/lib/offlineDb';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
 function getInitials(name: string): string {
@@ -40,8 +39,9 @@ function getInitials(name: string): string {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const network = Network.useNetworkState();
-  const isOffline = network.isConnected === false;
+  const syncStatus = useSyncStatus();
+  const isOffline = !syncStatus.isOnline;
+  const queuedCount = syncStatus.pendingCount;
 
   const { data: me, isLoading: loadingMe } = useMobileMe();
   const logout = useMobileLogout();
@@ -55,11 +55,6 @@ export default function HomeScreen() {
     Boolean(me?.shop),
   );
   const syncOutbox = useOutboxSync();
-  const [queuedCount, setQueuedCount] = useState(0);
-
-  useEffect(() => {
-    setQueuedCount(getOutboxCount());
-  }, [dashboard, customersData, syncOutbox.isSuccess]);
 
   useEffect(() => {
     if (!loadingMe && !me) {
@@ -90,9 +85,7 @@ export default function HomeScreen() {
             onRefresh={() => {
               void refetchDash();
               void refetchCustomers();
-              void syncOutbox.mutateAsync().then(() => {
-                setQueuedCount(getOutboxCount());
-              });
+              void syncOutbox.mutateAsync();
             }}
           />
         }
@@ -109,9 +102,7 @@ export default function HomeScreen() {
           <View style={styles.appBarRight}>
             <Pressable
               onPress={() => {
-                void syncOutbox.mutateAsync().then(() => {
-                  setQueuedCount(getOutboxCount());
-                });
+                void syncOutbox.mutateAsync();
               }}
               style={[
                 styles.syncPill,
