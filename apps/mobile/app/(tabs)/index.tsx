@@ -13,6 +13,7 @@ import {
 import { useEffect } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   RefreshControl,
   SafeAreaView,
@@ -28,6 +29,7 @@ import {
   useOutboxSync,
   useSyncStatus,
 } from '@/src/hooks/useMobileShop';
+import { isPinLockExpired, touchLastActiveAt } from '@/src/lib/auth';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
 function getInitials(name: string): string {
@@ -59,8 +61,35 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!loadingMe && !me) {
       router.replace('/auth/welcome');
+      return;
+    }
+    if (me && me.owner.hasPin === false) {
+      router.replace('/auth/pin-setup');
+      return;
+    }
+    if (me && me.owner.pinUnlocked === false) {
+      router.replace('/auth/lock');
+      return;
+    }
+    if (me && !me.shop?.name?.trim()) {
+      router.replace('/onboarding/language');
     }
   }, [loadingMe, me, router]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        void touchLastActiveAt();
+      } else if (nextState === 'active') {
+        void isPinLockExpired().then((expired) => {
+          if (expired) {
+            router.replace('/auth/lock');
+          }
+        });
+      }
+    });
+    return () => sub.remove();
+  }, [router]);
 
   if (loadingMe || !me) {
     return (

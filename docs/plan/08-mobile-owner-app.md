@@ -21,7 +21,7 @@
 - **Scope:** Native `BigNumber`, `MoneyKeypad`, `PinPad`, `CustomerRow`, `StatusBadge`, `ActionSheet`, `Toast`, `AudioGuideButton` (`expo-audio` + `expo-haptics`).
 
 ## `M56` — Owner Onboarding, OTP Sign-In & 4-Digit PIN Lock Screen
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Scope:** Phone input (`+233`), 6-digit OTP verify, 4-digit PIN setup & 15-minute idle lock screen, Shop profile & MoMo setup.
 
 ## `M57` — Home Dashboard, Customer Book & One-Tap Native Contacts Import
