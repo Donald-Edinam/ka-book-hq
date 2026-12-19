@@ -13,7 +13,7 @@
   - Support `Authorization: Bearer <opaque-token>` + `x-client-type: mobile` in `apps/api/src/services/session.ts` & `routes/auth.ts` (preserving revocable DB sessions; no JWT).
 
 ## `M54` — Offline SQLite Store, Sync Outbox Engine & Secure Session Storage
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Scope:** `expo-sqlite` schema (customers, entries, outbox mutations, sync cursor), `expo-secure-store` token vault, background & foreground flush to `POST /api/v1/sync` and `GET /api/v1/sync`.
 
 ## `M55` — Mobile Design System Primitives & EN/TW Voice Guide Player

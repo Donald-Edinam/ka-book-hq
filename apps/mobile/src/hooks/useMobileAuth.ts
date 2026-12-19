@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mobileApi, MobileApiError } from '../lib/axios';
-import { clearSessionToken, getSessionToken, setSessionToken } from '../lib/storage';
+import { clearSessionToken, getSessionToken, setSessionToken } from '../lib/auth';
+import { clearMobileDb } from '../lib/db';
 
 export interface MobileShopInfo {
   id: string;
@@ -87,6 +88,7 @@ export function useMobileLogout() {
       }
     },
     onSuccess: () => {
+      clearMobileDb();
       qc.removeQueries({ queryKey: ['mobile'] });
     },
   });
