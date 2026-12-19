@@ -1,4 +1,4 @@
-import type { SyncMutation } from '@ka-book/shared';
+import type { LedgerEntryType, SyncMutation } from '@ka-book/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { mobileApi, MobileApiError } from '../lib/axios';
@@ -15,15 +15,45 @@ import {
   subscribeSyncStatus,
 } from '../lib/sync';
 
+export interface MobileCustomerItem extends LocalCustomer {
+  status?: 'overdue' | 'due_soon' | 'current' | 'settled';
+  oldestUnpaidDays?: number | null;
+}
+
 export interface DashboardResponse {
   totalOwedPesewas: number;
-  customerCount: number;
   overdueCount: number;
   overdueTotalPesewas: number;
-  collectedThisWeekPesewas: number;
-  collectedCountThisWeek: number;
-  creditGivenThisWeekPesewas: number;
-  creditCountThisWeek: number;
+  dueSoonCount: number;
+  dueSoonTotalPesewas: number;
+  paidThisWeekPesewas: number;
+  activeCustomerCount: number;
+  overdueCustomers: MobileCustomerItem[];
+  weekStartAt: string;
+  asOf: string;
+}
+
+export interface MobileCustomerDetail {
+  id: string;
+  name: string;
+  phone: string;
+  creditLimit: number | null;
+  balancePesewas: number;
+  status: 'overdue' | 'due_soon' | 'current' | 'settled';
+  oldestUnpaidDays: number | null;
+  lastReminderAt: string | null;
+  portalUrl?: string | null;
+  createdAt: string;
+}
+
+export interface MobileLedgerEntry {
+  id: string;
+  customerId: string;
+  type: LedgerEntryType;
+  amount: number;
+  note: string | null;
+  reversesId: string | null;
+  createdAt: string;
 }
 
 function generateClientId(): string {
@@ -44,17 +74,21 @@ export function useMobileDashboard(enabled: boolean) {
     queryKey: ['mobile', 'dashboard'],
     enabled,
     queryFn: async () => {
-      const { data } = await mobileApi.get<DashboardResponse>(
-        '/shops/me/dashboard',
+      const { data } = await mobileApi.get<{ dashboard: DashboardResponse }>(
+        '/dashboard',
       );
-      return data;
+      return data.dashboard;
     },
   });
 }
 
-export function useMobileCustomers(q: string, enabled: boolean) {
+export function useMobileCustomers(
+  q: string,
+  enabled: boolean,
+  status?: 'overdue' | 'due_soon' | 'settled',
+) {
   return useQuery({
-    queryKey: ['mobile', 'customers', q],
+    queryKey: ['mobile', 'customers', q, status ?? 'all'],
     enabled,
     queryFn: async () => {
       try {
@@ -66,24 +100,31 @@ export function useMobileCustomers(q: string, enabled: boolean) {
             creditLimit?: number | null;
             creditLimitPesewas?: number | null;
             balancePesewas: number;
+            status?: 'overdue' | 'due_soon' | 'current' | 'settled';
+            oldestUnpaidDays?: number | null;
             archivedAt?: string | null;
             updatedAt?: string;
           }>;
         }>('/customers', {
-          params: q.trim() ? { q: q.trim() } : undefined,
+          params: {
+            ...(q.trim() ? { q: q.trim() } : {}),
+            ...(status ? { status } : {}),
+          },
         });
 
-        const normalized: LocalCustomer[] = data.items.map((c) => ({
+        const normalized: MobileCustomerItem[] = data.items.map((c) => ({
           id: c.id,
           name: c.name,
           phone: c.phone,
           creditLimit: c.creditLimit ?? c.creditLimitPesewas ?? null,
           balancePesewas: c.balancePesewas,
+          status: c.status,
+          oldestUnpaidDays: c.oldestUnpaidDays ?? null,
           archivedAt: c.archivedAt ?? null,
           updatedAt: c.updatedAt ?? new Date().toISOString(),
         }));
 
-        if (!q.trim()) {
+        if (!q.trim() && !status) {
           upsertCustomers(normalized);
         }
         return { items: normalized, fromCache: false };
@@ -93,6 +134,109 @@ export function useMobileCustomers(q: string, enabled: boolean) {
         }
         throw err;
       }
+    },
+  });
+}
+
+export function useMobileCustomerDetail(customerId: string) {
+  return useQuery({
+    queryKey: ['mobile', 'customers', 'detail', customerId],
+    enabled: Boolean(customerId),
+    queryFn: async () => {
+      const { data } = await mobileApi.get<{ customer: MobileCustomerDetail }>(
+        `/customers/${encodeURIComponent(customerId)}`,
+      );
+      return data.customer;
+    },
+  });
+}
+
+export function useMobileCustomerEntries(customerId: string) {
+  return useQuery({
+    queryKey: ['mobile', 'customers', 'entries', customerId],
+    enabled: Boolean(customerId),
+    queryFn: async () => {
+      const { data } = await mobileApi.get<{ items: MobileLedgerEntry[] }>(
+        `/customers/${encodeURIComponent(customerId)}/entries`,
+      );
+      return data.items;
+    },
+  });
+}
+
+export function useCreateMobileCustomer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      name: string;
+      phone: string;
+      creditLimit?: number | null;
+    }) => {
+      const snap = getSyncSnapshot();
+      if (!snap.isOnline) {
+        enqueueOfflineMutation({
+          clientId: generateClientId(),
+          entity: 'customer',
+          action: 'create',
+          createdAt: new Date().toISOString(),
+          payload: input,
+        });
+        return { queuedOffline: true };
+      }
+      const { data } = await mobileApi.post<{ customer: MobileCustomerDetail }>(
+        '/customers',
+        input,
+      );
+      return { queuedOffline: false, customer: data.customer };
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
+      void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
+    },
+  });
+}
+
+export function useImportContacts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (customers: Array<{ name: string; phone: string }>) => {
+      const { data } = await mobileApi.post<{
+        importedCount: number;
+        skippedCount: number;
+      }>('/customers/import', { customers });
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
+      void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
+    },
+  });
+}
+
+export function useSendCustomerReminder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (customerId: string) => {
+      const { data } = await mobileApi.post(
+        `/customers/${encodeURIComponent(customerId)}/remind`,
+      );
+      return data;
+    },
+    onSuccess: (_data, customerId) => {
+      void qc.invalidateQueries({
+        queryKey: ['mobile', 'customers', 'detail', customerId],
+      });
+    },
+  });
+}
+
+export function usePortalLink() {
+  return useMutation({
+    mutationFn: async (customerId: string) => {
+      const { data } = await mobileApi.post<{ portalUrl: string }>(
+        `/customers/${encodeURIComponent(customerId)}/portal-link`,
+      );
+      return data.portalUrl;
     },
   });
 }
@@ -142,9 +286,15 @@ export function useRecordQuickEntry() {
       const res = await flushSyncOutbox();
       return { queuedOffline: res.applied === 0 };
     },
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
       void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
+      void qc.invalidateQueries({
+        queryKey: ['mobile', 'customers', 'detail', vars.customerId],
+      });
+      void qc.invalidateQueries({
+        queryKey: ['mobile', 'customers', 'entries', vars.customerId],
+      });
     },
   });
 }
