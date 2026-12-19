@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, PhoneCall } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useVerifyOtp } from '@/src/hooks/useMobileAuth';
+import { useRequestOtpCall, useVerifyOtp } from '@/src/hooks/useMobileAuth';
 import { MobileApiError } from '@/src/lib/axios';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
@@ -20,23 +20,48 @@ export default function CodeScreen() {
   const router = useRouter();
   const { phone } = useLocalSearchParams<{ phone?: string }>();
   const verifyOtp = useVerifyOtp();
+  const requestCall = useRequestOtpCall();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   async function handleVerify() {
     setError(null);
+    setInfo(null);
     if (!phone || code.trim().length !== 6) {
       setError('Enter the 6-digit SMS code.');
       return;
     }
     try {
-      await verifyOtp.mutateAsync({ phone, code: code.trim() });
-      router.replace('/(tabs)');
+      const res = await verifyOtp.mutateAsync({ phone, code: code.trim() });
+      if (res.needsPinSetup) {
+        router.replace('/auth/pin-setup');
+      } else if (!res.shop.name?.trim()) {
+        router.replace('/onboarding/language');
+      } else {
+        router.replace('/(tabs)');
+      }
     } catch (err) {
       setError(
         err instanceof MobileApiError
           ? err.message
           : 'Invalid or expired verification code.',
+      );
+    }
+  }
+
+  async function handleCallMe() {
+    if (!phone) return;
+    setError(null);
+    setInfo(null);
+    try {
+      await requestCall.mutateAsync(phone);
+      setInfo('Voice call requested. Listen for your 6-digit code.');
+    } catch (err) {
+      setError(
+        err instanceof MobileApiError
+          ? err.message
+          : 'Could not place voice call.',
       );
     }
   }
@@ -74,6 +99,20 @@ export default function CodeScreen() {
             autoFocus
           />
 
+          <Pressable
+            onPress={() => void handleCallMe()}
+            disabled={requestCall.isPending}
+            style={styles.callBtn}
+          >
+            <PhoneCall size={15} color={colors.bgBrand} />
+            <Text style={styles.callText}>
+              {requestCall.isPending
+                ? 'Calling...'
+                : "Didn't get SMS? Call me instead"}
+            </Text>
+          </Pressable>
+
+          {info && <Text style={styles.infoText}>{info}</Text>}
           {error && <Text style={styles.errorText}>{error}</Text>}
 
           <View style={styles.spacer} />
@@ -141,8 +180,26 @@ const styles = StyleSheet.create({
     letterSpacing: 10,
     color: colors.textPrimary,
   },
+  callBtn: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+  },
+  callText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.bgBrand,
+  },
+  infoText: {
+    marginTop: 10,
+    color: colors.bgBrand,
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
   errorText: {
-    marginTop: 12,
+    marginTop: 10,
     color: colors.textDanger,
     fontSize: 13.5,
     fontWeight: '600',

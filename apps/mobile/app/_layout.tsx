@@ -66,6 +66,12 @@ export default function RootLayout() {
         <Stack.Screen name="auth/welcome" />
         <Stack.Screen name="auth/phone" />
         <Stack.Screen name="auth/code" />
+        <Stack.Screen name="auth/pin-setup" />
+        <Stack.Screen name="auth/lock" />
+        <Stack.Screen name="onboarding/language" />
+        <Stack.Screen name="onboarding/shop" />
+        <Stack.Screen name="onboarding/momo" />
+        <Stack.Screen name="onboarding/ready" />
         <Stack.Screen
           name="quick-entry"
           options={{ presentation: 'modal' }}
