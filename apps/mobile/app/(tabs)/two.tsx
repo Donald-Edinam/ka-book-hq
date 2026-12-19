@@ -1,43 +1,174 @@
-import { formatMoney } from '@ka-book/shared';
+import * as Contacts from 'expo-contacts';
 import { useRouter } from 'expo-router';
-import { Search, WifiOff } from 'lucide-react-native';
+import { Plus, Search, UserPlus, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { ActionSheet, CustomerRow, Toast } from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
-import { useMobileCustomers } from '@/src/hooks/useMobileShop';
+import {
+  useCreateMobileCustomer,
+  useImportContacts,
+  useMobileCustomers,
+} from '@/src/hooks/useMobileShop';
+import { MobileApiError } from '@/src/lib/axios';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0) return 'CU';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
+type FilterChip = 'all' | 'overdue' | 'due_soon' | 'settled';
+
+const FILTERS: Array<{ key: FilterChip; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'overdue', label: 'Overdue' },
+  { key: 'due_soon', label: 'Due soon' },
+  { key: 'settled', label: 'Settled' },
+];
 
 export default function CustomersScreen() {
   const router = useRouter();
   const { data: me } = useMobileMe();
   const [search, setSearch] = useState('');
-  const { data, isLoading } = useMobileCustomers(search, Boolean(me?.shop));
+  const [filter, setFilter] = useState<FilterChip>('all');
+  const [addOpen, setAddOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    tone: 'ok' | 'error';
+  }>({ visible: false, message: '', tone: 'ok' });
+
+  const { data, isLoading } = useMobileCustomers(
+    search,
+    Boolean(me?.shop),
+    filter === 'all' ? undefined : filter,
+  );
+  const createCustomer = useCreateMobileCustomer();
+  const importContacts = useImportContacts();
 
   const items = data?.items ?? [];
+
+  async function handleImportContacts() {
+    const { status } = await Contacts.requestPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert(
+        'Contacts permission needed',
+        'Allow Ka Book to read your phonebook to import customers in one tap.',
+      );
+      return;
+    }
+
+    const { data: contactList } = await Contacts.getContactsAsync({
+      fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers],
+    });
+
+    const mapped = contactList
+      .map((c) => {
+        const rawPhone = c.phoneNumbers?.[0]?.number?.replace(/[^\d+]/g, '');
+        if (!c.name || !rawPhone) return null;
+        return { name: c.name.trim(), phone: rawPhone };
+      })
+      .filter((x): x is { name: string; phone: string } => Boolean(x))
+      .slice(0, 50);
+
+    if (mapped.length === 0) {
+      setToast({
+        visible: true,
+        message: 'No contacts with phone numbers found.',
+        tone: 'error',
+      });
+      return;
+    }
+
+    try {
+      const res = await importContacts.mutateAsync(mapped);
+      setToast({
+        visible: true,
+        message: `Imported ${res.importedCount} contact(s) (${res.skippedCount} skipped).`,
+        tone: 'ok',
+      });
+    } catch (err) {
+      setToast({
+        visible: true,
+        message:
+          err instanceof MobileApiError
+            ? err.message
+            : 'Could not import contacts.',
+        tone: 'error',
+      });
+    }
+  }
+
+  async function handleAddCustomer() {
+    if (!newName.trim() || !newPhone.trim()) {
+      setToast({
+        visible: true,
+        message: 'Enter both customer name and phone.',
+        tone: 'error',
+      });
+      return;
+    }
+    try {
+      const res = await createCustomer.mutateAsync({
+        name: newName.trim(),
+        phone: newPhone.trim(),
+      });
+      setAddOpen(false);
+      setNewName('');
+      setNewPhone('');
+      setToast({
+        visible: true,
+        message: res.queuedOffline
+          ? 'Customer saved offline. Will sync when online.'
+          : 'Customer added.',
+        tone: 'ok',
+      });
+    } catch (err) {
+      setToast({
+        visible: true,
+        message:
+          err instanceof MobileApiError
+            ? err.message
+            : 'Could not add customer.',
+        tone: 'error',
+      });
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.title}>Customers</Text>
-        <Text style={styles.subtitle}>
-          Tap any customer to add credit or record a payment
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Customers</Text>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => void handleImportContacts()}
+              disabled={importContacts.isPending}
+              style={styles.importBtn}
+            >
+              <UserPlus size={16} color={colors.bgBrand} />
+              <Text style={styles.importText}>
+                {importContacts.isPending ? 'Importing...' : 'Contacts'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setAddOpen(true)}
+              style={styles.addBtn}
+              accessibilityLabel="Add customer"
+            >
+              <Plus size={18} color="#F6F0E4" />
+            </Pressable>
+          </View>
+        </View>
 
         <View style={styles.searchBox}>
           <Search size={18} color="#8E887A" />
@@ -49,6 +180,30 @@ export default function CustomersScreen() {
             placeholderTextColor="#9CA39B"
           />
         </View>
+
+        {/* Filter Chips — Figma 32:856 */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {FILTERS.map((f) => {
+            const active = filter === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => setFilter(f.key)}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text
+                  style={[styles.chipText, active && styles.chipTextActive]}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         {data?.fromCache && (
           <View style={styles.offlineBanner}>
@@ -73,33 +228,84 @@ export default function CustomersScreen() {
             <Text style={styles.empty}>No customers found.</Text>
           }
           renderItem={({ item }) => (
-            <Pressable
-              style={styles.row}
-              onPress={() =>
-                router.push({
-                  pathname: '/quick-entry',
-                  params: {
-                    mode: 'CREDIT',
-                    customerId: item.id,
-                    customerName: item.name,
-                  },
-                })
+            <CustomerRow
+              name={item.name}
+              subtitle={item.phone}
+              balancePesewas={item.balancePesewas}
+              statusLabel={
+                item.status === 'overdue'
+                  ? 'Overdue'
+                  : item.status === 'due_soon'
+                    ? 'Due soon'
+                    : item.status === 'settled'
+                      ? 'Settled'
+                      : undefined
               }
-            >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{getInitials(item.name)}</Text>
-              </View>
-              <View style={styles.rowMain}>
-                <Text style={styles.rowName}>{item.name}</Text>
-                <Text style={styles.rowPhone}>{item.phone}</Text>
-              </View>
-              <Text style={styles.rowAmount}>
-                {formatMoney(item.balancePesewas)}
-              </Text>
-            </Pressable>
+              statusVariant={
+                item.status === 'overdue'
+                  ? 'overdue'
+                  : item.status === 'due_soon'
+                    ? 'due-soon'
+                    : item.status === 'settled'
+                      ? 'paid'
+                      : 'neutral'
+              }
+              tone={
+                item.status === 'overdue'
+                  ? 'clay'
+                  : item.status === 'due_soon'
+                    ? 'gold'
+                    : 'green'
+              }
+              onPress={() => router.push(`/customers/${item.id}`)}
+            />
           )}
         />
       )}
+
+      <ActionSheet
+        visible={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add customer"
+        description="Save a customer to your credit book."
+      >
+        <TextInput
+          style={styles.sheetInput}
+          value={newName}
+          onChangeText={setNewName}
+          placeholder="Customer full name (e.g. Ama Serwaa)"
+          placeholderTextColor="#9CA39B"
+        />
+        <TextInput
+          style={styles.sheetInput}
+          value={newPhone}
+          onChangeText={setNewPhone}
+          placeholder="Phone (e.g. 024 555 0142)"
+          placeholderTextColor="#9CA39B"
+          keyboardType="phone-pad"
+        />
+        <Pressable
+          style={[
+            styles.saveBtn,
+            createCustomer.isPending && styles.btnDisabled,
+          ]}
+          disabled={createCustomer.isPending}
+          onPress={() => void handleAddCustomer()}
+        >
+          {createCustomer.isPending ? (
+            <ActivityIndicator color="#F6F0E4" />
+          ) : (
+            <Text style={styles.saveBtnText}>Save customer</Text>
+          )}
+        </Pressable>
+      </ActionSheet>
+
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        tone={toast.tone}
+        onDismiss={() => setToast((t) => ({ ...t, visible: false }))}
+      />
     </SafeAreaView>
   );
 }
@@ -112,14 +318,42 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderDefault,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   title: {
     fontSize: 26,
     fontWeight: '800',
     color: colors.textPrimary,
   },
-  subtitle: {
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  importBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: radii.pill,
+    backgroundColor: '#EAF3EE',
+  },
+  importText: {
     fontSize: 13.5,
-    color: colors.textSecondary,
+    fontWeight: '700',
+    color: colors.bgBrand,
+  },
+  addBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.pill,
+    backgroundColor: colors.bgBrand,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchBox: {
     flexDirection: 'row',
@@ -136,6 +370,29 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: colors.textPrimary,
+  },
+  chipsRow: {
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radii.pill,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+  },
+  chipActive: {
+    backgroundColor: colors.bgBrand,
+    borderColor: colors.bgBrand,
+  },
+  chipText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  chipTextActive: {
+    color: '#F6F0E4',
   },
   offlineBanner: {
     flexDirection: 'row',
@@ -159,42 +416,28 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 14.5,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+  sheetInput: {
+    height: 50,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
     backgroundColor: colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderDefault,
+    paddingHorizontal: 14,
+    fontSize: 15.5,
+    color: colors.textPrimary,
   },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.pill,
-    backgroundColor: '#EAF3EE',
+  saveBtn: {
+    height: 50,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgBrand,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 4,
   },
-  avatarText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.bgBrand,
-  },
-  rowMain: { flex: 1 },
-  rowName: {
-    fontSize: 15.5,
+  btnDisabled: { opacity: 0.6 },
+  saveBtnText: {
+    color: '#F6F0E4',
+    fontSize: 16,
     fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  rowPhone: {
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  rowAmount: {
-    fontSize: 15.5,
-    fontWeight: '800',
-    color: colors.textPrimary,
   },
 });

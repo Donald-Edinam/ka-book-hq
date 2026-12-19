@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import {
   AlertCircle,
   ArrowDownLeft,
-  ArrowUpRight,
+  Clock,
   LogOut,
   Plus,
   RefreshCw,
@@ -22,6 +22,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { CustomerRow } from '@/src/components';
 import { useMobileLogout, useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
   useMobileCustomers,
@@ -31,13 +32,6 @@ import {
 } from '@/src/hooks/useMobileShop';
 import { isPinLockExpired, touchLastActiveAt } from '@/src/lib/auth';
 import { colors, radii, spacing } from '@/src/theme/tokens';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0) return 'CU';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -100,9 +94,12 @@ export default function HomeScreen() {
     );
   }
 
-  const topCustomers = (customersData?.items ?? [])
-    .filter((c) => c.balancePesewas > 0)
-    .slice(0, 5);
+  const attentionList =
+    dashboard?.overdueCustomers && dashboard.overdueCustomers.length > 0
+      ? dashboard.overdueCustomers
+      : (customersData?.items ?? [])
+          .filter((c) => c.balancePesewas > 0)
+          .slice(0, 5);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -123,9 +120,7 @@ export default function HomeScreen() {
         <View style={styles.appBar}>
           <View>
             <Text style={styles.shopOverline}>KA BOOK OWNER</Text>
-            <Text style={styles.shopName}>
-              {me.shop?.name ?? 'My Shop'}
-            </Text>
+            <Text style={styles.shopName}>{me.shop?.name ?? 'My Shop'}</Text>
           </View>
 
           <View style={styles.appBarRight}>
@@ -182,7 +177,9 @@ export default function HomeScreen() {
           </Text>
 
           <Text style={styles.balanceMeta}>
-            {dashboard?.customerCount ?? customersData?.items.length ?? 0}{' '}
+            {dashboard?.activeCustomerCount ??
+              customersData?.items.length ??
+              0}{' '}
             customers · {dashboard?.overdueCount ?? 0} overdue
           </Text>
 
@@ -235,28 +232,26 @@ export default function HomeScreen() {
 
           <View style={styles.statTile}>
             <View style={styles.statHead}>
-              <ArrowDownLeft size={15} color={colors.bgBrand} />
-              <Text style={styles.statLabel}>Collected this week</Text>
+              <Clock size={15} color={colors.textWarning} />
+              <Text style={styles.statLabel}>Due soon</Text>
             </View>
             <Text style={styles.statValue}>
-              {formatMoney(dashboard?.collectedThisWeekPesewas ?? 0)}
+              {formatMoney(dashboard?.dueSoonTotalPesewas ?? 0)}
             </Text>
             <Text style={styles.statSub}>
-              {dashboard?.collectedCountThisWeek ?? 0} payments
+              {dashboard?.dueSoonCount ?? 0} customers
             </Text>
           </View>
 
           <View style={styles.statTile}>
             <View style={styles.statHead}>
-              <ArrowUpRight size={15} color={colors.textWarning} />
-              <Text style={styles.statLabel}>Credit given</Text>
+              <ArrowDownLeft size={15} color={colors.bgBrand} />
+              <Text style={styles.statLabel}>Paid this week</Text>
             </View>
             <Text style={styles.statValue}>
-              {formatMoney(dashboard?.creditGivenThisWeekPesewas ?? 0)}
+              {formatMoney(dashboard?.paidThisWeekPesewas ?? 0)}
             </Text>
-            <Text style={styles.statSub}>
-              {dashboard?.creditCountThisWeek ?? 0} sales this week
-            </Text>
+            <Text style={styles.statSub}>This week (GMT)</Text>
           </View>
         </ScrollView>
 
@@ -269,37 +264,34 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {topCustomers.length === 0 ? (
+          {attentionList.length === 0 ? (
             <Text style={styles.emptyText}>
               No outstanding customer balances yet.
             </Text>
           ) : (
-            topCustomers.map((c) => (
-              <Pressable
+            attentionList.map((c) => (
+              <CustomerRow
                 key={c.id}
-                style={styles.customerRow}
-                onPress={() =>
-                  router.push({
-                    pathname: '/quick-entry',
-                    params: {
-                      mode: 'PAYMENT_CASH',
-                      customerId: c.id,
-                      customerName: c.name,
-                    },
-                  })
+                name={c.name}
+                subtitle={c.phone}
+                balancePesewas={c.balancePesewas}
+                statusLabel={
+                  c.status === 'overdue'
+                    ? 'Overdue'
+                    : c.status === 'due_soon'
+                      ? 'Due soon'
+                      : undefined
                 }
-              >
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{getInitials(c.name)}</Text>
-                </View>
-                <View style={styles.rowMain}>
-                  <Text style={styles.rowName}>{c.name}</Text>
-                  <Text style={styles.rowPhone}>{c.phone}</Text>
-                </View>
-                <Text style={styles.rowAmount}>
-                  {formatMoney(c.balancePesewas)}
-                </Text>
-              </Pressable>
+                statusVariant={
+                  c.status === 'overdue'
+                    ? 'overdue'
+                    : c.status === 'due_soon'
+                      ? 'due-soon'
+                      : 'neutral'
+                }
+                tone={c.status === 'overdue' ? 'clay' : 'gold'}
+                onPress={() => router.push(`/customers/${c.id}`)}
+              />
             ))
           )}
         </View>
@@ -501,42 +493,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     color: colors.textSecondary,
-  },
-  customerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderDefault,
-  },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.pill,
-    backgroundColor: '#FBEAE8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textDanger,
-  },
-  rowMain: { flex: 1 },
-  rowName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  rowPhone: {
-    fontSize: 12.5,
-    color: colors.textSecondary,
-  },
-  rowAmount: {
-    fontSize: 15.5,
-    fontWeight: '800',
-    color: colors.textPrimary,
   },
 });

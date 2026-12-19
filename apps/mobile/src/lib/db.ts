@@ -8,6 +8,7 @@ export interface LocalCustomer {
   phone: string;
   creditLimit: number | null;
   balancePesewas: number;
+  status?: 'overdue' | 'due_soon' | 'current' | 'settled';
   archivedAt: string | null;
   updatedAt: string;
 }
