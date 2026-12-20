@@ -1,7 +1,7 @@
 import type { AudioSource } from 'expo-audio';
 import { BUNDLED_VOICE_SOURCES } from './audioAssets.generated';
 
-export type VoiceLanguage = 'en' | 'tw';
+export type VoiceLanguage = 'en' | 'tw' | 'ee' | 'gaa';
 
 export type VoiceClipId =
   | 'welcome'
@@ -14,15 +14,6 @@ export interface VoiceClipMeta {
   id: VoiceClipId;
   caption: Record<VoiceLanguage, string>;
   label: Record<VoiceLanguage, string>;
-  /**
-   * Optional bundled .mp3 audio sources.
-   * When present, AudioGuideButton plays the recorded clip via `expo-audio`.
-   * When `null`, it falls back to on-device `expo-speech` TTS.
-   *
-   * Example once recordings are added under `apps/mobile/assets/audio/`:
-   *   en: require('../../assets/audio/en/shop.mp3'),
-   *   tw: require('../../assets/audio/tw/shop.mp3'),
-   */
   source: Record<VoiceLanguage, AudioSource | null>;
 }
 
@@ -32,10 +23,14 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
     label: {
       en: 'VOICE GUIDE · ENGLISH',
       tw: 'NNE AKWANKYERƐ · TWI',
+      ee: 'GBE MƆFIAFIA · EWE',
+      gaa: 'GBEE GBƐTSƆƆMƆ · GA',
     },
     caption: {
       en: "Welcome! Let's set up your book.",
       tw: 'Akwaaba! Ma yɛnhyehyɛ wo nwoma no.',
+      ee: 'Woezɔ! Na míadzra wò agbalẽa ɖo.',
+      gaa: 'Ojekoo! Ha wɔsaa owolo lɛ he.',
     },
     source: BUNDLED_VOICE_SOURCES.welcome,
   },
@@ -44,10 +39,14 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
     label: {
       en: 'VOICE GUIDE · ENGLISH',
       tw: 'NNE AKWANKYERƐ · TWI',
+      ee: 'GBE MƆFIAFIA · EWE',
+      gaa: 'GBEE GBƐTSƆƆMƆ · GA',
     },
     caption: {
       en: 'Type your shop name here. Customers will see it in SMS.',
       tw: 'Kyerɛw wo sotɔɔ din wɔ ha. Adetɔfo bɛhu wɔ SMS mu.',
+      ee: 'Ŋlɔ wò fiase ƒe ŋkɔ ɖe afi sia. Asisiwo akpɔe le SMS me.',
+      gaa: 'Ŋmaa oshɔp lɛ gbɛi yɛ biɛ. Jrayelɔi baana yɛ SMS mli.',
     },
     source: BUNDLED_VOICE_SOURCES.shop,
   },
@@ -56,10 +55,14 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
     label: {
       en: 'VOICE GUIDE · ENGLISH',
       tw: 'NNE AKWANKYERƐ · TWI',
+      ee: 'GBE MƆFIAFIA · EWE',
+      gaa: 'GBEE GBƐTSƆƆMƆ · GA',
     },
     caption: {
       en: 'Add the MoMo number your customers should pay into.',
       tw: 'Fa MoMo nɔma a adetɔfo bɛtua sika agu mu no to ha.',
+      ee: 'Tsɔ MoMo xɛxlẽdzesi si dzi asisiwo axe ga ɖo la de afi sia.',
+      gaa: 'Okɛ MoMo nɔmba ni jrayelɔi baawo shika yɛ nɔ lɛ afɔ biɛ.',
     },
     source: BUNDLED_VOICE_SOURCES.momo,
   },
@@ -68,10 +71,14 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
     label: {
       en: 'VOICE GUIDE · ENGLISH',
       tw: 'NNE AKWANKYERƐ · TWI',
+      ee: 'GBE MƆFIAFIA · EWE',
+      gaa: 'GBEE GBƐTSƆƆMƆ · GA',
     },
     caption: {
       en: 'Add a few customers you already give credit to. You can skip this and do it later.',
       tw: 'Fa adetɔfo kakra a wode wɔn ka no ka ho. Wobɛtumi atwa ho ayɛ no akyire.',
+      ee: 'Tsɔ asisi aɖewo siwo nyi fe le gbɔwò kpe ɖe eŋu. Àte ŋu ato esia ŋu ahawɔe emegbe.',
+      gaa: 'Kɛ jrayelɔi fioo ni hiɛ bo nyɔmɔ lɛ afata he. Obaanyɛ oshi enɛ kɛya sɛɛ.',
     },
     source: BUNDLED_VOICE_SOURCES.customers,
   },
@@ -80,10 +87,14 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
     label: {
       en: 'VOICE GUIDE · ENGLISH',
       tw: 'NNE AKWANKYERƐ · TWI',
+      ee: 'GBE MƆFIAFIA · EWE',
+      gaa: 'GBEE GBƐTSƆƆMƆ · GA',
     },
     caption: {
       en: 'Your book is ready. Tap the green button to see who owes you.',
       tw: 'Wo nwoma no ayɛ krado. Mia bɔten ahabammono no so na hwɛ wɔn a wɔde wo ka.',
+      ee: 'Wò agbalẽa sɔ gbe. Te bɔten gbemu la dzi be nàkpɔ ame siwo nyi fe le gbɔwò.',
+      gaa: 'Owolo lɛ efee klalo. Mia bɔten krɔŋkrɔŋ lɛ nɔ koni ona mɛi ni hiɛ bo nyɔmɔ.',
     },
     source: BUNDLED_VOICE_SOURCES.ready,
   },

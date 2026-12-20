@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -40,7 +41,26 @@ const LANGUAGE_OPTIONS: Array<{
     sample: 'Akwaaba!',
     previewHint: 'Hear a short welcome',
   },
+  {
+    key: 'ee',
+    title: 'Ewe',
+    sample: 'Woezɔ!',
+    previewHint: 'Hear a short welcome',
+  },
+  {
+    key: 'gaa',
+    title: 'Ga',
+    sample: 'Ojekoo!',
+    previewHint: 'Hear a short welcome',
+  },
 ];
+
+const CTA_LABEL: Record<VoiceLanguage, string> = {
+  en: 'Continue in English',
+  tw: 'Continue in Twi',
+  ee: 'Continue in Ewe',
+  gaa: 'Continue in Ga',
+};
 
 export default function OnboardingLanguageScreen() {
   const router = useRouter();
@@ -52,14 +72,32 @@ export default function OnboardingLanguageScreen() {
 
   const enPlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.en);
   const twPlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.tw);
+  const eePlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.ee);
+  const gaaPlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.gaa);
+
+  const players: Record<VoiceLanguage, ReturnType<typeof useAudioPlayer>> = {
+    en: enPlayer,
+    tw: twPlayer,
+    ee: eePlayer,
+    gaa: gaaPlayer,
+  };
+
+  function pauseAllBundled() {
+    if (VOICE_CLIPS.welcome.source.en) enPlayer.pause();
+    if (VOICE_CLIPS.welcome.source.tw) twPlayer.pause();
+    if (VOICE_CLIPS.welcome.source.ee) eePlayer.pause();
+    if (VOICE_CLIPS.welcome.source.gaa) gaaPlayer.pause();
+  }
 
   useEffect(() => {
     return () => {
       Speech.stop();
       if (VOICE_CLIPS.welcome.source.en) enPlayer.pause();
       if (VOICE_CLIPS.welcome.source.tw) twPlayer.pause();
+      if (VOICE_CLIPS.welcome.source.ee) eePlayer.pause();
+      if (VOICE_CLIPS.welcome.source.gaa) gaaPlayer.pause();
     };
-  }, [enPlayer, twPlayer]);
+  }, [enPlayer, twPlayer, eePlayer, gaaPlayer]);
 
   function handleSelect(lang: VoiceLanguage) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -74,13 +112,12 @@ export default function OnboardingLanguageScreen() {
     setVoiceGuideOn(true);
 
     Speech.stop();
-    if (VOICE_CLIPS.welcome.source.en) enPlayer.pause();
-    if (VOICE_CLIPS.welcome.source.tw) twPlayer.pause();
+    pauseAllBundled();
 
     const bundled = VOICE_CLIPS.welcome.source[lang];
     setPreviewing(lang);
     if (bundled) {
-      const player = lang === 'en' ? enPlayer : twPlayer;
+      const player = players[lang];
       void player.seekTo(0);
       player.play();
       setTimeout(() => {
@@ -104,15 +141,22 @@ export default function OnboardingLanguageScreen() {
     setOnboardingVoicePrefs({ muted: !value });
     if (!value) {
       Speech.stop();
+      pauseAllBundled();
       setPreviewing(null);
     }
   }
 
   async function handleContinue() {
     Speech.stop();
+    pauseAllBundled();
     setOnboardingVoicePrefs({ language, muted: !voiceGuideOn });
     try {
-      await updateShop.mutateAsync({ language, voiceGuide: voiceGuideOn });
+      // Backend shop schema currently persists 'en' | 'tw'; device voice prefs keep full en/tw/ee/gaa
+      const apiLanguage: 'en' | 'tw' = language === 'tw' ? 'tw' : 'en';
+      await updateShop.mutateAsync({
+        language: apiLanguage,
+        voiceGuide: voiceGuideOn,
+      });
     } catch {
       // Allow proceeding even if shop record is finalized on Step 1
     }
@@ -121,7 +165,7 @@ export default function OnboardingLanguageScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body}>
         {/* App icon — Figma 196:99 */}
         <KaBookMark size={56} />
 
@@ -197,8 +241,6 @@ export default function OnboardingLanguageScreen() {
           />
         </View>
 
-        <View style={styles.spacer} />
-
         {/* Primary CTA + Footer — Figma 196:138 */}
         <View style={styles.footer}>
           <Pressable
@@ -212,9 +254,7 @@ export default function OnboardingLanguageScreen() {
             {updateShop.isPending ? (
               <ActivityIndicator color="#F6F0E4" />
             ) : (
-              <Text style={styles.primaryBtnText}>
-                {language === 'tw' ? 'Continue in Twi' : 'Continue in English'}
-              </Text>
+              <Text style={styles.primaryBtnText}>{CTA_LABEL[language]}</Text>
             )}
           </Pressable>
 
@@ -222,7 +262,7 @@ export default function OnboardingLanguageScreen() {
             You can change the language later in Settings.
           </Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -230,10 +270,10 @@ export default function OnboardingLanguageScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bgCanvas },
   body: {
-    flex: 1,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    gap: 20,
+    paddingBottom: 32,
+    gap: 18,
   },
   titles: { gap: 8 },
   title: {
@@ -343,9 +383,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Manrope_500Medium',
     color: colors.textSecondary,
   },
-  spacer: { flex: 1 },
   footer: {
     gap: 12,
+    marginTop: 4,
   },
   primaryBtn: {
     height: 52,
