@@ -69,15 +69,23 @@ export default function OnboardingFirstCustomersScreen() {
         return;
       }
 
-      const { data } = await Contacts.getContactsAsync({
-        fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers],
-        pageSize: 50,
-      });
+      const data = await Contacts.Contact.getAllDetails(
+        [
+          Contacts.ContactField.FULL_NAME,
+          Contacts.ContactField.GIVEN_NAME,
+          Contacts.ContactField.FAMILY_NAME,
+          Contacts.ContactField.PHONES,
+        ],
+        { limit: 50 },
+      );
 
       const candidates: Array<{ name: string; phone: string }> = [];
       for (const c of data) {
-        const rawPhone = c.phoneNumbers?.[0]?.number?.replace(/[^\d+]/g, '');
-        const cleanName = c.name?.trim();
+        const rawPhone = c.phones?.[0]?.number?.replace(/[^\d+]/g, '');
+        const cleanName = (
+          c.fullName ||
+          [c.givenName, c.familyName].filter(Boolean).join(' ')
+        ).trim();
         if (cleanName && rawPhone && rawPhone.length >= 9) {
           candidates.push({ name: cleanName, phone: rawPhone });
         }

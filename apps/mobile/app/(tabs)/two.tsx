@@ -67,15 +67,25 @@ export default function CustomersScreen() {
       return;
     }
 
-    const { data: contactList } = await Contacts.getContactsAsync({
-      fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers],
-    });
+    const contactList = await Contacts.Contact.getAllDetails(
+      [
+        Contacts.ContactField.FULL_NAME,
+        Contacts.ContactField.GIVEN_NAME,
+        Contacts.ContactField.FAMILY_NAME,
+        Contacts.ContactField.PHONES,
+      ],
+      { limit: 50 },
+    );
 
     const mapped = contactList
       .map((c) => {
-        const rawPhone = c.phoneNumbers?.[0]?.number?.replace(/[^\d+]/g, '');
-        if (!c.name || !rawPhone) return null;
-        return { name: c.name.trim(), phone: rawPhone };
+        const rawPhone = c.phones?.[0]?.number?.replace(/[^\d+]/g, '');
+        const cleanName = (
+          c.fullName ||
+          [c.givenName, c.familyName].filter(Boolean).join(' ')
+        ).trim();
+        if (!cleanName || !rawPhone) return null;
+        return { name: cleanName, phone: rawPhone };
       })
       .filter((x): x is { name: string; phone: string } => Boolean(x))
       .slice(0, 50);
