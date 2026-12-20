@@ -10,6 +10,7 @@ import {
   Landmark,
   MessageCircle,
   Plus,
+  RotateCcw,
   Search,
   ShoppingBag,
   Smartphone,
@@ -18,7 +19,6 @@ import {
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -78,7 +78,10 @@ export default function QuickEntryModal() {
 
   const customers = customersData?.items ?? [];
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [savedOffline, setSavedOffline] = useState(false);
+  const [itemSearchOpen, setItemSearchOpen] = useState(false);
+  const [itemSearch, setItemSearch] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     params.customerId ?? '',
   );
@@ -130,9 +133,20 @@ export default function QuickEntryModal() {
     [products],
   );
 
+  const searchableProducts = useMemo(() => {
+    const q = itemSearch.trim().toLowerCase();
+    const active = products.filter((p) => p.active);
+    if (!q) return active;
+    return active.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q),
+    );
+  }, [products, itemSearch]);
+
   const selectedProducts = useMemo(
-    () => topProducts.filter((p) => selectedProductIds.includes(p.id)),
-    [topProducts, selectedProductIds],
+    () => products.filter((p) => selectedProductIds.includes(p.id)),
+    [products, selectedProductIds],
   );
 
   const selectedProductsTotal = useMemo(
@@ -198,14 +212,8 @@ export default function QuickEntryModal() {
       });
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-      if (res.queuedOffline) {
-        Alert.alert(
-          'Saved offline',
-          'No internet right now. This entry is saved on your phone and will sync automatically.',
-        );
-      }
-      router.back();
+      setSavedOffline(res.queuedOffline);
+      setStep(3);
     } catch (err) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError(
@@ -235,37 +243,98 @@ export default function QuickEntryModal() {
         <View style={styles.handle} />
       </View>
 
-      {/* Top Bar — Figma 55:2489 & 55:2556 */}
-      <View style={styles.topBar}>
-        {step === 1 ? (
-          <Pressable
-            onPress={() => router.back()}
-            style={styles.topLeftBtn}
-            accessibilityLabel="Cancel"
-          >
-            <X size={20} color={colors.bgBrand} />
-            <Text style={styles.topLeftText}>Cancel</Text>
-          </Pressable>
-        ) : (
-          <Pressable
-            onPress={() => {
-              setError(null);
-              setStep(1);
-            }}
-            style={styles.topLeftBtn}
-            accessibilityLabel="Back to amount"
-          >
-            <ArrowLeft size={20} color={colors.bgBrand} />
-            <Text style={styles.topLeftText}>Back</Text>
-          </Pressable>
-        )}
+      {/* Top Bar — Figma 55:2489 & 55:2556 (hidden on Step 3 Saved) */}
+      {step !== 3 && (
+        <View style={styles.topBar}>
+          {step === 1 ? (
+            <Pressable
+              onPress={() => router.back()}
+              style={styles.topLeftBtn}
+              accessibilityLabel="Cancel"
+            >
+              <X size={20} color={colors.bgBrand} />
+              <Text style={styles.topLeftText}>Cancel</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => {
+                setError(null);
+                setStep(1);
+              }}
+              style={styles.topLeftBtn}
+              accessibilityLabel="Back to amount"
+            >
+              <ArrowLeft size={20} color={colors.bgBrand} />
+              <Text style={styles.topLeftText}>Back</Text>
+            </Pressable>
+          )}
 
-        <View style={styles.stepPill}>
-          <Text style={styles.stepPillText}>Step {step} of 2</Text>
+          <View style={styles.stepPill}>
+            <Text style={styles.stepPillText}>Step {step} of 2</Text>
+          </View>
         </View>
-      </View>
+      )}
 
-      {step === 1 ? (
+      {step === 3 ? (
+        /* Step 3: Saved Confirmation — Figma 63:2566 */
+        <View style={styles.savedWrap}>
+          <View style={styles.savedCenter}>
+            <View style={styles.savedRing}>
+              <Check size={40} color={colors.bgBrand} strokeWidth={2.5} />
+            </View>
+
+            <Text style={styles.savedTitle}>
+              {isCredit ? 'Credit saved' : 'Payment saved'}
+            </Text>
+
+            <Text style={styles.savedSub}>
+              {firstName} now owes{' '}
+              <Text style={styles.savedSubBold}>
+                {formatMoney(projectedBalancePesewas)}
+              </Text>
+            </Text>
+
+            <View style={styles.receiptPill}>
+              <MessageCircle size={16} color={colors.textSecondary} />
+              <Text style={styles.receiptPillText}>
+                {savedOffline
+                  ? 'Saved on phone · SMS sends when online'
+                  : isCredit
+                    ? `SMS sent to ${firstName}`
+                    : `SMS receipt sent to ${firstName}`}
+              </Text>
+            </View>
+
+            <Text style={styles.savedMeta}>
+              {formatMoney(amountPesewas)}
+              {!isCredit ? ` by ${paymentMethod}` : ''} · {formatTodayLabel()}
+            </Text>
+          </View>
+
+          <View style={styles.savedActions}>
+            <Pressable
+              style={styles.nextBtn}
+              onPress={() => router.back()}
+            >
+              <Text style={styles.nextBtnText}>Done</Text>
+            </Pressable>
+
+            {effectiveCustomerId ? (
+              <Pressable
+                style={styles.undoGhostBtn}
+                onPress={() => {
+                  router.replace(`/customers/${effectiveCustomerId}`);
+                }}
+              >
+                <RotateCcw size={17} color={colors.bgBrand} />
+                <Text style={styles.undoGhostText}>
+                  Undo, I made a mistake
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : step === 1 ? (
         <View style={styles.step1Wrap}>
           {/* Customer Row */}
           <Pressable
@@ -431,7 +500,13 @@ export default function QuickEntryModal() {
                   })}
 
                   <Pressable
-                    onPress={() => setShowOtherNote((v) => !v)}
+                    onPress={() => {
+                      if (products.length > 5) {
+                        setItemSearchOpen(true);
+                      } else {
+                        setShowOtherNote((v) => !v);
+                      }
+                    }}
                     style={[
                       styles.productTile,
                       styles.otherTile,
@@ -440,7 +515,9 @@ export default function QuickEntryModal() {
                   >
                     <Plus size={22} color={colors.textPrimary} />
                     <Text style={styles.productName}>Other</Text>
-                    <Text style={styles.productPrice}>Type it</Text>
+                    <Text style={styles.productPrice}>
+                      {products.length > 5 ? 'Find or type' : 'Type it'}
+                    </Text>
                   </Pressable>
                 </View>
               )}
@@ -641,6 +718,58 @@ export default function QuickEntryModal() {
           </Pressable>
         </ScrollView>
       )}
+
+      {/* Find or Add an Item Sheet — Figma 58:2515 */}
+      <ActionSheet
+        visible={itemSearchOpen}
+        title="Find or add an item"
+        description="Pick from your full shop list or type a custom item."
+        onClose={() => setItemSearchOpen(false)}
+      >
+        <View style={styles.pickerContent}>
+          <View style={styles.pickerSearchBox}>
+            <Search size={17} color={colors.textSecondary} />
+            <TextInput
+              style={styles.pickerSearchInput}
+              value={itemSearch}
+              onChangeText={setItemSearch}
+              placeholder="Search items..."
+              placeholderTextColor="#9CA39B"
+            />
+          </View>
+
+          <ScrollView style={styles.pickerList}>
+            {searchableProducts.map((p) => {
+              const active = selectedProductIds.includes(p.id);
+              return (
+                <Pressable
+                  key={p.id}
+                  onPress={() => toggleProduct(p.id)}
+                  style={[styles.pickerRow, active && styles.pickerRowActive]}
+                >
+                  <View style={styles.pickerRowInfo}>
+                    <Text style={styles.pickerRowName}>{p.name}</Text>
+                    <Text style={styles.pickerRowSub}>
+                      {p.category} · {formatMoney(p.pricePesewas)}
+                    </Text>
+                  </View>
+                  {active && <Check size={18} color={colors.bgBrand} />}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <Pressable
+            style={styles.nextBtn}
+            onPress={() => {
+              setItemSearchOpen(false);
+              setShowOtherNote(true);
+            }}
+          >
+            <Text style={styles.nextBtnText}>Done / Type custom item</Text>
+          </Pressable>
+        </View>
+      </ActionSheet>
 
       {/* Customer Picker Sheet */}
       <ActionSheet
@@ -1131,5 +1260,78 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
+  },
+  savedWrap: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 28,
+    justifyContent: 'space-between',
+  },
+  savedCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  savedRing: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.bgBrandSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  savedTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+  },
+  savedSub: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  savedSubBold: {
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+  },
+  receiptPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  receiptPillText: {
+    fontSize: 13,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
+  },
+  savedMeta: {
+    fontSize: 13,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textTertiary,
+  },
+  savedActions: {
+    gap: 8,
+  },
+  undoGhostBtn: {
+    height: 50,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  undoGhostText: {
+    fontSize: 15,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.bgBrand,
   },
 });

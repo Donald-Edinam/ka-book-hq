@@ -22,6 +22,16 @@ export interface MobileCustomerItem extends LocalCustomer {
   oldestUnpaidDays?: number | null;
 }
 
+export interface DashboardRecentEntry {
+  id: string;
+  customerId: string;
+  customerName: string;
+  type: LedgerEntryType;
+  amount: number;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface DashboardResponse {
   totalOwedPesewas: number;
   overdueCount: number;
@@ -31,6 +41,7 @@ export interface DashboardResponse {
   paidThisWeekPesewas: number;
   activeCustomerCount: number;
   overdueCustomers: MobileCustomerItem[];
+  recentEntries?: DashboardRecentEntry[];
   weekStartAt: string;
   asOf: string;
 }
