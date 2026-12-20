@@ -5,6 +5,16 @@ import {
 	type CustomerSummary,
 } from '@/services/customers';
 
+export interface DashboardRecentEntry {
+	id: string;
+	customerId: string;
+	customerName: string;
+	type: 'CREDIT' | 'PAYMENT_CASH' | 'PAYMENT_MOMO' | 'REVERSAL';
+	amount: number;
+	note: string | null;
+	createdAt: string;
+}
+
 export interface OwnerDashboardSummary {
 	totalOwedPesewas: number;
 	overdueCount: number;
@@ -14,6 +24,7 @@ export interface OwnerDashboardSummary {
 	paidThisWeekPesewas: number;
 	activeCustomerCount: number;
 	overdueCustomers: CustomerSummary[];
+	recentEntries: DashboardRecentEntry[];
 	weekStartAt: string;
 	asOf: string;
 }
@@ -48,7 +59,7 @@ export async function getOwnerDashboard(params: {
 	const { shopId, creditTermsDays, now = new Date() } = params;
 	const weekStart = getGmtWeekStart(now);
 
-	const [rawCustomers, weeklyEntries] = await Promise.all([
+	const [rawCustomers, weeklyEntries, latestEntries] = await Promise.all([
 		prisma.customer.findMany({
 			where: { shopId, archivedAt: null },
 			select: {
@@ -85,6 +96,20 @@ export async function getOwnerDashboard(params: {
 				reverses: {
 					select: { type: true },
 				},
+			},
+		}),
+		prisma.ledgerEntry.findMany({
+			where: { shopId },
+			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+			take: 3,
+			select: {
+				id: true,
+				customerId: true,
+				type: true,
+				amount: true,
+				note: true,
+				createdAt: true,
+				customer: { select: { name: true } },
 			},
 		}),
 	]);
@@ -160,6 +185,15 @@ export async function getOwnerDashboard(params: {
 		),
 		activeCustomerCount: rawCustomers.length,
 		overdueCustomers: overdueCustomers.slice(0, OVERDUE_PREVIEW_LIMIT),
+		recentEntries: latestEntries.map((e) => ({
+			id: e.id,
+			customerId: e.customerId,
+			customerName: e.customer.name,
+			type: e.type,
+			amount: e.amount,
+			note: e.note,
+			createdAt: e.createdAt.toISOString(),
+		})),
 		weekStartAt: weekStart.toISOString(),
 		asOf: now.toISOString(),
 	};

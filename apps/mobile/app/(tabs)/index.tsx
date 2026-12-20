@@ -1,15 +1,22 @@
 import { formatMoney } from '@ka-book/shared';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import {
   AlertCircle,
   ArrowDownLeft,
+  ArrowUpRight,
   Bell,
+  Check,
   Clock,
   LogOut,
   Plus,
   RefreshCw,
+  RotateCcw,
+  Send,
+  ShoppingBag,
   Wallet,
   WifiOff,
+  X,
 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
@@ -26,8 +33,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionSheet, CustomerRow } from '@/src/components';
 import { useMobileLogout, useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
+  useAcceptOrder,
+  useDeclineOrder,
   useMobileCustomers,
   useMobileDashboard,
+  useMobileOrders,
   useOutboxSync,
   useSyncStatus,
 } from '@/src/hooks/useMobileShop';
@@ -66,6 +76,12 @@ export default function HomeScreen() {
     '',
     Boolean(me?.shop),
   );
+  const { data: pendingOrders = [], refetch: refetchOrders } = useMobileOrders(
+    Boolean(me?.shop),
+    'new',
+  );
+  const acceptOrder = useAcceptOrder();
+  const declineOrder = useDeclineOrder();
   const syncOutbox = useOutboxSync();
 
   useEffect(() => {
@@ -292,32 +308,181 @@ export default function HomeScreen() {
               No outstanding customer balances yet.
             </Text>
           ) : (
-            attentionList.map((c) => (
-              <CustomerRow
-                key={c.id}
-                name={c.name}
-                subtitle={c.phone}
-                balancePesewas={c.balancePesewas}
-                statusLabel={
-                  c.status === 'overdue'
-                    ? 'Overdue'
-                    : c.status === 'due_soon'
-                      ? 'Due soon'
-                      : undefined
-                }
-                statusVariant={
-                  c.status === 'overdue'
-                    ? 'overdue'
-                    : c.status === 'due_soon'
-                      ? 'due-soon'
-                      : 'neutral'
-                }
-                tone={c.status === 'overdue' ? 'clay' : 'gold'}
-                onPress={() => router.push(`/customers/${c.id}`)}
-              />
-            ))
+            <>
+              {attentionList.map((c) => (
+                <CustomerRow
+                  key={c.id}
+                  name={c.name}
+                  subtitle={c.phone}
+                  balancePesewas={c.balancePesewas}
+                  statusLabel={
+                    c.status === 'overdue'
+                      ? 'Overdue'
+                      : c.status === 'due_soon'
+                        ? 'Due soon'
+                        : undefined
+                  }
+                  statusVariant={
+                    c.status === 'overdue'
+                      ? 'overdue'
+                      : c.status === 'due_soon'
+                        ? 'due-soon'
+                        : 'neutral'
+                  }
+                  tone={c.status === 'overdue' ? 'clay' : 'gold'}
+                  onPress={() => router.push(`/customers/${c.id}`)}
+                />
+              ))}
+
+              {/* Bulk Remind Action — Figma 28:161 */}
+              {(dashboard?.overdueCount ?? 0) > 0 && (
+                <View style={styles.bulkActionWrap}>
+                  <Pressable
+                    onPress={() => router.push('/reminders')}
+                    style={styles.bulkRemindBtn}
+                  >
+                    <Send size={16} color={colors.bgBrand} />
+                    <Text style={styles.bulkRemindText}>
+                      Send reminders to {dashboard?.overdueCount} overdue
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </>
           )}
         </View>
+
+        {/* Pending Order — Figma 28:169 */}
+        {pendingOrders[0] && (
+          <View style={styles.attentionCard}>
+            <View style={styles.attentionHead}>
+              <Text style={styles.attentionTitle}>Pending order</Text>
+              <Pressable onPress={() => router.push('/(tabs)/orders')}>
+                <Text style={styles.seeAll}>See all</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.orderRow}>
+              <View style={styles.orderIcon}>
+                <ShoppingBag size={18} color={colors.textWarning} />
+              </View>
+              <View style={styles.orderMain}>
+                <Text style={styles.orderTitle}>
+                  {pendingOrders[0].customer.name}
+                </Text>
+                <Text style={styles.orderSub} numberOfLines={1}>
+                  {pendingOrders[0].lines
+                    .map((l) => `${l.quantity}× ${l.name}`)
+                    .join(', ')}
+                </Text>
+              </View>
+              <Text style={styles.orderAmt}>
+                {formatMoney(pendingOrders[0].totalPesewas)}
+              </Text>
+            </View>
+
+            <View style={styles.orderActions}>
+              <Pressable
+                style={styles.orderDeclineBtn}
+                disabled={declineOrder.isPending}
+                onPress={async () => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  await declineOrder.mutateAsync({
+                    orderId: pendingOrders[0].id,
+                  });
+                  void refetchOrders();
+                }}
+              >
+                <X size={15} color={colors.textDanger} />
+                <Text style={styles.orderDeclineText}>Decline</Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.orderAcceptBtn}
+                disabled={acceptOrder.isPending}
+                onPress={async () => {
+                  void Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                  await acceptOrder.mutateAsync(pendingOrders[0].id);
+                  void refetchOrders();
+                  void refetchDash();
+                }}
+              >
+                <Check size={15} color="#F6F0E4" />
+                <Text style={styles.orderAcceptText}>Accept</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
+        {/* Recent Activity — Figma 28:204 */}
+        {(dashboard?.recentEntries?.length ?? 0) > 0 && (
+          <View style={styles.attentionCard}>
+            <View style={styles.attentionHead}>
+              <Text style={styles.attentionTitle}>Recent activity</Text>
+              <Pressable onPress={() => router.push('/(tabs)/two')}>
+                <Text style={styles.seeAll}>See all</Text>
+              </Pressable>
+            </View>
+
+            {(dashboard?.recentEntries ?? []).map((entry) => {
+              const isCredit = entry.type === 'CREDIT';
+              const isReversal = entry.type === 'REVERSAL';
+              return (
+                <Pressable
+                  key={entry.id}
+                  onPress={() => router.push(`/customers/${entry.customerId}`)}
+                  style={styles.activityRow}
+                >
+                  <View
+                    style={[
+                      styles.activityIcon,
+                      {
+                        backgroundColor: isReversal
+                          ? colors.bgSubtle
+                          : isCredit
+                            ? colors.bgAccentSubtle
+                            : colors.bgBrandSubtle,
+                      },
+                    ]}
+                  >
+                    {isReversal ? (
+                      <RotateCcw size={16} color={colors.textSecondary} />
+                    ) : isCredit ? (
+                      <ArrowUpRight size={17} color={colors.textWarning} />
+                    ) : (
+                      <ArrowDownLeft size={17} color={colors.bgBrand} />
+                    )}
+                  </View>
+                  <View style={styles.activityMain}>
+                    <Text style={styles.activityTitle} numberOfLines={1}>
+                      {entry.customerName}
+                    </Text>
+                    <Text style={styles.activitySub} numberOfLines={1}>
+                      {isCredit
+                        ? entry.note || 'Took goods on credit'
+                        : isReversal
+                          ? 'Undone entry'
+                          : entry.type === 'PAYMENT_MOMO'
+                            ? 'Paid by MoMo'
+                            : 'Paid cash'}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.activityAmt,
+                      !isCredit && !isReversal && { color: colors.bgBrand },
+                    ]}
+                  >
+                    {entry.amount >= 0 ? '+' : '-'}{' '}
+                    {formatMoney(Math.abs(entry.amount))}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
       <ActionSheet
@@ -612,5 +777,124 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     color: colors.textSecondary,
+  },
+  bulkActionWrap: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  bulkRemindBtn: {
+    height: 44,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgBrandSubtle,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  bulkRemindText: {
+    fontSize: 14,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.bgBrand,
+  },
+  orderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  orderIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.bgAccentSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orderMain: { flex: 1, gap: 2 },
+  orderTitle: {
+    fontSize: 15,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+  },
+  orderSub: {
+    fontSize: 13,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  orderAmt: {
+    fontSize: 15,
+    fontFamily: 'Manrope_800ExtraBold',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  orderActions: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+  },
+  orderDeclineBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgDangerSubtle,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  orderDeclineText: {
+    fontSize: 14,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textDanger,
+  },
+  orderAcceptBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgBrand,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  orderAcceptText: {
+    fontSize: 14,
+    fontFamily: 'Manrope_700Bold',
+    color: '#F6F0E4',
+  },
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderDefault,
+  },
+  activityIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityMain: { flex: 1, gap: 2 },
+  activityTitle: {
+    fontSize: 14.5,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+  },
+  activitySub: {
+    fontSize: 13,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  activityAmt: {
+    fontSize: 14.5,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
 });
