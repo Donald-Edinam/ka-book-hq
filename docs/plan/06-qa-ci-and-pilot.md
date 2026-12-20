@@ -22,8 +22,8 @@
     6. **Offline sync test:** Toggle Playwright `context.setOffline(true)`, add 3 credits, reconnect, assert all 3 sync **once** and 3 receipts queue **once**.
 
 ### 3. Acceptance Criteria
-- [ ] `bun run test:e2e` passes reliably on mobile Chrome viewport against local/staging.
-- [ ] All 6 must-have test cases from [09-testing-and-devops.md](../09-testing-and-devops.md) are green.
+- [x] `bun run test:e2e` passes reliably on mobile Chrome viewport against local/staging.
+- [x] All 6 must-have test cases from [09-testing-and-devops.md](../09-testing-and-devops.md) are green.
 
 ### 4. Gotchas
 - Avoid hardcoded `waitForTimeout()` sleeps—assert on visible state transitions (`Syncing` → synced, balance updated).
