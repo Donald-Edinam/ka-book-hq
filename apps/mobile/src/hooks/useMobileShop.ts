@@ -61,10 +61,55 @@ export interface MobileLedgerEntry {
 
 export interface MobileProductItem {
   id: string;
+  shopId?: string;
+  name: string;
+  category: string;
+  pricePesewas: number;
+  photoUrl: string | null;
+  active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MobileOrderLine {
+  productId: string;
   name: string;
   pricePesewas: number;
-  category?: string | null;
-  inStock: boolean;
+  quantity: number;
+  lineTotalPesewas: number;
+}
+
+export interface MobileOrderItem {
+  id: string;
+  customerId: string;
+  customer: {
+    id: string;
+    name: string;
+    phone: string;
+    creditLimit: number | null;
+  };
+  status: 'NEW' | 'ACCEPTED' | 'DECLINED';
+  lines: MobileOrderLine[];
+  totalPesewas: number;
+  declineReason: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface BulkReminderPreview {
+  preview: boolean;
+  willSendCount?: number;
+  queuedCount?: number;
+  skippedCooldownCount: number;
+  skippedCapCount: number;
+  sendAfter: string;
+  delayedByQuietHours: boolean;
+  sampleMessages?: Array<{
+    customerId: string;
+    customerName: string;
+    balancePesewas: number;
+    body: string;
+  }>;
 }
 
 function generateClientId(): string {
@@ -392,20 +437,189 @@ export function useReverseLedgerEntry() {
   });
 }
 
-export function useMobileProducts(enabled: boolean) {
+export function useMobileProducts(enabled: boolean, category?: string) {
   return useQuery({
-    queryKey: ['mobile', 'products'],
+    queryKey: ['mobile', 'products', category ?? 'all'],
     enabled,
     queryFn: async () => {
-      try {
-        const { data } = await mobileApi.get<{
-          products?: MobileProductItem[];
-          items?: MobileProductItem[];
-        }>('/products');
-        return data.products ?? data.items ?? [];
-      } catch {
-        return [];
+      const { data } = await mobileApi.get<{
+        products?: MobileProductItem[];
+        items?: MobileProductItem[];
+      }>('/products', {
+        params: category?.trim() ? { category: category.trim() } : undefined,
+      });
+      return data.products ?? data.items ?? [];
+    },
+  });
+}
+
+export function useCreateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      name: string;
+      category: string;
+      pricePesewas: number;
+      photoUrl?: string | null;
+    }) => {
+      const { data } = await mobileApi.post<{ product: MobileProductItem }>(
+        '/products',
+        input,
+      );
+      return data.product;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'products'] });
+    },
+  });
+}
+
+export function useUpdateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      name?: string;
+      category?: string;
+      pricePesewas?: number;
+      photoUrl?: string | null;
+      active?: boolean;
+    }) => {
+      const { id, ...body } = input;
+      const { data } = await mobileApi.patch<{ product: MobileProductItem }>(
+        `/products/${encodeURIComponent(id)}`,
+        body,
+      );
+      return data.product;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'products'] });
+    },
+  });
+}
+
+export function useUploadProductPhoto() {
+  return useMutation({
+    mutationFn: async (input: {
+      uri: string;
+      contentType: 'image/jpeg' | 'image/png' | 'image/webp';
+      sizeBytes: number;
+    }) => {
+      const { data } = await mobileApi.post<{
+        upload: {
+          uploadUrl: string;
+          publicUrl: string;
+          headers: Record<string, string>;
+        };
+      }>('/uploads/product-photo', {
+        contentType: input.contentType,
+        sizeBytes: input.sizeBytes,
+      });
+
+      const localResp = await fetch(input.uri);
+      const blob = await localResp.blob();
+
+      const putResp = await fetch(data.upload.uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': input.contentType,
+          ...data.upload.headers,
+        },
+        body: blob,
+      });
+
+      if (!putResp.ok) {
+        throw new MobileApiError(
+          putResp.status,
+          'INTERNAL_ERROR',
+          'Could not upload product photo to storage.',
+        );
       }
+
+      return data.upload.publicUrl;
+    },
+  });
+}
+
+export function useMobileOrders(
+  enabled: boolean,
+  status?: 'new' | 'accepted' | 'declined',
+) {
+  return useQuery({
+    queryKey: ['mobile', 'orders', status ?? 'all'],
+    enabled,
+    queryFn: async () => {
+      const { data } = await mobileApi.get<{
+        orders?: MobileOrderItem[];
+        nextCursor?: string | null;
+      }>('/orders', {
+        params: status ? { status } : undefined,
+      });
+      return data.orders ?? [];
+    },
+  });
+}
+
+export function useAcceptOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: string) => {
+      const { data } = await mobileApi.post(
+        `/orders/${encodeURIComponent(orderId)}/accept`,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'orders'] });
+      void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
+    },
+  });
+}
+
+export function useDeclineOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { orderId: string; reason?: string }) => {
+      const { data } = await mobileApi.post(
+        `/orders/${encodeURIComponent(input.orderId)}/decline`,
+        input.reason?.trim() ? { reason: input.reason.trim() } : {},
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'orders'] });
+    },
+  });
+}
+
+export function useBulkReminderPreview(enabled: boolean) {
+  return useQuery({
+    queryKey: ['mobile', 'reminders', 'preview'],
+    enabled,
+    queryFn: async () => {
+      const { data } = await mobileApi.post<BulkReminderPreview>(
+        '/reminders/bulk',
+        { preview: true },
+      );
+      return data;
+    },
+  });
+}
+
+export function useSendBulkReminders() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await mobileApi.post<BulkReminderPreview>(
+        '/reminders/bulk',
+        { preview: false },
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'reminders'] });
+      void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
     },
   });
 }

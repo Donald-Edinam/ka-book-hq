@@ -126,7 +126,7 @@ export default function QuickEntryModal() {
   }, [customers, pickerSearch]);
 
   const topProducts = useMemo(
-    () => products.filter((p) => p.inStock).slice(0, 5),
+    () => products.filter((p) => p.active).slice(0, 5),
     [products],
   );
 

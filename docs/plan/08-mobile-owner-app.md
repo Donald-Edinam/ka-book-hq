@@ -33,5 +33,5 @@
 - **Scope:** 3-tap "+ Give Credit" and "Record Payment" sheets writing instantly to SQLite outbox with optimistic balance updates + sync indicator, plus entry reversal.
 
 ## `M59` — Products (Camera/R2 Upload), Credit Orders, Reminders & EAS Android APK Build
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Scope:** Products list + `expo-image-picker` direct R2 PUT upload, Pending Credit Orders accept/decline, Reminders/SMS status, and `eas.json` preview profile for sideloadable Android pilot APKs.
