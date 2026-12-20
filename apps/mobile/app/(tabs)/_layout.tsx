@@ -7,6 +7,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: 'fade',
         tabBarActiveTintColor: colors.bgBrand,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
