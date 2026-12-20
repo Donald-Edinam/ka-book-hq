@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -30,34 +30,40 @@ export default function LockScreen() {
   const { data: me } = useMobileMe();
   const unlockPin = useUnlockPin();
   const logout = useMobileLogout();
+  const submittingRef = useRef(false);
 
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (pin.length !== 4) return;
-    void unlockPin
-      .mutateAsync(pin)
-      .then(() => {
-        void Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success,
-        );
-        router.replace('/(tabs)');
-      })
-      .catch((err) => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setPin('');
-        if (err instanceof MobileApiError && err.status === 401) {
-          void logout.mutateAsync().then(() => {
-            router.replace('/auth/welcome');
-          });
-          return;
-        }
-        setError(
-          err instanceof MobileApiError ? err.message : 'Incorrect PIN.',
-        );
-      });
-  }, [pin, unlockPin, logout, router]);
+  async function submitUnlockPin(enteredPin: string) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+
+    try {
+      await unlockPin.mutateAsync(enteredPin);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace('/(tabs)');
+    } catch (err) {
+      submittingRef.current = false;
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setPin('');
+      if (err instanceof MobileApiError && err.status === 401) {
+        await logout.mutateAsync();
+        router.replace('/auth/welcome');
+        return;
+      }
+      setError(err instanceof MobileApiError ? err.message : 'Incorrect PIN.');
+    }
+  }
+
+  function handlePinChange(val: string) {
+    if (submittingRef.current) return;
+    setError(null);
+    setPin(val);
+    if (val.length === 4) {
+      void submitUnlockPin(val);
+    }
+  }
 
   const shopName = me?.shop?.name || 'Your Shop';
 
@@ -91,10 +97,7 @@ export default function LockScreen() {
         ) : (
           <PinPad
             value={pin}
-            onChange={(val) => {
-              setError(null);
-              setPin(val);
-            }}
+            onChange={handlePinChange}
             error={Boolean(error)}
           />
         )}
