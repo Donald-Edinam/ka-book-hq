@@ -2,7 +2,14 @@ import { formatMoney } from '@ka-book/shared';
 import * as Contacts from 'expo-contacts';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { Check, ChevronRight, MessageCircle } from 'lucide-react-native';
+import {
+  BookUser,
+  Camera,
+  Check,
+  ChevronRight,
+  MessageCircle,
+  Pencil,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -218,7 +225,7 @@ export default function OnboardingFirstCustomersScreen() {
             {importing ? (
               <ActivityIndicator size="small" color={colors.bgBrand} />
             ) : (
-              <Text style={styles.emoji}>📇</Text>
+              <BookUser size={22} color={colors.bgBrand} strokeWidth={1.9} />
             )}
           </View>
           <View style={styles.optionText}>
@@ -244,7 +251,7 @@ export default function OnboardingFirstCustomersScreen() {
           style={styles.optionCard}
         >
           <View style={styles.iconBox}>
-            <Text style={styles.emoji}>✍️</Text>
+            <Pencil size={22} color={colors.textPrimary} strokeWidth={1.9} />
           </View>
           <View style={styles.optionText}>
             <Text style={styles.optionTitle}>Type them in</Text>
@@ -264,7 +271,7 @@ export default function OnboardingFirstCustomersScreen() {
           style={styles.optionCard}
         >
           <View style={styles.iconBox}>
-            <Text style={styles.emoji}>📸</Text>
+            <Camera size={22} color={colors.textPrimary} strokeWidth={1.9} />
           </View>
           <View style={styles.optionText}>
             <Text style={styles.optionTitle}>Photo of my paper book</Text>

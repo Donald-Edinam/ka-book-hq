@@ -1,5 +1,13 @@
 import { useRouter } from 'expo-router';
-import { MapPin } from 'lucide-react-native';
+import {
+  Home,
+  Package,
+  Pill,
+  Plus,
+  ShoppingCart,
+  Sparkles,
+  UtensilsCrossed,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,18 +21,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AudioGuideButton } from '@/src/components';
 import { useMobileMe, useUpdateShop } from '@/src/hooks/useMobileAuth';
-import type { VoiceLanguage } from '@/src/lib/audioManifest';
 import { MobileApiError } from '@/src/lib/axios';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
 const SHOP_KINDS = [
-  { key: 'provisions', label: 'Provisions', emoji: '🛒' },
-  { key: 'chop_bar', label: 'Chop bar', emoji: '🍲' },
-  { key: 'hardware', label: 'Hardware', emoji: '🔧' },
-  { key: 'pharmacy', label: 'Pharmacy', emoji: '💊' },
-  { key: 'salon', label: 'Salon', emoji: '✂️' },
-  { key: 'other', label: 'Other', emoji: '🏪' },
-];
+  { key: 'provisions', label: 'Provisions', Icon: ShoppingCart },
+  { key: 'chop_bar', label: 'Chop bar', Icon: UtensilsCrossed },
+  { key: 'chemist', label: 'Chemist', Icon: Pill },
+  { key: 'wholesale', label: 'Wholesale', Icon: Package },
+  { key: 'beauty', label: 'Beauty', Icon: Sparkles },
+  { key: 'other', label: 'Other', Icon: Plus },
+] as const;
 
 export default function OnboardingShopScreen() {
   const router = useRouter();
@@ -35,9 +42,6 @@ export default function OnboardingShopScreen() {
   const [area, setArea] = useState(me?.shop?.area || '');
   const [kind, setKind] = useState(me?.shop?.kind || 'provisions');
   const [error, setError] = useState<string | null>(null);
-
-  const language: VoiceLanguage =
-    me?.shop?.language === 'tw' ? 'tw' : 'en';
 
   async function handleSave() {
     setError(null);
@@ -97,7 +101,7 @@ export default function OnboardingShopScreen() {
         <View style={styles.field}>
           <Text style={styles.label}>Where is it?</Text>
           <View style={styles.inputWithIcon}>
-            <MapPin size={18} color={colors.textSecondary} />
+            <Home size={18} color={colors.textSecondary} />
             <TextInput
               style={styles.flexInput}
               value={area}
@@ -114,13 +118,18 @@ export default function OnboardingShopScreen() {
           <View style={styles.tiles}>
             {SHOP_KINDS.map((item) => {
               const active = kind === item.key;
+              const Icon = item.Icon;
               return (
                 <Pressable
                   key={item.key}
                   onPress={() => setKind(item.key)}
                   style={[styles.tile, active && styles.tileActive]}
                 >
-                  <Text style={styles.tileEmoji}>{item.emoji}</Text>
+                  <Icon
+                    size={22}
+                    color={active ? colors.bgBrand : colors.textPrimary}
+                    strokeWidth={1.9}
+                  />
                   <Text style={styles.tileLabel}>{item.label}</Text>
                 </Pressable>
               );
@@ -141,7 +150,7 @@ export default function OnboardingShopScreen() {
           {updateShop.isPending ? (
             <ActivityIndicator color="#F6F0E4" />
           ) : (
-            <Text style={styles.primaryBtnText}>Continue</Text>
+            <Text style={styles.primaryBtnText}>Next</Text>
           )}
         </Pressable>
       </ScrollView>
