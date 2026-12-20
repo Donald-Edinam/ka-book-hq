@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import {
   AlertCircle,
   ArrowDownLeft,
+  Bell,
   Clock,
   LogOut,
   Plus,
@@ -10,7 +11,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -22,7 +23,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CustomerRow } from '@/src/components';
+import { ActionSheet, CustomerRow } from '@/src/components';
 import { useMobileLogout, useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
   useMobileCustomers,
@@ -33,8 +34,23 @@ import {
 import { isPinLockExpired, touchLastActiveAt } from '@/src/lib/auth';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function getShopInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'KB';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 export default function HomeScreen() {
   const router = useRouter();
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const syncStatus = useSyncStatus();
   const isOffline = !syncStatus.isOnline;
   const queuedCount = syncStatus.pendingCount;
@@ -116,54 +132,61 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* App Bar — Figma 28:7 */}
+        {/* App Bar — Figma 28:7 (12:321) */}
         <View style={styles.appBar}>
-          <View>
-            <Text style={styles.shopOverline}>KA BOOK OWNER</Text>
-            <Text style={styles.shopName}>{me.shop?.name ?? 'My Shop'}</Text>
+          <View style={styles.appBarTitles}>
+            <Text style={styles.greeting}>{getGreeting()}</Text>
+            <Text style={styles.shopName} numberOfLines={1}>
+              {me.shop?.name ?? 'My Shop'}
+            </Text>
           </View>
 
           <View style={styles.appBarRight}>
             <Pressable
               onPress={() => {
+                void refetchDash();
+                void refetchCustomers();
                 void syncOutbox.mutateAsync();
               }}
-              style={[
-                styles.syncPill,
-                isOffline || queuedCount > 0 ? styles.syncPillWarn : null,
-              ]}
+              style={styles.notifBtn}
+              accessibilityLabel="Notifications"
             >
-              {isOffline ? (
-                <WifiOff size={14} color={colors.textWarning} />
-              ) : (
-                <RefreshCw size={14} color={colors.bgBrand} />
+              <Bell size={22} color={colors.textPrimary} />
+              {(dashboard?.overdueCount ?? 0) > 0 && (
+                <View style={styles.notifDot} />
               )}
-              <Text
-                style={[
-                  styles.syncText,
-                  isOffline || queuedCount > 0 ? styles.syncTextWarn : null,
-                ]}
-              >
-                {isOffline
-                  ? `Offline · ${queuedCount} queued`
-                  : queuedCount > 0
-                    ? `Sync ${queuedCount}`
-                    : 'Synced'}
-              </Text>
             </Pressable>
 
             <Pressable
-              onPress={async () => {
-                await logout.mutateAsync();
-                router.replace('/auth/welcome');
-              }}
-              style={styles.logoutBtn}
-              accessibilityLabel="Sign out"
+              onPress={() => setAccountSheetOpen(true)}
+              style={styles.avatarBtn}
+              accessibilityLabel="Shop account menu"
             >
-              <LogOut size={18} color={colors.textSecondary} />
+              <Text style={styles.avatarText}>
+                {getShopInitials(me.shop?.name ?? 'Ka Book')}
+              </Text>
             </Pressable>
           </View>
         </View>
+
+        {/* Only show offline / pending sync banner when needed */}
+        {(isOffline || queuedCount > 0) && (
+          <Pressable
+            onPress={() => void syncOutbox.mutateAsync()}
+            style={styles.offlineBanner}
+          >
+            {isOffline ? (
+              <WifiOff size={15} color={colors.textWarning} />
+            ) : (
+              <RefreshCw size={15} color={colors.textWarning} />
+            )}
+            <Text style={styles.offlineBannerText}>
+              {isOffline
+                ? `Offline · ${queuedCount} change${queuedCount === 1 ? '' : 's'} saved on phone`
+                : `${queuedCount} pending change${queuedCount === 1 ? '' : 's'} — tap to sync`}
+            </Text>
+          </Pressable>
+        )}
 
         {/* Balance Card — Figma 28:21 */}
         <View style={styles.balanceCard}>
@@ -296,6 +319,47 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+
+      <ActionSheet
+        visible={accountSheetOpen}
+        title={me.shop?.name ?? 'My Shop'}
+        description={
+          isOffline
+            ? `Offline · ${queuedCount} queued`
+            : queuedCount > 0
+              ? `${queuedCount} pending sync`
+              : 'All records synced'
+        }
+        onClose={() => setAccountSheetOpen(false)}
+      >
+        <View style={styles.sheetActions}>
+          <Pressable
+            style={styles.sheetRow}
+            onPress={async () => {
+              setAccountSheetOpen(false);
+              await syncOutbox.mutateAsync();
+              await refetchDash();
+            }}
+          >
+            <RefreshCw size={18} color={colors.bgBrand} />
+            <Text style={styles.sheetRowText}>Sync book now</Text>
+          </Pressable>
+
+          <Pressable
+            style={[styles.sheetRow, styles.sheetRowDanger]}
+            onPress={async () => {
+              setAccountSheetOpen(false);
+              await logout.mutateAsync();
+              router.replace('/auth/welcome');
+            }}
+          >
+            <LogOut size={18} color={colors.textDanger} />
+            <Text style={[styles.sheetRowText, styles.sheetRowDangerText]}>
+              Sign out
+            </Text>
+          </Pressable>
+        </View>
+      </ActionSheet>
     </SafeAreaView>
   );
 }
@@ -323,52 +387,105 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 48,
   },
-  shopOverline: {
-    fontSize: 11,
-    fontFamily: 'Manrope_800ExtraBold',
-    letterSpacing: 0.8,
-    color: colors.bgBrand,
+  appBarTitles: {
+    flex: 1,
+  },
+  greeting: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
   },
   shopName: {
-    fontSize: 22,
-    fontFamily: 'Manrope_800ExtraBold',
+    fontSize: 18,
+    lineHeight: 24,
+    fontFamily: 'Manrope_600SemiBold',
+    letterSpacing: -0.1,
     color: colors.textPrimary,
   },
   appBarRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
   },
-  syncPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#EAF3EE',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+  notifBtn: {
+    width: 44,
+    height: 44,
     borderRadius: radii.pill,
-  },
-  syncPillWarn: {
-    backgroundColor: '#FEF5E4',
-  },
-  syncText: {
-    fontSize: 12,
-    fontFamily: 'Manrope_700Bold',
-    color: colors.bgBrand,
-  },
-  syncTextWarn: {
-    color: colors.textWarning,
-  },
-  logoutBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.pill,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.borderDefault,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  notifDot: {
+    position: 'absolute',
+    top: 10,
+    right: 11,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.bgAccent,
+  },
+  avatarBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.pill,
+    backgroundColor: colors.bgAccentSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textWarning,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.bgAccentSubtle,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    borderRadius: radii.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  offlineBannerText: {
+    fontSize: 13,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textWarning,
+    flex: 1,
+  },
+  sheetActions: {
+    gap: 10,
+  },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    height: 50,
+    paddingHorizontal: 14,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgSurface,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+  },
+  sheetRowDanger: {
+    backgroundColor: colors.bgDangerSubtle,
+    borderColor: 'transparent',
+  },
+  sheetRowText: {
+    fontSize: 15,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textPrimary,
+  },
+  sheetRowDangerText: {
+    color: colors.textDanger,
   },
   balanceCard: {
     backgroundColor: colors.bgBrandStrong,
