@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
+import * as Speech from 'expo-speech';
 import { Check, Play, Volume2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KaBookMark } from '@/src/components';
 import { useUpdateShop } from '@/src/hooks/useMobileAuth';
-import type { VoiceLanguage } from '@/src/lib/audioManifest';
+import { VOICE_CLIPS, type VoiceLanguage } from '@/src/lib/audioManifest';
 import {
   getOnboardingVoicePrefs,
   setOnboardingVoicePrefs,
@@ -48,6 +49,12 @@ export default function OnboardingLanguageScreen() {
   const [voiceGuideOn, setVoiceGuideOn] = useState(!initial.muted);
   const [previewing, setPreviewing] = useState<VoiceLanguage | null>(null);
 
+  useEffect(() => {
+    return () => {
+      Speech.stop();
+    };
+  }, []);
+
   function handleSelect(lang: VoiceLanguage) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setLanguage(lang);
@@ -59,19 +66,30 @@ export default function OnboardingLanguageScreen() {
     setLanguage(lang);
     setOnboardingVoicePrefs({ language: lang, muted: false });
     setVoiceGuideOn(true);
+
+    Speech.stop();
     setPreviewing(lang);
-    setTimeout(() => {
-      setPreviewing((cur) => (cur === lang ? null : cur));
-    }, 2200);
+    Speech.speak(VOICE_CLIPS.welcome.caption[lang], {
+      language: lang === 'en' ? 'en-GH' : 'en-GB',
+      rate: 0.94,
+      onDone: () => setPreviewing((cur) => (cur === lang ? null : cur)),
+      onStopped: () => setPreviewing((cur) => (cur === lang ? null : cur)),
+      onError: () => setPreviewing((cur) => (cur === lang ? null : cur)),
+    });
   }
 
   function handleToggleVoice(value: boolean) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setVoiceGuideOn(value);
     setOnboardingVoicePrefs({ muted: !value });
+    if (!value) {
+      Speech.stop();
+      setPreviewing(null);
+    }
   }
 
   async function handleContinue() {
+    Speech.stop();
     setOnboardingVoicePrefs({ language, muted: !voiceGuideOn });
     try {
       await updateShop.mutateAsync({ language, voiceGuide: voiceGuideOn });
