@@ -11,6 +11,14 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.kabook.owner"
     },
+    "androidStatusBar": {
+      "backgroundColor": "#F6F0E4",
+      "barStyle": "dark-content"
+    },
+    "androidNavigationBar": {
+      "backgroundColor": "#F6F0E4",
+      "barStyle": "dark-content"
+    },
     "android": {
       "package": "app.kabook.owner",
       "adaptiveIcon": {
