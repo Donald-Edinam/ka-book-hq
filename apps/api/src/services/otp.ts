@@ -86,7 +86,11 @@ export async function requestOtp({
 		},
 	});
 
-	if (recentCount >= OTP_MAX_PER_PHONE_PER_HOUR) {
+	const maxPerPhonePerHour = config.isDevelopment
+		? 100
+		: OTP_MAX_PER_PHONE_PER_HOUR;
+
+	if (recentCount >= maxPerPhonePerHour) {
 		throw new ApiError(
 			429,
 			ERROR_CODES.RATE_LIMITED,
