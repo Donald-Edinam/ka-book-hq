@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -17,19 +17,54 @@ export default function PinSetupScreen() {
   const router = useRouter();
   const { data: me } = useMobileMe();
   const setPin = useSetPin();
+  const submittingRef = useRef(false);
 
   const [firstPin, setFirstPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [step, setStep] = useState<'create' | 'confirm'>('create');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (step === 'create' && firstPin.length === 4) {
-      setStep('confirm');
+  async function submitConfirmedPin(pin: string) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+
+    try {
+      await setPin.mutateAsync(pin);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (!me?.shop?.name?.trim()) {
+        router.replace('/onboarding/language');
+      } else {
+        router.replace('/(tabs)');
+      }
+    } catch (err) {
+      submittingRef.current = false;
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setError(
+        err instanceof MobileApiError
+          ? err.message
+          : 'Could not save your PIN.',
+      );
+      setConfirmPin('');
+      setFirstPin('');
+      setStep('create');
+    }
+  }
+
+  function handlePinChange(val: string) {
+    if (submittingRef.current) return;
+    setError(null);
+
+    if (step === 'create') {
+      setFirstPin(val);
+      if (val.length === 4) {
+        setStep('confirm');
+      }
       return;
     }
-    if (step === 'confirm' && confirmPin.length === 4) {
-      if (confirmPin !== firstPin) {
+
+    setConfirmPin(val);
+    if (val.length === 4) {
+      if (val !== firstPin) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setError('PINs did not match. Try again.');
         setConfirmPin('');
@@ -37,34 +72,9 @@ export default function PinSetupScreen() {
         setStep('create');
         return;
       }
-
-      void setPin
-        .mutateAsync(confirmPin)
-        .then(() => {
-          void Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Success,
-          );
-          if (!me?.shop?.name?.trim()) {
-            router.replace('/onboarding/language');
-          } else {
-            router.replace('/(tabs)');
-          }
-        })
-        .catch((err) => {
-          void Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Error,
-          );
-          setError(
-            err instanceof MobileApiError
-              ? err.message
-              : 'Could not save your PIN.',
-          );
-          setConfirmPin('');
-          setFirstPin('');
-          setStep('create');
-        });
+      void submitConfirmedPin(val);
     }
-  }, [step, firstPin, confirmPin, setPin, me?.shop?.name, router]);
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -92,14 +102,7 @@ export default function PinSetupScreen() {
           <View style={styles.padWrap}>
             <PinPad
               value={step === 'create' ? firstPin : confirmPin}
-              onChange={(val) => {
-                setError(null);
-                if (step === 'create') {
-                  setFirstPin(val);
-                } else {
-                  setConfirmPin(val);
-                }
-              }}
+              onChange={handlePinChange}
               error={Boolean(error)}
             />
           </View>
