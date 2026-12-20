@@ -128,6 +128,20 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="products"
+            options={{
+              animation: 'ios_from_right',
+              gestureEnabled: true,
+            }}
+          />
+          <Stack.Screen
+            name="reminders"
+            options={{
+              animation: 'ios_from_right',
+              gestureEnabled: true,
+            }}
+          />
+          <Stack.Screen
             name="quick-entry"
             options={{
               presentation: 'modal',

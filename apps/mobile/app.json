@@ -44,7 +44,14 @@
           "backgroundColor": "#F6F0E4"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Ka Book to take product photos for your shop catalog.",
+          "photosPermission": "Allow Ka Book to pick product photos from your gallery."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
