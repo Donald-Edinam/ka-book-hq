@@ -6,6 +6,7 @@ import {
   LogOut,
   Package,
   RefreshCw,
+  Settings,
   Volume2,
   WifiOff,
 } from 'lucide-react-native';
@@ -87,6 +88,22 @@ export default function MoreTabScreen() {
               <Text style={styles.rowTitle}>SMS reminders</Text>
               <Text style={styles.rowSub}>
                 Preview and send polite overdue balance reminders
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/settings')}
+            style={styles.row}
+          >
+            <View style={[styles.iconWrap, { backgroundColor: colors.bgSubtle }]}>
+              <Settings size={20} color={colors.textPrimary} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Shop & MoMo settings</Text>
+              <Text style={styles.rowSub}>
+                Shop name, credit terms, and MoMo payout number
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />

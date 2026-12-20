@@ -49,6 +49,8 @@ export default function ProductsScreen() {
   const { data: me } = useMobileMe();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [addOpen, setAddOpen] = useState(false);
+  const [editingProduct, setEditingProduct] =
+    useState<MobileProductItem | null>(null);
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Provisions');
@@ -56,6 +58,28 @@ export default function ProductsScreen() {
   const [photoPreviewUri, setPhotoPreviewUri] = useState<string | null>(null);
   const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  function openAddSheet() {
+    setEditingProduct(null);
+    setName('');
+    setCategory('Provisions');
+    setPriceGhs('');
+    setPhotoPreviewUri(null);
+    setUploadedPhotoUrl(null);
+    setFormError(null);
+    setAddOpen(true);
+  }
+
+  function openEditSheet(item: MobileProductItem) {
+    setEditingProduct(item);
+    setName(item.name);
+    setCategory(item.category || 'Provisions');
+    setPriceGhs((item.pricePesewas / 100).toFixed(2));
+    setPhotoPreviewUri(item.photoUrl);
+    setUploadedPhotoUrl(item.photoUrl);
+    setFormError(null);
+    setAddOpen(true);
+  }
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -165,13 +189,24 @@ export default function ProductsScreen() {
     }
 
     try {
-      await createProduct.mutateAsync({
-        name: name.trim(),
-        category: category.trim(),
-        pricePesewas: Math.round(parsedPrice * 100),
-        photoUrl: uploadedPhotoUrl,
-      });
+      if (editingProduct) {
+        await updateProduct.mutateAsync({
+          id: editingProduct.id,
+          name: name.trim(),
+          category: category.trim(),
+          pricePesewas: Math.round(parsedPrice * 100),
+          photoUrl: uploadedPhotoUrl,
+        });
+      } else {
+        await createProduct.mutateAsync({
+          name: name.trim(),
+          category: category.trim(),
+          pricePesewas: Math.round(parsedPrice * 100),
+          photoUrl: uploadedPhotoUrl,
+        });
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setEditingProduct(null);
       setName('');
       setPriceGhs('');
       setPhotoPreviewUri(null);
@@ -179,14 +214,18 @@ export default function ProductsScreen() {
       setAddOpen(false);
       setToast({
         visible: true,
-        message: 'Product added to your shop catalog.',
+        message: editingProduct
+          ? 'Product updated.'
+          : 'Product added to your shop catalog.',
         tone: 'ok',
       });
     } catch (err) {
       setFormError(
         err instanceof MobileApiError
           ? err.message
-          : 'Could not create product.',
+          : editingProduct
+            ? 'Could not update product.'
+            : 'Could not create product.',
       );
     }
   }
@@ -220,13 +259,7 @@ export default function ProductsScreen() {
           <Text style={styles.backText}>More</Text>
         </Pressable>
 
-        <Pressable
-          onPress={() => {
-            setFormError(null);
-            setAddOpen(true);
-          }}
-          style={styles.addBtn}
-        >
+        <Pressable onPress={openAddSheet} style={styles.addBtn}>
           <Plus size={16} color="#F6F0E4" />
           <Text style={styles.addBtnText}>Add product</Text>
         </Pressable>
@@ -284,7 +317,10 @@ export default function ProductsScreen() {
             </View>
           }
           renderItem={({ item }) => (
-            <View style={styles.productRow}>
+            <Pressable
+              onPress={() => openEditSheet(item)}
+              style={styles.productRow}
+            >
               {item.photoUrl ? (
                 <Image
                   source={{ uri: item.photoUrl }}
@@ -311,16 +347,20 @@ export default function ProductsScreen() {
                 trackColor={{ false: '#D6CEBE', true: colors.bgBrand }}
                 thumbColor="#FFFFFF"
               />
-            </View>
+            </Pressable>
           )}
         />
       )}
 
-      {/* Add Product Sheet */}
+      {/* Add / Edit Product Sheet — Figma 70:2782 */}
       <ActionSheet
         visible={addOpen}
-        title="Add a product"
-        description="Snap a photo or pick one from your phone, then set the price."
+        title={editingProduct ? 'Edit product' : 'Add a product'}
+        description={
+          editingProduct
+            ? 'Update the name, price, category, or photo.'
+            : 'Snap a photo or pick one from your phone, then set the price.'
+        }
         onClose={() => setAddOpen(false)}
       >
         <View style={styles.sheetForm}>
@@ -403,17 +443,25 @@ export default function ProductsScreen() {
           <Pressable
             style={[
               styles.saveBtn,
-              (createProduct.isPending || uploadPhoto.isPending) && {
+              (createProduct.isPending ||
+                updateProduct.isPending ||
+                uploadPhoto.isPending) && {
                 opacity: 0.6,
               },
             ]}
-            disabled={createProduct.isPending || uploadPhoto.isPending}
+            disabled={
+              createProduct.isPending ||
+              updateProduct.isPending ||
+              uploadPhoto.isPending
+            }
             onPress={() => void handleSaveProduct()}
           >
-            {createProduct.isPending ? (
+            {createProduct.isPending || updateProduct.isPending ? (
               <ActivityIndicator color="#F6F0E4" />
             ) : (
-              <Text style={styles.saveBtnText}>Save product</Text>
+              <Text style={styles.saveBtnText}>
+                {editingProduct ? 'Save changes' : 'Save product'}
+              </Text>
             )}
           </Pressable>
         </View>

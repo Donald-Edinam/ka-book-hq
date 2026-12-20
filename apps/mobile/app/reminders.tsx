@@ -1,7 +1,13 @@
 import { formatMoney } from '@ka-book/shared';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Clock, MessageSquare, Send } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Clock,
+  MessageSquare,
+  RotateCcw,
+  Send,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,10 +19,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Toast } from '@/src/components';
+import { StatusBadge, Toast } from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
   useBulkReminderPreview,
+  useMobileSmsMessages,
+  useRetrySmsMessage,
   useSendBulkReminders,
 } from '@/src/hooks/useMobileShop';
 import { MobileApiError } from '@/src/lib/axios';
@@ -31,7 +39,11 @@ export default function RemindersScreen() {
     refetch,
     isRefetching,
   } = useBulkReminderPreview(Boolean(me?.shop));
+  const { data: smsMessages = [], refetch: refetchSms } = useMobileSmsMessages(
+    Boolean(me?.shop),
+  );
   const sendBulk = useSendBulkReminders();
+  const retrySms = useRetrySmsMessage();
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -86,7 +98,10 @@ export default function RemindersScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            onRefresh={() => void refetch()}
+            onRefresh={() => {
+              void refetch();
+              void refetchSms();
+            }}
           />
         }
       >
@@ -178,6 +193,76 @@ export default function RemindersScreen() {
                 ))}
               </View>
             )}
+            {/* Recent SMS Delivery Log — GET /api/v1/sms */}
+            <View style={styles.listCard}>
+              <View style={styles.listHead}>
+                <Send size={16} color={colors.bgBrand} />
+                <Text style={styles.listTitle}>Recent SMS delivery</Text>
+              </View>
+              {smsMessages.length === 0 ? (
+                <Text style={styles.emptySms}>No SMS messages sent yet.</Text>
+              ) : (
+                smsMessages.slice(0, 10).map((msg) => {
+                  const canRetry =
+                    msg.status === 'FAILED' || msg.status === 'UNDELIVERED';
+                  return (
+                    <View key={msg.id} style={styles.smsRow}>
+                      <View style={styles.smsRowTop}>
+                        <Text style={styles.sampleCust}>{msg.toPhone}</Text>
+                        <StatusBadge
+                          label={msg.status}
+                          variant={
+                            msg.status === 'DELIVERED' || msg.status === 'SENT'
+                              ? 'paid'
+                              : canRetry
+                                ? 'overdue'
+                                : 'due-soon'
+                          }
+                        />
+                      </View>
+                      <Text style={styles.smsBodyText}>{msg.body}</Text>
+                      <View style={styles.smsFoot}>
+                        <Text style={styles.smsDate}>
+                          {new Date(msg.createdAt).toLocaleString('en-GH', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </Text>
+                        {canRetry && (
+                          <Pressable
+                            onPress={async () => {
+                              try {
+                                await retrySms.mutateAsync(msg.id);
+                                setToast({
+                                  visible: true,
+                                  message: 'SMS queued for retry.',
+                                  tone: 'ok',
+                                });
+                              } catch (err) {
+                                setToast({
+                                  visible: true,
+                                  message:
+                                    err instanceof MobileApiError
+                                      ? err.message
+                                      : 'Could not retry SMS.',
+                                  tone: 'error',
+                                });
+                              }
+                            }}
+                            style={styles.retryPill}
+                          >
+                            <RotateCcw size={13} color={colors.bgBrand} />
+                            <Text style={styles.retryPillText}>Retry</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })
+              )}
+            </View>
           </>
         )}
       </ScrollView>
@@ -345,5 +430,54 @@ const styles = StyleSheet.create({
     fontFamily: 'Manrope_700Bold',
     color: colors.textDanger,
     fontVariant: ['tabular-nums'],
+  },
+  emptySms: {
+    padding: 18,
+    textAlign: 'center',
+    fontSize: 13.5,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  smsRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderDefault,
+    gap: 6,
+  },
+  smsRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  smsBodyText: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textPrimary,
+  },
+  smsFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  smsDate: {
+    fontSize: 12,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textTertiary,
+  },
+  retryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.bgBrandSubtle,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radii.pill,
+  },
+  retryPillText: {
+    fontSize: 12,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.bgBrand,
   },
 });

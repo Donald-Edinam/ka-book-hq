@@ -107,6 +107,27 @@ export interface MobileOrderItem {
   createdAt: string;
 }
 
+export interface MobileOrderDetailResponse {
+  order: MobileOrderItem;
+  customerBalancePesewas: number;
+  customerCreditLeftPesewas: number | null;
+}
+
+export interface MobileSmsMessageItem {
+  id: string;
+  customerId: string | null;
+  toPhone: string;
+  kind: string;
+  body: string;
+  status: 'QUEUED' | 'SENT' | 'DELIVERED' | 'FAILED' | 'UNDELIVERED';
+  attempts: number;
+  lastError: string | null;
+  sendAfter: string;
+  sentAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+}
+
 export interface BulkReminderPreview {
   preview: boolean;
   willSendCount?: number;
@@ -614,6 +635,47 @@ export function useBulkReminderPreview(enabled: boolean) {
         { preview: true },
       );
       return data;
+    },
+  });
+}
+
+export function useMobileOrderDetail(orderId: string) {
+  return useQuery({
+    queryKey: ['mobile', 'orders', 'detail', orderId],
+    enabled: Boolean(orderId),
+    queryFn: async () => {
+      const { data } = await mobileApi.get<MobileOrderDetailResponse>(
+        `/orders/${encodeURIComponent(orderId)}`,
+      );
+      return data;
+    },
+  });
+}
+
+export function useMobileSmsMessages(enabled: boolean) {
+  return useQuery({
+    queryKey: ['mobile', 'sms'],
+    enabled,
+    queryFn: async () => {
+      const { data } = await mobileApi.get<{
+        messages?: MobileSmsMessageItem[];
+      }>('/sms', { params: { limit: 20 } });
+      return data.messages ?? [];
+    },
+  });
+}
+
+export function useRetrySmsMessage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (smsId: string) => {
+      const { data } = await mobileApi.post(
+        `/sms/${encodeURIComponent(smsId)}/retry`,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'sms'] });
     },
   });
 }
