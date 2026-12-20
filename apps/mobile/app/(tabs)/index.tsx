@@ -460,6 +460,7 @@ const styles = StyleSheet.create({
   },
   statSub: {
     fontSize: 12,
+    fontFamily: 'Manrope_400Regular',
     color: '#8E887A',
   },
   attentionCard: {
@@ -490,6 +491,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     padding: 20,
+    fontFamily: 'Manrope_400Regular',
     textAlign: 'center',
     fontSize: 14,
     color: colors.textSecondary,

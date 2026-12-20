@@ -330,6 +330,7 @@ const styles = StyleSheet.create({
   },
   noteInput: {
     height: 48,
+    fontFamily: 'Manrope_400Regular',
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.borderDefault,

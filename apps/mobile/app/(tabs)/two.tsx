@@ -369,6 +369,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textPrimary,
   },
   chipsRow: {
@@ -412,12 +413,14 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 32 },
   empty: {
     padding: 32,
+    fontFamily: 'Manrope_400Regular',
     textAlign: 'center',
     color: colors.textSecondary,
     fontSize: 14.5,
   },
   sheetInput: {
     height: 50,
+    fontFamily: 'Manrope_400Regular',
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.borderDefault,

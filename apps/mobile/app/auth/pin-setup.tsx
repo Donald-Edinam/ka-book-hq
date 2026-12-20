@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
+    fontFamily: 'Manrope_400Regular',
     lineHeight: 22,
     color: colors.textSecondary,
   },

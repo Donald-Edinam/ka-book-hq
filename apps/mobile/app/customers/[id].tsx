@@ -424,6 +424,7 @@ const styles = StyleSheet.create({
   },
   phone: {
     fontSize: 14,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   balanceCard: {
@@ -518,6 +519,7 @@ const styles = StyleSheet.create({
   },
   emptyHistory: {
     padding: 20,
+    fontFamily: 'Manrope_400Regular',
     textAlign: 'center',
     color: colors.textSecondary,
     fontSize: 14,
@@ -546,6 +548,7 @@ const styles = StyleSheet.create({
   },
   entrySub: {
     fontSize: 13,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   entryAmount: {
