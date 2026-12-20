@@ -318,7 +318,7 @@ export default function CustomerDetailScreen() {
                         !isCredit && { color: colors.bgBrand },
                       ]}
                     >
-                      {isCredit ? '+' : '-'} {formatMoney(entry.amount)}
+                      {isCredit ? '+' : '-'} {formatMoney(Math.abs(entry.amount))}
                     </Text>
                   </View>
                 );

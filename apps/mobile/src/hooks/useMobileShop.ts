@@ -93,7 +93,19 @@ export function useMobileCustomers(
     queryFn: async () => {
       try {
         const { data } = await mobileApi.get<{
-          items: Array<{
+          customers?: Array<{
+            id: string;
+            name: string;
+            phone: string;
+            creditLimit?: number | null;
+            creditLimitPesewas?: number | null;
+            balancePesewas: number;
+            status?: 'overdue' | 'due_soon' | 'current' | 'settled';
+            oldestUnpaidDays?: number | null;
+            archivedAt?: string | null;
+            updatedAt?: string;
+          }>;
+          items?: Array<{
             id: string;
             name: string;
             phone: string;
@@ -112,7 +124,8 @@ export function useMobileCustomers(
           },
         });
 
-        const normalized: MobileCustomerItem[] = data.items.map((c) => ({
+        const rawList = data.customers ?? data.items ?? [];
+        const normalized: MobileCustomerItem[] = rawList.map((c) => ({
           id: c.id,
           name: c.name,
           phone: c.phone,
@@ -156,10 +169,11 @@ export function useMobileCustomerEntries(customerId: string) {
     queryKey: ['mobile', 'customers', 'entries', customerId],
     enabled: Boolean(customerId),
     queryFn: async () => {
-      const { data } = await mobileApi.get<{ items: MobileLedgerEntry[] }>(
-        `/customers/${encodeURIComponent(customerId)}/entries`,
-      );
-      return data.items;
+      const { data } = await mobileApi.get<{
+        entries?: MobileLedgerEntry[];
+        items?: MobileLedgerEntry[];
+      }>(`/customers/${encodeURIComponent(customerId)}/entries`);
+      return data.entries ?? data.items ?? [];
     },
   });
 }
@@ -201,10 +215,15 @@ export function useImportContacts() {
   return useMutation({
     mutationFn: async (customers: Array<{ name: string; phone: string }>) => {
       const { data } = await mobileApi.post<{
-        importedCount: number;
-        skippedCount: number;
+        created?: unknown[];
+        skippedDuplicates?: unknown[];
+        importedCount?: number;
+        skippedCount?: number;
       }>('/customers/import', { customers });
-      return data;
+      return {
+        importedCount: data.importedCount ?? data.created?.length ?? 0,
+        skippedCount: data.skippedCount ?? data.skippedDuplicates?.length ?? 0,
+      };
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
@@ -233,10 +252,15 @@ export function useSendCustomerReminder() {
 export function usePortalLink() {
   return useMutation({
     mutationFn: async (customerId: string) => {
-      const { data } = await mobileApi.post<{ portalUrl: string }>(
-        `/customers/${encodeURIComponent(customerId)}/portal-link`,
-      );
-      return data.portalUrl;
+      const { data } = await mobileApi.post<{
+        portalUrl?: string;
+        portalPath?: string;
+      }>(`/customers/${encodeURIComponent(customerId)}/portal-link`);
+      if (data.portalUrl) return data.portalUrl;
+      const webBase = (
+        process.env.EXPO_PUBLIC_WEB_URL || 'https://kabook.app'
+      ).replace(/\/+$/, '');
+      return `${webBase}${data.portalPath ?? ''}`;
     },
   });
 }
