@@ -81,22 +81,54 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: '#F6F0E4' },
+            animation: 'fade',
+            animationDuration: 180,
           }}
         >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="auth/welcome" />
-          <Stack.Screen name="auth/phone" />
-          <Stack.Screen name="auth/code" />
-          <Stack.Screen name="auth/pin-setup" />
-          <Stack.Screen name="auth/lock" />
-          <Stack.Screen name="onboarding/language" />
-          <Stack.Screen name="onboarding/shop" />
-          <Stack.Screen name="onboarding/momo" />
-          <Stack.Screen name="onboarding/ready" />
-          <Stack.Screen name="customers/[id]" />
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="auth/welcome" options={{ animation: 'fade' }} />
+          <Stack.Screen
+            name="auth/phone"
+            options={{ animation: 'ios_from_right' }}
+          />
+          <Stack.Screen
+            name="auth/code"
+            options={{ animation: 'ios_from_right' }}
+          />
+          <Stack.Screen
+            name="auth/pin-setup"
+            options={{ animation: 'ios_from_right' }}
+          />
+          <Stack.Screen name="auth/lock" options={{ animation: 'fade' }} />
+          <Stack.Screen
+            name="onboarding/language"
+            options={{ animation: 'fade' }}
+          />
+          <Stack.Screen
+            name="onboarding/shop"
+            options={{ animation: 'ios_from_right' }}
+          />
+          <Stack.Screen
+            name="onboarding/momo"
+            options={{ animation: 'ios_from_right' }}
+          />
+          <Stack.Screen
+            name="onboarding/ready"
+            options={{ animation: 'fade' }}
+          />
+          <Stack.Screen
+            name="customers/[id]"
+            options={{
+              animation: 'ios_from_right',
+              gestureEnabled: true,
+            }}
+          />
           <Stack.Screen
             name="quick-entry"
-            options={{ presentation: 'modal' }}
+            options={{
+              presentation: 'modal',
+              animation: 'slide_from_bottom',
+            }}
           />
         </Stack>
       </QueryClientProvider>
