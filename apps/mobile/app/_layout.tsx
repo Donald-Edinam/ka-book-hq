@@ -19,7 +19,7 @@ import { setOnlineStatus, startSyncLoop, stopSyncLoop } from '@/src/lib/sync';
 export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  anchor: '(tabs)',
 };
 
 SplashScreen.preventAutoHideAsync();
