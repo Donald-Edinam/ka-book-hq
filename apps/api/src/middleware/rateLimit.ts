@@ -1,5 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import { ERROR_CODES } from '@ka-book/shared';
+import config from '@/config/environment';
 
 function rateLimitMessage(message: string) {
 	return {
@@ -12,7 +13,7 @@ function rateLimitMessage(message: string) {
 
 export const apiRateLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000,
-	max: 100,
+	max: config.isDevelopment ? 2000 : 100,
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: rateLimitMessage('Too many requests. Please slow down and try again.'),
@@ -20,7 +21,7 @@ export const apiRateLimiter = rateLimit({
 
 export const authRateLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000,
-	max: 20,
+	max: config.isDevelopment ? 500 : 20,
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: rateLimitMessage('Too many auth attempts. Please wait and try again.'),
@@ -29,7 +30,7 @@ export const authRateLimiter = rateLimit({
 /** 20 OTP requests per IP per hour (paired with 5 per phone per hour in otp service). */
 export const otpIpRateLimiter = rateLimit({
 	windowMs: 60 * 60 * 1000,
-	max: 20,
+	max: config.isDevelopment ? 200 : 20,
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: rateLimitMessage(
@@ -40,7 +41,7 @@ export const otpIpRateLimiter = rateLimit({
 /** 30 write requests per minute per shop (applied after requireOwner + shopScope). */
 export const shopWriteRateLimiter = rateLimit({
 	windowMs: 60 * 1000,
-	max: 30,
+	max: config.isDevelopment ? 500 : 30,
 	standardHeaders: true,
 	legacyHeaders: false,
 	keyGenerator: (req) => req.shopId ?? 'anonymous',
