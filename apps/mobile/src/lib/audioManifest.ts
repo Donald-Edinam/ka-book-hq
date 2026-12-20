@@ -1,4 +1,5 @@
 import type { AudioSource } from 'expo-audio';
+import { BUNDLED_VOICE_SOURCES } from './audioAssets.generated';
 
 export type VoiceLanguage = 'en' | 'tw';
 
@@ -36,7 +37,7 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
       en: "Welcome! Let's set up your book.",
       tw: 'Akwaaba! Ma yɛnhyehyɛ wo nwoma no.',
     },
-    source: { en: null, tw: null },
+    source: BUNDLED_VOICE_SOURCES.welcome,
   },
   shop: {
     id: 'shop',
@@ -48,7 +49,7 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
       en: 'Type your shop name here. Customers will see it in SMS.',
       tw: 'Kyerɛw wo sotɔɔ din wɔ ha. Adetɔfo bɛhu wɔ SMS mu.',
     },
-    source: { en: null, tw: null },
+    source: BUNDLED_VOICE_SOURCES.shop,
   },
   momo: {
     id: 'momo',
@@ -60,7 +61,7 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
       en: 'Add the MoMo number your customers should pay into.',
       tw: 'Fa MoMo nɔma a adetɔfo bɛtua sika agu mu no to ha.',
     },
-    source: { en: null, tw: null },
+    source: BUNDLED_VOICE_SOURCES.momo,
   },
   customers: {
     id: 'customers',
@@ -72,7 +73,7 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
       en: 'Add a few customers you already give credit to. You can skip this and do it later.',
       tw: 'Fa adetɔfo kakra a wode wɔn ka no ka ho. Wobɛtumi atwa ho ayɛ no akyire.',
     },
-    source: { en: null, tw: null },
+    source: BUNDLED_VOICE_SOURCES.customers,
   },
   ready: {
     id: 'ready',
@@ -84,6 +85,6 @@ export const VOICE_CLIPS: Record<VoiceClipId, VoiceClipMeta> = {
       en: 'Your book is ready. Tap the green button to see who owes you.',
       tw: 'Wo nwoma no ayɛ krado. Mia bɔten ahabammono no so na hwɛ wɔn a wɔde wo ka.',
     },
-    source: { en: null, tw: null },
+    source: BUNDLED_VOICE_SOURCES.ready,
   },
 };

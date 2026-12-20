@@ -1,3 +1,4 @@
+import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
@@ -49,11 +50,16 @@ export default function OnboardingLanguageScreen() {
   const [voiceGuideOn, setVoiceGuideOn] = useState(!initial.muted);
   const [previewing, setPreviewing] = useState<VoiceLanguage | null>(null);
 
+  const enPlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.en);
+  const twPlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.tw);
+
   useEffect(() => {
     return () => {
       Speech.stop();
+      if (VOICE_CLIPS.welcome.source.en) enPlayer.pause();
+      if (VOICE_CLIPS.welcome.source.tw) twPlayer.pause();
     };
-  }, []);
+  }, [enPlayer, twPlayer]);
 
   function handleSelect(lang: VoiceLanguage) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -68,7 +74,21 @@ export default function OnboardingLanguageScreen() {
     setVoiceGuideOn(true);
 
     Speech.stop();
+    if (VOICE_CLIPS.welcome.source.en) enPlayer.pause();
+    if (VOICE_CLIPS.welcome.source.tw) twPlayer.pause();
+
+    const bundled = VOICE_CLIPS.welcome.source[lang];
     setPreviewing(lang);
+    if (bundled) {
+      const player = lang === 'en' ? enPlayer : twPlayer;
+      void player.seekTo(0);
+      player.play();
+      setTimeout(() => {
+        setPreviewing((cur) => (cur === lang ? null : cur));
+      }, 3000);
+      return;
+    }
+
     Speech.speak(VOICE_CLIPS.welcome.caption[lang], {
       language: lang === 'en' ? 'en-GH' : 'en-GB',
       rate: 0.94,
