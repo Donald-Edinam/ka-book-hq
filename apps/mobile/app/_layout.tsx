@@ -113,6 +113,10 @@ export default function RootLayout() {
             options={{ animation: 'ios_from_right' }}
           />
           <Stack.Screen
+            name="onboarding/customers"
+            options={{ animation: 'ios_from_right' }}
+          />
+          <Stack.Screen
             name="onboarding/ready"
             options={{ animation: 'fade' }}
           />

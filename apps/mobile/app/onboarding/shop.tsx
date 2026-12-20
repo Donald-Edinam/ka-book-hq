@@ -74,11 +74,7 @@ export default function OnboardingShopScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <AudioGuideButton
-          clipId="shop"
-          language={language}
-          muted={me?.shop?.voiceGuide === false}
-        />
+        <AudioGuideButton clipId="shop" autoPlay />
 
         <View style={styles.titles}>
           <Text style={styles.title}>Tell us about your shop</Text>

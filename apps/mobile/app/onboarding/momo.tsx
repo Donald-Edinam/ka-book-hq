@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Check, Phone } from 'lucide-react-native';
+import { AlertCircle, Check, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -74,7 +74,7 @@ export default function OnboardingMomoScreen() {
         momoNumber: momoNumber.trim(),
         momoNetwork: network,
       });
-      router.push('/onboarding/ready');
+      router.push('/onboarding/customers');
     } catch (err) {
       setError(
         err instanceof MobileApiError
@@ -90,7 +90,7 @@ export default function OnboardingMomoScreen() {
       <View style={styles.progressWrap}>
         <View style={styles.progressHead}>
           <Text style={styles.progressLabel}>Step 2 of 3</Text>
-          <Pressable onPress={() => router.push('/onboarding/ready')}>
+          <Pressable onPress={() => router.push('/onboarding/customers')}>
             <Text style={styles.skipText}>Do this later</Text>
           </Pressable>
         </View>
@@ -102,11 +102,7 @@ export default function OnboardingMomoScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <AudioGuideButton
-          clipId="momo"
-          language={language}
-          muted={me?.shop?.voiceGuide === false}
-        />
+        <AudioGuideButton clipId="momo" autoPlay />
 
         <View style={styles.titles}>
           <Text style={styles.title}>Where should customer payments go?</Text>
@@ -158,14 +154,27 @@ export default function OnboardingMomoScreen() {
         </View>
 
         {verifiedName && (
-          <View style={styles.nameCheck}>
-            <Check size={18} color={colors.bgBrand} />
-            <View>
-              <Text style={styles.nameCheckLabel}>Name on this MoMo</Text>
-              <Text style={styles.nameCheckValue}>{verifiedName}</Text>
+          <View style={styles.nameCheckWrap}>
+            <View style={styles.nameCheck}>
+              <Check size={18} color={colors.bgBrand} />
+              <View>
+                <Text style={styles.nameCheckLabel}>Name on this MoMo</Text>
+                <Text style={styles.nameCheckValue}>{verifiedName}</Text>
+              </View>
             </View>
+            <Text style={styles.nameCheckHint}>
+              Is this you? If the name is wrong, check the number.
+            </Text>
           </View>
         )}
+
+        {/* Safety reassurance — Figma 198:148 */}
+        <View style={styles.safetyStrip}>
+          <AlertCircle size={18} color={colors.textSecondary} />
+          <Text style={styles.safetyText}>
+            Ka Book never asks for your MoMo PIN.
+          </Text>
+        </View>
 
         {error && <Text style={styles.errorText}>{error}</Text>}
 
@@ -287,6 +296,9 @@ const styles = StyleSheet.create({
   chipTextActive: {
     color: '#F6F0E4',
   },
+  nameCheckWrap: {
+    gap: 6,
+  },
   nameCheck: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -295,6 +307,28 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: 16,
     paddingVertical: 14,
+  },
+  nameCheckHint: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
+  },
+  safetyStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  safetyText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
   },
   nameCheckLabel: {
     fontSize: 12.5,

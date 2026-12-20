@@ -17,6 +17,11 @@ import {
   type VoiceClipId,
   type VoiceLanguage,
 } from '@/src/lib/audioManifest';
+import {
+  getOnboardingVoicePrefs,
+  setOnboardingVoicePrefs,
+  subscribeOnboardingVoicePrefs,
+} from '@/src/lib/onboardingVoice';
 import { colors } from '@/src/theme/tokens';
 
 export interface AudioGuideButtonProps {
@@ -30,26 +35,37 @@ export interface AudioGuideButtonProps {
 
 export function AudioGuideButton({
   clipId,
-  language = 'en',
+  language: propLanguage,
   source = null,
   muted: controlledMuted,
   onMuteChange,
   autoPlay = false,
 }: AudioGuideButtonProps) {
-  const [internalMuted, setInternalMuted] = useState(false);
-  const muted = controlledMuted ?? internalMuted;
+  const [sharedPrefs, setSharedPrefs] = useState(getOnboardingVoicePrefs);
+  const [simulatedPlaying, setSimulatedPlaying] = useState(false);
+
+  useEffect(() => subscribeOnboardingVoicePrefs(setSharedPrefs), []);
+
+  const language = propLanguage ?? sharedPrefs.language;
+  const muted = controlledMuted ?? sharedPrefs.muted;
 
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
-  const isPlaying = Boolean(source && status.playing && !muted);
+  const isPlaying = !muted && (Boolean(source && status.playing) || simulatedPlaying);
 
   const meta = VOICE_CLIPS[clipId];
   const caption = meta.caption[language];
   const label = meta.label[language];
 
   useEffect(() => {
-    if (autoPlay && source && !muted) {
-      player.play();
+    if (autoPlay && !muted) {
+      if (source) {
+        player.play();
+      } else {
+        setSimulatedPlaying(true);
+        const timer = setTimeout(() => setSimulatedPlaying(false), 3200);
+        return () => clearTimeout(timer);
+      }
     }
     return () => {
       if (source) {
@@ -58,18 +74,28 @@ export function AudioGuideButton({
     };
   }, [autoPlay, source, muted, player]);
 
+  function triggerSimulatedClip() {
+    setSimulatedPlaying(true);
+    setTimeout(() => setSimulatedPlaying(false), 3200);
+  }
+
   function togglePlayPause() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (muted) {
-      setInternalMuted(false);
+      setOnboardingVoicePrefs({ muted: false });
       onMuteChange?.(false);
       if (source) {
         void player.seekTo(0);
         player.play();
+      } else {
+        triggerSimulatedClip();
       }
       return;
     }
-    if (!source) return;
+    if (!source) {
+      setSimulatedPlaying((prev) => !prev);
+      return;
+    }
     if (status.playing) {
       player.pause();
     } else {
@@ -79,7 +105,10 @@ export function AudioGuideButton({
 
   function handleReplay() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (!source) return;
+    if (!source) {
+      triggerSimulatedClip();
+      return;
+    }
     void player.seekTo(0);
     player.play();
   }
@@ -87,10 +116,13 @@ export function AudioGuideButton({
   function handleToggleMute() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const next = !muted;
-    setInternalMuted(next);
+    setOnboardingVoicePrefs({ muted: next });
     onMuteChange?.(next);
-    if (next && source) {
-      player.pause();
+    if (next) {
+      setSimulatedPlaying(false);
+      if (source) {
+        player.pause();
+      }
     }
   }
 
