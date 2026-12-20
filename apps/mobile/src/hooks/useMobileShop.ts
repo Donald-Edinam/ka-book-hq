@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { mobileApi, MobileApiError } from '../lib/axios';
 import {
+  applyOptimisticCustomerDelta,
   type LocalCustomer,
   listLocalCustomers,
   upsertCustomers,
+  upsertEntries,
 } from '../lib/db';
 import {
   enqueueOfflineMutation,
@@ -53,7 +55,16 @@ export interface MobileLedgerEntry {
   amount: number;
   note: string | null;
   reversesId: string | null;
+  reversedBy?: { id: string; createdAt: string } | null;
   createdAt: string;
+}
+
+export interface MobileProductItem {
+  id: string;
+  name: string;
+  pricePesewas: number;
+  category?: string | null;
+  inStock: boolean;
 }
 
 function generateClientId(): string {
@@ -287,11 +298,16 @@ export function useRecordQuickEntry() {
       amountPesewas: number;
       note?: string;
     }) => {
+      const clientId = generateClientId();
+      const createdAt = new Date().toISOString();
+      const signedDelta =
+        input.type === 'CREDIT' ? input.amountPesewas : -input.amountPesewas;
+
       const mutation: SyncMutation = {
-        clientId: generateClientId(),
+        clientId,
         entity: 'entry',
         action: 'create',
-        createdAt: new Date().toISOString(),
+        createdAt,
         payload: {
           customerId: input.customerId,
           type: input.type,
@@ -299,6 +315,21 @@ export function useRecordQuickEntry() {
           ...(input.note ? { note: input.note } : {}),
         },
       };
+
+      // Optimistic local SQLite write so balances update instantaneously even offline
+      applyOptimisticCustomerDelta(input.customerId, signedDelta);
+      upsertEntries([
+        {
+          id: `pending-${clientId}`,
+          clientId,
+          customerId: input.customerId,
+          type: input.type,
+          amountPesewas: signedDelta,
+          note: input.note ?? null,
+          createdAt,
+          pending: true,
+        },
+      ]);
 
       const snap = getSyncSnapshot();
       enqueueOfflineMutation(mutation);
@@ -319,6 +350,62 @@ export function useRecordQuickEntry() {
       void qc.invalidateQueries({
         queryKey: ['mobile', 'customers', 'entries', vars.customerId],
       });
+    },
+  });
+}
+
+export function useReverseLedgerEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      entryId: string;
+      customerId: string;
+      reason?: string;
+    }) => {
+      const clientId = generateClientId();
+      const { data } = await mobileApi.post<{
+        entry: MobileLedgerEntry;
+        reversedEntryId: string;
+        balancePesewas: number;
+      }>(
+        `/entries/${encodeURIComponent(input.entryId)}/reverse`,
+        {
+          clientId,
+          ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
+        },
+        {
+          headers: { 'Idempotency-Key': clientId },
+        },
+      );
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
+      void qc.invalidateQueries({
+        queryKey: ['mobile', 'customers', 'detail', vars.customerId],
+      });
+      void qc.invalidateQueries({
+        queryKey: ['mobile', 'customers', 'entries', vars.customerId],
+      });
+    },
+  });
+}
+
+export function useMobileProducts(enabled: boolean) {
+  return useQuery({
+    queryKey: ['mobile', 'products'],
+    enabled,
+    queryFn: async () => {
+      try {
+        const { data } = await mobileApi.get<{
+          products?: MobileProductItem[];
+          items?: MobileProductItem[];
+        }>('/products');
+        return data.products ?? data.items ?? [];
+      } catch {
+        return [];
+      }
     },
   });
 }

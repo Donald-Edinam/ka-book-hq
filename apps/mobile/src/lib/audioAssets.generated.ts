@@ -9,9 +9,9 @@ export const BUNDLED_VOICE_SOURCES: Record<
   VoiceClipId,
   Record<VoiceLanguage, AudioSource | null>
 > = {
-  welcome: { en: null, tw: require('../../assets/audio/tw/welcome.mp3') },
-  shop: { en: null, tw: require('../../assets/audio/tw/shop.mp3') },
-  momo: { en: null, tw: require('../../assets/audio/tw/momo.mp3') },
-  customers: { en: null, tw: require('../../assets/audio/tw/customers.mp3') },
-  ready: { en: null, tw: require('../../assets/audio/tw/ready.mp3') },
+  welcome: { en: require('../../assets/audio/en/welcome.wav'), tw: require('../../assets/audio/tw/welcome.mp3') },
+  shop: { en: require('../../assets/audio/en/shop.wav'), tw: require('../../assets/audio/tw/shop.mp3') },
+  momo: { en: require('../../assets/audio/en/momo.wav'), tw: require('../../assets/audio/tw/momo.mp3') },
+  customers: { en: require('../../assets/audio/en/customers.wav'), tw: require('../../assets/audio/tw/customers.mp3') },
+  ready: { en: require('../../assets/audio/en/ready.wav'), tw: require('../../assets/audio/tw/ready.mp3') },
 };

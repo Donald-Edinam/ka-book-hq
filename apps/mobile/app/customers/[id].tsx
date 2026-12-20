@@ -1,4 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowDownLeft,
@@ -6,6 +7,7 @@ import {
   ArrowUpRight,
   MessageCircle,
   Phone,
+  RotateCcw,
   Send,
   Share2,
 } from 'lucide-react-native';
@@ -18,14 +20,17 @@ import {
   Share,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBadge, Toast } from '@/src/components';
+import { ActionSheet, StatusBadge, Toast } from '@/src/components';
 import {
+  type MobileLedgerEntry,
   useMobileCustomerDetail,
   useMobileCustomerEntries,
   usePortalLink,
+  useReverseLedgerEntry,
   useSendCustomerReminder,
 } from '@/src/hooks/useMobileShop';
 import { MobileApiError } from '@/src/lib/axios';
@@ -47,12 +52,47 @@ export default function CustomerDetailScreen() {
   const { data: entries } = useMobileCustomerEntries(customerId);
   const sendReminder = useSendCustomerReminder();
   const portalLink = usePortalLink();
+  const reverseEntry = useReverseLedgerEntry();
+
+  const [selectedEntry, setSelectedEntry] = useState<MobileLedgerEntry | null>(
+    null,
+  );
+  const [reverseReason, setReverseReason] = useState('');
 
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
     tone: 'ok' | 'error';
   }>({ visible: false, message: '', tone: 'ok' });
+
+  async function handleConfirmReverse() {
+    if (!selectedEntry || !customer) return;
+    try {
+      await reverseEntry.mutateAsync({
+        entryId: selectedEntry.id,
+        customerId: customer.id,
+        reason: reverseReason,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSelectedEntry(null);
+      setReverseReason('');
+      setToast({
+        visible: true,
+        message: 'Entry undone and balance updated.',
+        tone: 'ok',
+      });
+    } catch (err) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setToast({
+        visible: true,
+        message:
+          err instanceof MobileApiError
+            ? err.message
+            : 'Could not undo this entry.',
+        tone: 'error',
+      });
+    }
+  }
 
   async function handleSharePortal(via: 'whatsapp' | 'share') {
     if (!customer) return;
@@ -281,46 +321,82 @@ export default function CustomerDetailScreen() {
             ) : (
               (entries ?? []).map((entry) => {
                 const isCredit = entry.type === 'CREDIT';
+                const isReversal = entry.type === 'REVERSAL';
+                const isReversed = Boolean(entry.reversedBy);
+                const canUndo =
+                  !isReversal &&
+                  !isReversed &&
+                  (entry.type === 'CREDIT' || entry.type === 'PAYMENT_CASH');
                 return (
-                  <View key={entry.id} style={styles.entryRow}>
+                  <Pressable
+                    key={entry.id}
+                    disabled={!canUndo}
+                    onPress={() => {
+                      void Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light,
+                      );
+                      setReverseReason('');
+                      setSelectedEntry(entry);
+                    }}
+                    style={[
+                      styles.entryRow,
+                      isReversed && styles.entryRowReversed,
+                    ]}
+                  >
                     <View
                       style={[
                         styles.entryIcon,
                         {
-                          backgroundColor: isCredit ? '#FEF5E4' : '#EAF3EE',
+                          backgroundColor: isReversal
+                            ? colors.bgSubtle
+                            : isCredit
+                              ? '#FEF5E4'
+                              : '#EAF3EE',
                         },
                       ]}
                     >
-                      {isCredit ? (
+                      {isReversal ? (
+                        <RotateCcw size={17} color={colors.textSecondary} />
+                      ) : isCredit ? (
                         <ArrowUpRight size={18} color={colors.textWarning} />
                       ) : (
                         <ArrowDownLeft size={18} color={colors.bgBrand} />
                       )}
                     </View>
                     <View style={styles.entryMain}>
-                      <Text style={styles.entryTitle}>
-                        {isCredit
-                          ? 'Credit sale'
-                          : entry.type === 'PAYMENT_MOMO'
-                            ? 'Paid by MoMo'
-                            : entry.type === 'REVERSAL'
-                              ? 'Undone entry'
-                              : 'Paid cash'}
-                      </Text>
+                      <View style={styles.entryTitleRow}>
+                        <Text style={styles.entryTitle}>
+                          {isCredit
+                            ? 'Credit sale'
+                            : entry.type === 'PAYMENT_MOMO'
+                              ? 'Paid by MoMo'
+                              : isReversal
+                                ? 'Undone entry'
+                                : 'Paid cash'}
+                        </Text>
+                        {isReversed && (
+                          <View style={styles.undonePill}>
+                            <Text style={styles.undonePillText}>Undone</Text>
+                          </View>
+                        )}
+                      </View>
                       <Text style={styles.entrySub} numberOfLines={1}>
                         {entry.note ||
                           new Date(entry.createdAt).toLocaleDateString('en-GH')}
+                        {canUndo ? ' · Tap to undo' : ''}
                       </Text>
                     </View>
                     <Text
                       style={[
                         styles.entryAmount,
-                        !isCredit && { color: colors.bgBrand },
+                        !isCredit && !isReversal && { color: colors.bgBrand },
+                        isReversed && styles.entryAmountReversed,
                       ]}
                     >
-                      {isCredit ? '+' : '-'} {formatMoney(Math.abs(entry.amount))}
+                      {entry.amount >= 0 ? '+' : '-'}{' '}
+                      {formatMoney(Math.abs(entry.amount))}
                     </Text>
-                  </View>
+                  </Pressable>
                 );
               })
             )}
@@ -362,6 +438,41 @@ export default function CustomerDetailScreen() {
           <Text style={styles.payBtnText}>Record payment</Text>
         </Pressable>
       </View>
+
+      <ActionSheet
+        visible={Boolean(selectedEntry)}
+        title="Undo this entry?"
+        description={
+          selectedEntry
+            ? `This adds a reversal for ${formatMoney(Math.abs(selectedEntry.amount))} (${selectedEntry.type === 'CREDIT' ? 'credit sale' : 'cash payment'}) so your audit trail stays intact.`
+            : undefined
+        }
+        onClose={() => setSelectedEntry(null)}
+      >
+        <View style={styles.reverseSheet}>
+          <TextInput
+            style={styles.reverseInput}
+            value={reverseReason}
+            onChangeText={setReverseReason}
+            placeholder="Reason (optional, e.g. wrong amount)"
+            placeholderTextColor="#9CA39B"
+          />
+          <Pressable
+            style={[
+              styles.reverseBtn,
+              reverseEntry.isPending && { opacity: 0.6 },
+            ]}
+            disabled={reverseEntry.isPending}
+            onPress={() => void handleConfirmReverse()}
+          >
+            {reverseEntry.isPending ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.reverseBtnText}>Undo entry</Text>
+            )}
+          </Pressable>
+        </View>
+      </ActionSheet>
 
       <Toast
         visible={toast.visible}
@@ -532,6 +643,55 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderDefault,
+  },
+  entryRowReversed: {
+    opacity: 0.6,
+  },
+  entryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  undonePill: {
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radii.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  undonePillText: {
+    fontSize: 11,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textSecondary,
+  },
+  entryAmountReversed: {
+    textDecorationLine: 'line-through',
+    color: colors.textSecondary,
+  },
+  reverseSheet: {
+    gap: 12,
+  },
+  reverseInput: {
+    height: 48,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.white,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textPrimary,
+  },
+  reverseBtn: {
+    height: 50,
+    borderRadius: radii.md,
+    backgroundColor: colors.textDanger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reverseBtnText: {
+    fontSize: 15,
+    fontFamily: 'Manrope_700Bold',
+    color: '#FFFFFF',
   },
   entryIcon: {
     width: 40,

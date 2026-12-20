@@ -1,6 +1,21 @@
+import { formatMoney } from '@ka-book/shared';
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
-import { useState } from 'react';
+import {
+  ArrowLeft,
+  Banknote,
+  Check,
+  ChevronDown,
+  Clock,
+  Landmark,
+  MessageCircle,
+  Plus,
+  Search,
+  ShoppingBag,
+  Smartphone,
+  X,
+} from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,15 +27,37 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActionSheet, MoneyKeypad } from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
   useMobileCustomers,
+  useMobileProducts,
   useRecordQuickEntry,
 } from '@/src/hooks/useMobileShop';
 import { MobileApiError } from '@/src/lib/axios';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
-const QUICK_AMOUNTS = [10, 20, 50, 100];
+type PaymentMethod = 'Cash' | 'MoMo' | 'Bank';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CU';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function getFirstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || 'Customer';
+}
+
+function formatTodayLabel(): string {
+  const now = new Date();
+  const formatted = now.toLocaleDateString('en-GH', {
+    day: 'numeric',
+    month: 'short',
+  });
+  return `Today, ${formatted}`;
+}
 
 export default function QuickEntryModal() {
   const router = useRouter();
@@ -30,48 +67,147 @@ export default function QuickEntryModal() {
     customerName?: string;
   }>();
 
+  const mode: 'CREDIT' | 'PAYMENT_CASH' =
+    params.mode === 'PAYMENT_CASH' ? 'PAYMENT_CASH' : 'CREDIT';
+  const isCredit = mode === 'CREDIT';
+
   const { data: me } = useMobileMe();
   const { data: customersData } = useMobileCustomers('', Boolean(me?.shop));
+  const { data: products = [] } = useMobileProducts(Boolean(me?.shop) && isCredit);
   const recordEntry = useRecordQuickEntry();
-
-  const [mode, setMode] = useState<'CREDIT' | 'PAYMENT_CASH'>(
-    params.mode === 'PAYMENT_CASH' ? 'PAYMENT_CASH' : 'CREDIT',
-  );
-  const [customerId, setCustomerId] = useState(params.customerId ?? '');
-  const [amountGhs, setAmountGhs] = useState('');
-  const [note, setNote] = useState('');
-  const [error, setError] = useState<string | null>(null);
 
   const customers = customersData?.items ?? [];
 
-  async function handleSave() {
+  const [step, setStep] = useState<1 | 2>(1);
+  const [selectedCustomerId, setSelectedCustomerId] = useState(
+    params.customerId ?? '',
+  );
+  const [pickerOpen, setPickerOpen] = useState(!params.customerId);
+  const [pickerSearch, setPickerSearch] = useState('');
+
+  const [amountStr, setAmountStr] = useState('');
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [showOtherNote, setShowOtherNote] = useState(false);
+  const [customNote, setCustomNote] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash');
+  const [paymentRef, setPaymentRef] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const selectedCustomer = useMemo(
+    () =>
+      customers.find((c) => c.id === selectedCustomerId) ??
+      (customers.length > 0 && !params.customerId ? customers[0] : undefined),
+    [customers, selectedCustomerId, params.customerId],
+  );
+
+  const effectiveCustomerId = selectedCustomer?.id ?? selectedCustomerId;
+  const customerName =
+    selectedCustomer?.name ?? params.customerName ?? 'Select customer';
+  const firstName = getFirstName(customerName);
+  const currentOwedPesewas = selectedCustomer?.balancePesewas ?? 0;
+
+  const amountPesewas = useMemo(() => {
+    const parsed = Number.parseFloat(amountStr);
+    if (!Number.isFinite(parsed) || parsed <= 0) return 0;
+    return Math.round(parsed * 100);
+  }, [amountStr]);
+
+  const projectedBalancePesewas = isCredit
+    ? currentOwedPesewas + amountPesewas
+    : Math.max(0, currentOwedPesewas - amountPesewas);
+
+  const filteredCustomers = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q),
+    );
+  }, [customers, pickerSearch]);
+
+  const topProducts = useMemo(
+    () => products.filter((p) => p.inStock).slice(0, 5),
+    [products],
+  );
+
+  const selectedProducts = useMemo(
+    () => topProducts.filter((p) => selectedProductIds.includes(p.id)),
+    [topProducts, selectedProductIds],
+  );
+
+  const selectedProductsTotal = useMemo(
+    () => selectedProducts.reduce((sum, p) => sum + p.pricePesewas, 0),
+    [selectedProducts],
+  );
+
+  function toggleProduct(id: string) {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedProductIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }
+
+  function handleNext() {
     setError(null);
-    const parsed = Number.parseFloat(amountGhs);
-    if (!customerId) {
-      setError('Select a customer first.');
+    if (!effectiveCustomerId) {
+      setPickerOpen(true);
       return;
     }
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('Enter a valid amount in GH₵.');
+    if (amountPesewas <= 0) {
+      setError('Enter an amount greater than GH₵ 0.00.');
       return;
+    }
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setStep(2);
+  }
+
+  async function handleSave() {
+    setError(null);
+    if (!effectiveCustomerId || amountPesewas <= 0) {
+      setError('Select a customer and enter an amount.');
+      return;
+    }
+
+    let finalNote: string | undefined;
+    if (isCredit) {
+      const parts: string[] = [];
+      if (selectedProducts.length > 0) {
+        parts.push(selectedProducts.map((p) => p.name).join(', '));
+      }
+      if (customNote.trim()) {
+        parts.push(customNote.trim());
+      }
+      finalNote = parts.length > 0 ? parts.join(' · ') : undefined;
+    } else {
+      const refText = paymentRef.trim();
+      if (paymentMethod === 'Cash') {
+        finalNote = refText || undefined;
+      } else {
+        finalNote = refText
+          ? `${paymentMethod} · Ref ${refText}`
+          : `Paid by ${paymentMethod}`;
+      }
     }
 
     try {
       const res = await recordEntry.mutateAsync({
-        customerId,
+        customerId: effectiveCustomerId,
         type: mode,
-        amountPesewas: Math.round(parsed * 100),
-        note: note.trim() || undefined,
+        amountPesewas,
+        note: finalNote,
       });
+
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
       if (res.queuedOffline) {
         Alert.alert(
           'Saved offline',
-          'No internet right now. This entry is queued and will sync automatically.',
+          'No internet right now. This entry is saved on your phone and will sync automatically.',
         );
       }
       router.back();
     } catch (err) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setError(
         err instanceof MobileApiError
           ? err.message
@@ -80,287 +216,920 @@ export default function QuickEntryModal() {
     }
   }
 
+  const allOwedGhs = (currentOwedPesewas / 100).toFixed(2);
+  const paymentQuickChips: Array<{ label: string; value: string }> = [
+    ...(currentOwedPesewas > 0
+      ? [{ label: `All: ${allOwedGhs}`, value: allOwedGhs }]
+      : []),
+    { label: '100', value: '100' },
+    { label: '50', value: '50' },
+    { label: '20', value: '20' },
+  ];
+
+  const isOverdue = selectedCustomer?.status === 'overdue';
+
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.title}>
-          {mode === 'CREDIT' ? 'Add credit' : 'Record cash payment'}
-        </Text>
-        <Pressable onPress={() => router.back()} style={styles.closeBtn}>
-          <X size={22} color={colors.textPrimary} />
-        </Pressable>
+      {/* Sheet Drag Handle */}
+      <View style={styles.handleWrap}>
+        <View style={styles.handle} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
-        {/* Mode Switch */}
-        <View style={styles.segment}>
+      {/* Top Bar — Figma 55:2489 & 55:2556 */}
+      <View style={styles.topBar}>
+        {step === 1 ? (
           <Pressable
-            style={[styles.segBtn, mode === 'CREDIT' && styles.segBtnActive]}
-            onPress={() => setMode('CREDIT')}
+            onPress={() => router.back()}
+            style={styles.topLeftBtn}
+            accessibilityLabel="Cancel"
           >
-            <Text
+            <X size={20} color={colors.bgBrand} />
+            <Text style={styles.topLeftText}>Cancel</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => {
+              setError(null);
+              setStep(1);
+            }}
+            style={styles.topLeftBtn}
+            accessibilityLabel="Back to amount"
+          >
+            <ArrowLeft size={20} color={colors.bgBrand} />
+            <Text style={styles.topLeftText}>Back</Text>
+          </Pressable>
+        )}
+
+        <View style={styles.stepPill}>
+          <Text style={styles.stepPillText}>Step {step} of 2</Text>
+        </View>
+      </View>
+
+      {step === 1 ? (
+        <View style={styles.step1Wrap}>
+          {/* Customer Row */}
+          <Pressable
+            onPress={() => setPickerOpen(true)}
+            style={styles.customerHeader}
+          >
+            <View
               style={[
-                styles.segText,
-                mode === 'CREDIT' && styles.segTextActive,
+                styles.avatar,
+                { backgroundColor: isOverdue ? '#FBEAE8' : '#EAF3EE' },
               ]}
             >
-              Add credit
-            </Text>
+              <Text
+                style={[
+                  styles.avatarText,
+                  { color: isOverdue ? colors.textDanger : colors.bgBrand },
+                ]}
+              >
+                {getInitials(customerName)}
+              </Text>
+            </View>
+            <View style={styles.customerMeta}>
+              <Text style={styles.customerName} numberOfLines={1}>
+                {customerName}
+              </Text>
+              <Text style={styles.customerOwed}>
+                Owes {formatMoney(currentOwedPesewas)}
+              </Text>
+            </View>
+            {!params.customerId && (
+              <View style={styles.changePill}>
+                <Text style={styles.changeText}>Change</Text>
+                <ChevronDown size={14} color={colors.bgBrand} />
+              </View>
+            )}
           </Pressable>
+
+          {/* Heading */}
+          <Text style={styles.heading}>
+            {isCredit
+              ? `How much did ${firstName} take?`
+              : `How much did ${firstName} pay?`}
+          </Text>
+
+          {/* Big Money Display Box — Figma 55:2489 */}
+          <View style={styles.amountBox}>
+            <Text style={styles.currencyPrefix}>GH₵</Text>
+            <Text style={styles.amountValue}>
+              {amountStr || '0.00'}
+            </Text>
+            <View style={styles.cursorBar} />
+          </View>
+
+          {/* Quick Payment Chips — Figma 63:2432 */}
+          {!isCredit && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.quickChipsRow}
+            >
+              {paymentQuickChips.map((chip) => {
+                const active = amountStr === chip.value;
+                return (
+                  <Pressable
+                    key={chip.label}
+                    onPress={() => {
+                      void Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light,
+                      );
+                      setAmountStr(chip.value);
+                    }}
+                    style={[
+                      styles.quickChip,
+                      active && styles.quickChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.quickChipText,
+                        active && styles.quickChipTextActive,
+                      ]}
+                    >
+                      {chip.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+
+          {/* Live Balance Preview */}
+          <Text style={styles.afterPreview}>
+            After this, {firstName} will owe{' '}
+            <Text style={styles.afterPreviewBold}>
+              {formatMoney(projectedBalancePesewas)}
+            </Text>
+          </Text>
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+          <View style={styles.spacer} />
+
+          {/* Native MoneyKeypad */}
+          <MoneyKeypad value={amountStr} onChange={setAmountStr} />
+
+          {/* Next CTA */}
           <Pressable
             style={[
-              styles.segBtn,
-              mode === 'PAYMENT_CASH' && styles.segBtnActive,
+              styles.nextBtn,
+              amountPesewas <= 0 && styles.btnDisabled,
             ]}
-            onPress={() => setMode('PAYMENT_CASH')}
+            disabled={amountPesewas <= 0}
+            onPress={handleNext}
           >
-            <Text
-              style={[
-                styles.segText,
-                mode === 'PAYMENT_CASH' && styles.segTextActive,
-              ]}
-            >
-              Record payment
-            </Text>
+            <Text style={styles.nextBtnText}>Next</Text>
           </Pressable>
         </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.step2Body}>
+          {isCredit ? (
+            <>
+              {/* Step 2 Credit — Figma 55:2556 */}
+              <View style={styles.titles}>
+                <Text style={styles.heading}>
+                  What did {firstName} take?
+                </Text>
+                <Text style={styles.subtitle}>
+                  You can skip this. Tap the items they took.
+                </Text>
+              </View>
 
-        {/* Amount Input */}
-        <Text style={styles.label}>Amount (GH₵)</Text>
-        <TextInput
-          style={styles.amountInput}
-          value={amountGhs}
-          onChangeText={setAmountGhs}
-          placeholder="0.00"
-          placeholderTextColor="#9CA39B"
-          keyboardType="decimal-pad"
-          autoFocus
-        />
+              {topProducts.length > 0 && (
+                <View style={styles.productGrid}>
+                  {topProducts.map((p) => {
+                    const active = selectedProductIds.includes(p.id);
+                    return (
+                      <Pressable
+                        key={p.id}
+                        onPress={() => toggleProduct(p.id)}
+                        style={[
+                          styles.productTile,
+                          active && styles.productTileActive,
+                        ]}
+                      >
+                        {active && (
+                          <View style={styles.tileCheckBadge}>
+                            <Check size={12} color="#F6F0E4" />
+                          </View>
+                        )}
+                        <ShoppingBag
+                          size={22}
+                          color={active ? colors.bgBrand : colors.textPrimary}
+                          strokeWidth={1.8}
+                        />
+                        <Text style={styles.productName} numberOfLines={1}>
+                          {p.name}
+                        </Text>
+                        <Text style={styles.productPrice}>
+                          {formatMoney(p.pricePesewas)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
 
-        <View style={styles.chips}>
-          {QUICK_AMOUNTS.map((amt) => (
-            <Pressable
-              key={amt}
-              style={styles.chip}
-              onPress={() => setAmountGhs(String(amt))}
-            >
-              <Text style={styles.chipText}>GH₵ {amt}</Text>
-            </Pressable>
-          ))}
-        </View>
+                  <Pressable
+                    onPress={() => setShowOtherNote((v) => !v)}
+                    style={[
+                      styles.productTile,
+                      styles.otherTile,
+                      showOtherNote && styles.productTileActive,
+                    ]}
+                  >
+                    <Plus size={22} color={colors.textPrimary} />
+                    <Text style={styles.productName}>Other</Text>
+                    <Text style={styles.productPrice}>Type it</Text>
+                  </Pressable>
+                </View>
+              )}
 
-        {/* Customer picker */}
-        <Text style={styles.label}>Customer</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.customerPills}
-        >
-          {customers.map((c) => {
-            const active = customerId === c.id;
-            return (
-              <Pressable
-                key={c.id}
-                style={[styles.custPill, active && styles.custPillActive]}
-                onPress={() => setCustomerId(c.id)}
-              >
+              {selectedProducts.length > 0 && (
+                <View style={styles.matchRow}>
+                  <Check size={16} color={colors.bgBrand} />
+                  <Text style={styles.matchText}>
+                    {selectedProducts.map((p) => p.name).join(' + ')} ={' '}
+                    {formatMoney(selectedProductsTotal)}
+                    {selectedProductsTotal === amountPesewas
+                      ? '. Matches the amount.'
+                      : '.'}
+                  </Text>
+                </View>
+              )}
+
+              {(showOtherNote || topProducts.length === 0) && (
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>
+                    Items or note{' '}
+                    <Text style={styles.fieldOptional}>You can skip this</Text>
+                  </Text>
+                  <TextInput
+                    style={styles.textInput}
+                    value={customNote}
+                    onChangeText={setCustomNote}
+                    placeholder="e.g. Rice, cooking oil, bread"
+                    placeholderTextColor="#9CA39B"
+                  />
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Step 2 Payment — Figma 63:2505 */}
+              <Text style={styles.heading}>How did {firstName} pay?</Text>
+
+              <View style={styles.methodRow}>
+                {(
+                  [
+                    { key: 'Cash', label: 'Cash', Icon: Banknote },
+                    { key: 'MoMo', label: 'MoMo', Icon: Smartphone },
+                    { key: 'Bank', label: 'Bank', Icon: Landmark },
+                  ] as const
+                ).map(({ key, label, Icon }) => {
+                  const active = paymentMethod === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => {
+                        void Haptics.impactAsync(
+                          Haptics.ImpactFeedbackStyle.Light,
+                        );
+                        setPaymentMethod(key);
+                      }}
+                      style={[
+                        styles.methodTile,
+                        active && styles.methodTileActive,
+                      ]}
+                    >
+                      <Icon
+                        size={24}
+                        color={active ? colors.bgBrand : colors.textPrimary}
+                        strokeWidth={1.8}
+                      />
+                      <Text style={styles.methodLabel}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>
+                  {paymentMethod === 'MoMo'
+                    ? 'MoMo reference '
+                    : paymentMethod === 'Bank'
+                      ? 'Bank reference '
+                      : 'Note '}
+                  <Text style={styles.fieldOptional}>You can skip this</Text>
+                </Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={paymentRef}
+                  onChangeText={setPaymentRef}
+                  placeholder={
+                    paymentMethod === 'MoMo'
+                      ? '4471 2290 18'
+                      : 'Optional note'
+                  }
+                  placeholderTextColor="#9CA39B"
+                />
+                {paymentMethod === 'MoMo' && (
+                  <Text style={styles.fieldHelper}>
+                    Find it in the MoMo SMS {firstName} got
+                  </Text>
+                )}
+              </View>
+            </>
+          )}
+
+          {/* Check Before You Save Card — Figma 55:2556 & 63:2505 */}
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryOverline}>CHECK BEFORE YOU SAVE</Text>
+
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>
+                {isCredit ? `${firstName} took` : `${firstName} paid`}
+              </Text>
+              <Text style={styles.summaryValue}>
+                {formatMoney(amountPesewas)}
+              </Text>
+            </View>
+
+            {!isCredit && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>By</Text>
+                <Text style={styles.summaryValue}>{paymentMethod}</Text>
+              </View>
+            )}
+
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Date</Text>
+              <Text style={styles.summaryValue}>{formatTodayLabel()}</Text>
+            </View>
+
+            <View style={styles.summaryDivider} />
+
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryTotalLabel}>
+                {firstName} will owe
+              </Text>
+              <Text style={styles.summaryTotalValue}>
+                {formatMoney(projectedBalancePesewas)}
+              </Text>
+            </View>
+          </View>
+
+          {/* Overdue Soft Warning — Figma 55:2556 */}
+          {isCredit && isOverdue && (
+            <View style={styles.overdueWarn}>
+              <Clock size={18} color={colors.textWarning} />
+              <View style={styles.overdueWarnTextWrap}>
+                <Text style={styles.overdueWarnTitle}>
+                  {firstName} still owes {formatMoney(currentOwedPesewas)}
+                </Text>
+                <Text style={styles.overdueWarnSub}>
+                  You can still save this. Maybe remind them today.
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* SMS Notice */}
+          <View style={styles.smsNotice}>
+            <MessageCircle size={16} color={colors.textSecondary} />
+            <Text style={styles.smsNoticeText}>
+              {isCredit
+                ? `${firstName} gets an SMS with their new total.`
+                : `${firstName} gets an SMS receipt.`}
+            </Text>
+          </View>
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+          {/* Final Save CTA */}
+          <Pressable
+            style={[
+              styles.saveBtn,
+              isCredit ? styles.saveCreditBtn : styles.savePayBtn,
+              recordEntry.isPending && styles.btnDisabled,
+            ]}
+            disabled={recordEntry.isPending}
+            onPress={() => void handleSave()}
+          >
+            {recordEntry.isPending ? (
+              <ActivityIndicator
+                color={isCredit ? colors.bgBrandStrong : '#F6F0E4'}
+              />
+            ) : (
+              <View style={styles.saveBtnInner}>
+                <Check
+                  size={18}
+                  color={isCredit ? colors.bgBrandStrong : '#F6F0E4'}
+                />
                 <Text
                   style={[
-                    styles.custPillText,
-                    active && styles.custPillTextActive,
+                    styles.saveBtnText,
+                    !isCredit && styles.saveBtnTextLight,
                   ]}
                 >
-                  {c.name}
+                  {isCredit
+                    ? `Save to ${firstName}\u2019s book`
+                    : 'Save payment'}
                 </Text>
-              </Pressable>
-            );
-          })}
+              </View>
+            )}
+          </Pressable>
         </ScrollView>
+      )}
 
-        {/* Note */}
-        <Text style={styles.label}>Note (optional)</Text>
-        <TextInput
-          style={styles.noteInput}
-          value={note}
-          onChangeText={setNote}
-          placeholder="e.g. 2 bags rice, cooking oil"
-          placeholderTextColor="#9CA39B"
-        />
+      {/* Customer Picker Sheet */}
+      <ActionSheet
+        visible={pickerOpen}
+        title="Who is this for?"
+        description="Pick a customer from your book."
+        onClose={() => setPickerOpen(false)}
+      >
+        <View style={styles.pickerContent}>
+          <View style={styles.pickerSearchBox}>
+            <Search size={17} color={colors.textSecondary} />
+            <TextInput
+              style={styles.pickerSearchInput}
+              value={pickerSearch}
+              onChangeText={setPickerSearch}
+              placeholder="Search name or phone..."
+              placeholderTextColor="#9CA39B"
+            />
+          </View>
 
-        {error && <Text style={styles.errorText}>{error}</Text>}
-
-        <Pressable
-          style={[
-            styles.saveBtn,
-            mode === 'CREDIT' ? styles.saveCredit : styles.savePay,
-            recordEntry.isPending && styles.btnDisabled,
-          ]}
-          disabled={recordEntry.isPending}
-          onPress={() => void handleSave()}
-        >
-          {recordEntry.isPending ? (
-            <ActivityIndicator color={colors.bgBrandStrong} />
-          ) : (
-            <Text
-              style={[
-                styles.saveBtnText,
-                mode === 'PAYMENT_CASH' && { color: '#F6F0E4' },
-              ]}
-            >
-              {mode === 'CREDIT' ? 'Save credit' : 'Save payment'}
-            </Text>
-          )}
-        </Pressable>
-      </ScrollView>
+          <ScrollView style={styles.pickerList}>
+            {filteredCustomers.map((c) => {
+              const active = c.id === effectiveCustomerId;
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => {
+                    setSelectedCustomerId(c.id);
+                    setPickerOpen(false);
+                  }}
+                  style={[styles.pickerRow, active && styles.pickerRowActive]}
+                >
+                  <View style={styles.pickerRowInfo}>
+                    <Text style={styles.pickerRowName}>{c.name}</Text>
+                    <Text style={styles.pickerRowSub}>
+                      Owes {formatMoney(c.balancePesewas)}
+                    </Text>
+                  </View>
+                  {active && <Check size={18} color={colors.bgBrand} />}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </ActionSheet>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bgCanvas },
-  header: {
+  handleWrap: {
+    alignItems: 'center',
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#C5BCAE',
+  },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderDefault,
+    paddingVertical: 10,
   },
-  title: {
-    fontSize: 20,
-    fontFamily: 'Manrope_800ExtraBold',
-    color: colors.textPrimary,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: {
-    padding: spacing.md,
-    gap: 14,
-  },
-  segment: {
+  topLeftBtn: {
     flexDirection: 'row',
-    backgroundColor: '#ECE4D3',
-    borderRadius: radii.md,
-    padding: 4,
-    gap: 4,
-  },
-  segBtn: {
-    flex: 1,
-    height: 40,
-    borderRadius: radii.sm,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
   },
-  segBtnActive: {
-    backgroundColor: colors.white,
+  topLeftText: {
+    fontSize: 15,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.bgBrand,
   },
-  segText: {
-    fontSize: 14,
+  stepPill: {
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radii.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  stepPillText: {
+    fontSize: 13,
     fontFamily: 'Manrope_600SemiBold',
     color: colors.textSecondary,
   },
-  segTextActive: {
-    color: colors.textPrimary,
+  step1Wrap: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    gap: 14,
+  },
+  customerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: 15,
     fontFamily: 'Manrope_700Bold',
   },
-  label: {
-    fontSize: 13.5,
+  customerMeta: { flex: 1 },
+  customerName: {
+    fontSize: 16,
     fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
-    marginTop: 4,
   },
-  amountInput: {
-    height: 62,
-    borderRadius: radii.md,
+  customerOwed: {
+    fontSize: 13,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
+  },
+  changePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.bgBrandSubtle,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+  },
+  changeText: {
+    fontSize: 12.5,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.bgBrand,
+  },
+  heading: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+  },
+  amountBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 82,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: colors.borderFocus,
-    backgroundColor: colors.white,
-    paddingHorizontal: 16,
-    fontSize: 28,
-    fontFamily: 'Manrope_800ExtraBold',
-    color: colors.textPrimary,
-  },
-  chips: {
-    flexDirection: 'row',
+    backgroundColor: colors.bgSurface,
+    paddingHorizontal: 20,
     gap: 8,
   },
-  chip: {
-    flex: 1,
-    height: 38,
+  currencyPrefix: {
+    fontSize: 22,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textTertiary,
+  },
+  amountValue: {
+    fontSize: 36,
+    fontFamily: 'Manrope_800ExtraBold',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.8,
+  },
+  cursorBar: {
+    width: 2.5,
+    height: 36,
+    borderRadius: 2,
+    backgroundColor: colors.bgBrand,
+  },
+  quickChipsRow: {
+    gap: 8,
+  },
+  quickChip: {
+    height: 40,
+    paddingHorizontal: 16,
     borderRadius: radii.pill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.bgSurface,
     borderWidth: 1,
     borderColor: colors.borderDefault,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: {
-    fontSize: 13,
-    fontFamily: 'Manrope_700Bold',
-    color: colors.textPrimary,
-  },
-  customerPills: {
-    gap: 8,
-    paddingVertical: 4,
-  },
-  custPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radii.pill,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.borderDefault,
-  },
-  custPillActive: {
+  quickChipActive: {
     backgroundColor: colors.bgBrand,
     borderColor: colors.bgBrand,
   },
-  custPillText: {
+  quickChipText: {
     fontSize: 14,
     fontFamily: 'Manrope_600SemiBold',
     color: colors.textPrimary,
   },
-  custPillTextActive: {
+  quickChipTextActive: {
     color: '#F6F0E4',
   },
-  noteInput: {
-    height: 48,
+  afterPreview: {
+    fontSize: 14.5,
     fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  afterPreviewBold: {
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+  },
+  spacer: { flex: 1 },
+  nextBtn: {
+    height: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgBrand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextBtnText: {
+    fontSize: 15.5,
+    fontFamily: 'Manrope_700Bold',
+    color: '#F6F0E4',
+  },
+  step2Body: {
+    paddingHorizontal: spacing.md,
+    paddingTop: 6,
+    paddingBottom: 32,
+    gap: 16,
+  },
+  titles: { gap: 4 },
+  subtitle: {
+    fontSize: 14.5,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  productGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  productTile: {
+    width: '31%',
+    minHeight: 92,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.bgSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
+    gap: 4,
+  },
+  productTileActive: {
+    backgroundColor: colors.bgBrandSubtle,
+    borderWidth: 2,
+    borderColor: colors.bgBrand,
+  },
+  otherTile: {
+    borderStyle: 'dashed',
+  },
+  tileCheckBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.bgBrand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productName: {
+    fontSize: 13.5,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  productPrice: {
+    fontSize: 12,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
+  },
+  matchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  matchText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.bgBrand,
+  },
+  methodRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  methodTile: {
+    flex: 1,
+    height: 88,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.bgSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  methodTileActive: {
+    backgroundColor: colors.bgBrandSubtle,
+    borderWidth: 2,
+    borderColor: colors.bgBrand,
+  },
+  methodLabel: {
+    fontSize: 14.5,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textPrimary,
+  },
+  field: { gap: 6 },
+  fieldLabel: {
+    fontSize: 14.5,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textPrimary,
+  },
+  fieldOptional: {
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textTertiary,
+  },
+  textInput: {
+    height: 50,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.borderDefault,
-    backgroundColor: colors.white,
+    backgroundColor: colors.bgSurface,
     paddingHorizontal: 14,
-    fontSize: 15,
+    fontSize: 15.5,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textPrimary,
   },
+  fieldHelper: {
+    fontSize: 13,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  summaryCard: {
+    backgroundColor: colors.bgSubtle,
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+  },
+  summaryOverline: {
+    fontSize: 12,
+    fontFamily: 'Manrope_700Bold',
+    letterSpacing: 0.7,
+    color: colors.textSecondary,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  summaryLabel: {
+    fontSize: 14.5,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  summaryValue: {
+    fontSize: 15,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: colors.borderDefault,
+    marginVertical: 2,
+  },
+  summaryTotalLabel: {
+    fontSize: 15.5,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+  },
+  summaryTotalValue: {
+    fontSize: 17,
+    fontFamily: 'Manrope_800ExtraBold',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  overdueWarn: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: colors.bgAccentSubtle,
+    borderRadius: 14,
+    padding: 14,
+  },
+  overdueWarnTextWrap: { flex: 1, gap: 2 },
+  overdueWarnTitle: {
+    fontSize: 14,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textWarning,
+  },
+  overdueWarnSub: {
+    fontSize: 13,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  smsNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  smsNoticeText: {
+    fontSize: 13.5,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
   errorText: {
-    color: colors.textDanger,
     fontSize: 13.5,
     fontFamily: 'Manrope_600SemiBold',
+    color: colors.textDanger,
   },
   saveBtn: {
-    marginTop: 12,
     height: 52,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveCredit: {
+  saveCreditBtn: {
     backgroundColor: colors.bgAccent,
   },
-  savePay: {
+  savePayBtn: {
     backgroundColor: colors.bgBrand,
   },
-  btnDisabled: { opacity: 0.6 },
+  saveBtnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   saveBtnText: {
-    fontSize: 16,
-    fontFamily: 'Manrope_800ExtraBold',
+    fontSize: 15.5,
+    fontFamily: 'Manrope_700Bold',
     color: colors.bgBrandStrong,
+  },
+  saveBtnTextLight: {
+    color: '#F6F0E4',
+  },
+  btnDisabled: { opacity: 0.5 },
+  pickerContent: {
+    gap: 12,
+    maxHeight: 380,
+  },
+  pickerSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 46,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    backgroundColor: colors.white,
+    paddingHorizontal: 12,
+  },
+  pickerSearchInput: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textPrimary,
+  },
+  pickerList: {
+    maxHeight: 300,
+  },
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: radii.md,
+  },
+  pickerRowActive: {
+    backgroundColor: colors.bgBrandSubtle,
+  },
+  pickerRowInfo: { gap: 2 },
+  pickerRowName: {
+    fontSize: 15,
+    fontFamily: 'Manrope_600SemiBold',
+    color: colors.textPrimary,
+  },
+  pickerRowSub: {
+    fontSize: 13,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
   },
 });
