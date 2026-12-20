@@ -29,7 +29,7 @@
 - **Scope:** Overdue-first customer list, Home summary ("Owed to you", Overdue, Due soon, Paid this week), `expo-contacts` native phonebook import, Customer detail + WhatsApp/SMS portal link share.
 
 ## `M58` — Fast Credit / Cash Payment Recording (Offline-First) & Reversals
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Scope:** 3-tap "+ Give Credit" and "Record Payment" sheets writing instantly to SQLite outbox with optimistic balance updates + sync indicator, plus entry reversal.
 
 ## `M59` — Products (Camera/R2 Upload), Credit Orders, Reminders & EAS Android APK Build

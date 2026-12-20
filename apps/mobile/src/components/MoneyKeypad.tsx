@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Delete } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/src/theme/tokens';
 
@@ -69,7 +69,10 @@ export function MoneyKeypad({
                 ]}
               >
                 {isBack ? (
-                  <Delete size={22} color={colors.textPrimary} />
+                  <View style={styles.deleteWrap}>
+                    <ArrowLeft size={18} color={colors.textPrimary} />
+                    <Text style={styles.deleteLabel}>Delete</Text>
+                  </View>
                 ) : (
                   <Text style={styles.keyText}>{key}</Text>
                 )}
@@ -108,5 +111,15 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: 'Manrope_700Bold',
     color: colors.textPrimary,
+  },
+  deleteWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  deleteLabel: {
+    fontSize: 12,
+    fontFamily: 'Manrope_500Medium',
+    color: colors.textSecondary,
   },
 });
