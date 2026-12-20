@@ -13,7 +13,7 @@
  *   --speaker=female      Khaya AI speaker_id (female | male_low | male_high, default: female)
  *   --fallback-gemini-twi Use Gemini TTS for Twi if KHAYA_API_KEY is not set
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 type VoiceLanguage = 'en' | 'tw' | 'ee' | 'gaa';
@@ -81,7 +81,20 @@ const requestedLangs = new Set<VoiceLanguage>(
         ))
     : ['en', 'tw', 'ee', 'gaa'],
 );
-const fallbackGeminiTwi = args.includes('--fallback-gemini-twi');
+const clipArg = args.find((a) => a.startsWith('--clips='))?.split('=')[1];
+const requestedClips = clipArg
+  ? new Set<VoiceClipId>(
+      clipArg
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s): s is VoiceClipId =>
+          ['welcome', 'shop', 'momo', 'customers', 'ready'].includes(s),
+        ),
+    )
+  : null;
+const fallbackGeminiTwi =
+  args.includes('--fallback-gemini-twi') || args.includes('--gemini-twi');
+const preferGeminiTwi = args.includes('--gemini-twi');
 
 function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1): Buffer {
   const header = Buffer.alloc(44);
@@ -116,63 +129,72 @@ async function synthesizeGemini(
   const direction =
     lang === 'en'
       ? `Speak warmly, clearly, and at a calm pace in a friendly Ghanaian English accent: ${text}`
-      : `Speak warmly and clearly in natural Asante Twi (Akan): ${text}`;
+      : `Speak with a warm, smiling, welcoming Ghanaian voice in natural, everyday Asante Twi (Akan) at a calm, friendly pace: ${text}`;
 
   const url =
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent';
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': GEMINI_API_KEY,
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: direction }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: voiceArg },
+  let lastErr: Error | null = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': GEMINI_API_KEY,
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: direction }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voiceArg },
+            },
           },
         },
-      },
-    }),
-  });
+      }),
+    });
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Gemini TTS failed (${res.status}): ${body}`);
+    if (!res.ok) {
+      const body = await res.text();
+      lastErr = new Error(`Gemini TTS failed (${res.status}): ${body}`);
+      continue;
+    }
+
+    const json = (await res.json()) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            inlineData?: { mimeType?: string; data?: string };
+          }>;
+        };
+      }>;
+    };
+
+    const part = json.candidates?.[0]?.content?.parts?.find(
+      (p) => p.inlineData?.data,
+    )?.inlineData;
+    if (!part?.data) {
+      lastErr = new Error('Gemini TTS returned no inline audio data.');
+      continue;
+    }
+
+    const raw = Buffer.from(part.data, 'base64');
+    const mime = (part.mimeType || '').toLowerCase();
+
+    if (mime.includes('mpeg') || mime.includes('mp3')) {
+      return { ext: 'mp3', data: raw };
+    }
+    if (mime.includes('wav')) {
+      return { ext: 'wav', data: raw };
+    }
+
+    const rateMatch = mime.match(/rate=(\d+)/);
+    const sampleRate = rateMatch ? Number.parseInt(rateMatch[1], 10) : 24000;
+    return { ext: 'wav', data: pcmToWav(raw, sampleRate, 1) };
   }
 
-  const json = (await res.json()) as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{
-          inlineData?: { mimeType?: string; data?: string };
-        }>;
-      };
-    }>;
-  };
-
-  const part = json.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-  if (!part?.data) {
-    throw new Error('Gemini TTS returned no inline audio data.');
-  }
-
-  const raw = Buffer.from(part.data, 'base64');
-  const mime = (part.mimeType || '').toLowerCase();
-
-  if (mime.includes('mpeg') || mime.includes('mp3')) {
-    return { ext: 'mp3', data: raw };
-  }
-  if (mime.includes('wav')) {
-    return { ext: 'wav', data: raw };
-  }
-
-  const rateMatch = mime.match(/rate=(\d+)/);
-  const sampleRate = rateMatch ? Number.parseInt(rateMatch[1], 10) : 24000;
-  return { ext: 'wav', data: pcmToWav(raw, sampleRate, 1) };
+  throw lastErr ?? new Error('Gemini TTS failed after 3 attempts.');
 }
 
 async function synthesizeKhaya(
@@ -267,7 +289,9 @@ async function main() {
     mkdirSync(join(AUDIO_DIR, dir), { recursive: true });
   }
 
-  const clipIds = Object.keys(CLIPS) as VoiceClipId[];
+  const clipIds = (Object.keys(CLIPS) as VoiceClipId[]).filter(
+    (id) => !requestedClips || requestedClips.has(id),
+  );
 
   for (const id of clipIds) {
     if (requestedLangs.has('en') && GEMINI_API_KEY) {
@@ -280,7 +304,15 @@ async function main() {
 
     for (const lang of ['tw', 'ee', 'gaa'] as const) {
       if (!requestedLangs.has(lang)) continue;
-      if (KHAYA_API_KEY) {
+      if (lang === 'tw' && preferGeminiTwi && GEMINI_API_KEY) {
+        console.log(`[TW · Gemini] Generating ${id}...`);
+        const { ext, data } = await synthesizeGemini(CLIPS[id].tw, 'tw');
+        const oldMp3 = join(AUDIO_DIR, 'tw', `${id}.mp3`);
+        if (ext === 'wav' && existsSync(oldMp3)) unlinkSync(oldMp3);
+        const outPath = join(AUDIO_DIR, 'tw', `${id}.${ext}`);
+        writeFileSync(outPath, data);
+        console.log(`  -> saved ${outPath} (${data.length} bytes)`);
+      } else if (KHAYA_API_KEY) {
         console.log(`[${lang.toUpperCase()} · Khaya AI] Generating ${id}...`);
         const data = await synthesizeKhaya(CLIPS[id][lang], lang);
         const outPath = join(AUDIO_DIR, lang, `${id}.mp3`);
