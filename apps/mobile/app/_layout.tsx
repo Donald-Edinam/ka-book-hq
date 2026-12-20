@@ -77,7 +77,12 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <QueryClientProvider client={queryClient}>
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: '#F6F0E4' },
+          }}
+        >
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="auth/welcome" />
           <Stack.Screen name="auth/phone" />
