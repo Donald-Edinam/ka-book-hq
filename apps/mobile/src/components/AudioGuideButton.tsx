@@ -1,16 +1,13 @@
 import {
   type AudioSource,
+  setAudioModeAsync,
   useAudioPlayer,
   useAudioPlayerStatus,
 } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
-import {
-  Play,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-} from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import * as Speech from 'expo-speech';
+import { Play, RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   VOICE_CLIPS,
@@ -24,6 +21,15 @@ import {
 } from '@/src/lib/onboardingVoice';
 import { colors } from '@/src/theme/tokens';
 
+let audioModeConfigured = false;
+function ensureAudioMode() {
+  if (audioModeConfigured) return;
+  audioModeConfigured = true;
+  void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {
+    // Best-effort audio session config
+  });
+}
+
 export interface AudioGuideButtonProps {
   clipId: VoiceClipId;
   language?: VoiceLanguage;
@@ -36,81 +42,107 @@ export interface AudioGuideButtonProps {
 export function AudioGuideButton({
   clipId,
   language: propLanguage,
-  source = null,
+  source: propSource = null,
   muted: controlledMuted,
   onMuteChange,
   autoPlay = false,
 }: AudioGuideButtonProps) {
   const [sharedPrefs, setSharedPrefs] = useState(getOnboardingVoicePrefs);
-  const [simulatedPlaying, setSimulatedPlaying] = useState(false);
+  const [ttsSpeaking, setTtsSpeaking] = useState(false);
 
-  useEffect(() => subscribeOnboardingVoicePrefs(setSharedPrefs), []);
+  useEffect(() => {
+    ensureAudioMode();
+    return subscribeOnboardingVoicePrefs(setSharedPrefs);
+  }, []);
 
   const language = propLanguage ?? sharedPrefs.language;
   const muted = controlledMuted ?? sharedPrefs.muted;
 
-  const player = useAudioPlayer(source);
-  const status = useAudioPlayerStatus(player);
-  const isPlaying = !muted && (Boolean(source && status.playing) || simulatedPlaying);
-
   const meta = VOICE_CLIPS[clipId];
   const caption = meta.caption[language];
   const label = meta.label[language];
+  const effectiveSource = propSource ?? meta.source[language];
+
+  const player = useAudioPlayer(effectiveSource);
+  const status = useAudioPlayerStatus(player);
+  const isPlaying =
+    !muted && (Boolean(effectiveSource && status.playing) || ttsSpeaking);
+
+  const speakCaption = useCallback(() => {
+    Speech.stop();
+    setTtsSpeaking(true);
+    Speech.speak(caption, {
+      language: language === 'en' ? 'en-GH' : 'en-GB',
+      rate: 0.94,
+      pitch: 1.0,
+      onStart: () => setTtsSpeaking(true),
+      onDone: () => setTtsSpeaking(false),
+      onStopped: () => setTtsSpeaking(false),
+      onError: () => setTtsSpeaking(false),
+    });
+  }, [caption, language]);
+
+  const stopAll = useCallback(() => {
+    Speech.stop();
+    setTtsSpeaking(false);
+    if (effectiveSource) {
+      player.pause();
+    }
+  }, [effectiveSource, player]);
 
   useEffect(() => {
     if (autoPlay && !muted) {
-      if (source) {
+      if (effectiveSource) {
+        void player.seekTo(0);
         player.play();
       } else {
-        setSimulatedPlaying(true);
-        const timer = setTimeout(() => setSimulatedPlaying(false), 3200);
-        return () => clearTimeout(timer);
+        speakCaption();
       }
     }
     return () => {
-      if (source) {
-        player.pause();
-      }
+      stopAll();
     };
-  }, [autoPlay, source, muted, player]);
-
-  function triggerSimulatedClip() {
-    setSimulatedPlaying(true);
-    setTimeout(() => setSimulatedPlaying(false), 3200);
-  }
+  }, [autoPlay, muted, effectiveSource, player, speakCaption, stopAll]);
 
   function togglePlayPause() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (muted) {
       setOnboardingVoicePrefs({ muted: false });
       onMuteChange?.(false);
-      if (source) {
+      if (effectiveSource) {
         void player.seekTo(0);
         player.play();
       } else {
-        triggerSimulatedClip();
+        speakCaption();
       }
       return;
     }
-    if (!source) {
-      setSimulatedPlaying((prev) => !prev);
+
+    if (effectiveSource) {
+      if (status.playing) {
+        player.pause();
+      } else {
+        player.play();
+      }
       return;
     }
-    if (status.playing) {
-      player.pause();
+
+    if (ttsSpeaking) {
+      Speech.stop();
+      setTtsSpeaking(false);
     } else {
-      player.play();
+      speakCaption();
     }
   }
 
   function handleReplay() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (!source) {
-      triggerSimulatedClip();
-      return;
+    if (effectiveSource) {
+      void player.seekTo(0);
+      player.play();
+    } else {
+      speakCaption();
     }
-    void player.seekTo(0);
-    player.play();
   }
 
   function handleToggleMute() {
@@ -119,10 +151,12 @@ export function AudioGuideButton({
     setOnboardingVoicePrefs({ muted: next });
     onMuteChange?.(next);
     if (next) {
-      setSimulatedPlaying(false);
-      if (source) {
-        player.pause();
-      }
+      stopAll();
+    } else if (effectiveSource) {
+      void player.seekTo(0);
+      player.play();
+    } else {
+      speakCaption();
     }
   }
 
@@ -138,7 +172,10 @@ export function AudioGuideButton({
               ? 'Pause voice guide'
               : 'Play voice guide'
         }
-        style={[styles.iconCircle, muted ? styles.circleMuted : styles.circleAccent]}
+        style={[
+          styles.iconCircle,
+          muted ? styles.circleMuted : styles.circleAccent,
+        ]}
       >
         {muted ? (
           <VolumeX size={20} color={colors.textPrimary} />
