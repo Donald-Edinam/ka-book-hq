@@ -148,6 +148,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   errorText: {

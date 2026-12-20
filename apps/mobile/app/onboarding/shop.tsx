@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14.5,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   field: { gap: 6 },
@@ -203,6 +204,7 @@ const styles = StyleSheet.create({
   },
   inputFocused: {
     height: 52,
+    fontFamily: 'Manrope_500Medium',
     borderRadius: radii.md,
     borderWidth: 2,
     borderColor: colors.borderFocus,
@@ -225,10 +227,12 @@ const styles = StyleSheet.create({
   flexInput: {
     flex: 1,
     fontSize: 16,
+    fontFamily: 'Manrope_500Medium',
     color: colors.textPrimary,
   },
   helper: {
     fontSize: 12.5,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   tiles: {
@@ -252,7 +256,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.bgBrand,
   },
-  tileEmoji: { fontSize: 22 },
+  tileEmoji: { fontSize: 22, fontFamily: 'Manrope_400Regular' },
   tileLabel: {
     fontSize: 13.5,
     fontFamily: 'Manrope_600SemiBold',

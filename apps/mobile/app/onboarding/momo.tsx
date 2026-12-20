@@ -235,6 +235,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14.5,
+    fontFamily: 'Manrope_400Regular',
     lineHeight: 21,
     color: colors.textSecondary,
   },
@@ -258,6 +259,7 @@ const styles = StyleSheet.create({
   flexInput: {
     flex: 1,
     fontSize: 16,
+    fontFamily: 'Manrope_500Medium',
     color: colors.textPrimary,
   },
   networkRow: {
@@ -296,6 +298,7 @@ const styles = StyleSheet.create({
   },
   nameCheckLabel: {
     fontSize: 12.5,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   nameCheckValue: {

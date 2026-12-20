@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
   },
   getStartedText: {
     fontSize: 17,
+    fontFamily: 'Manrope_400Regular',
     lineHeight: 24,
     textAlign: 'center',
   },

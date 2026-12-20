@@ -101,6 +101,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 13.5,
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   closeBtn: {
