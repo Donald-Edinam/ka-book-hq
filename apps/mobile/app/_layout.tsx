@@ -142,6 +142,20 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="orders/[id]"
+            options={{
+              animation: 'ios_from_right',
+              gestureEnabled: true,
+            }}
+          />
+          <Stack.Screen
+            name="settings"
+            options={{
+              animation: 'ios_from_right',
+              gestureEnabled: true,
+            }}
+          />
+          <Stack.Screen
             name="quick-entry"
             options={{
               presentation: 'modal',

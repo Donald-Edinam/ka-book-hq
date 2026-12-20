@@ -1,5 +1,6 @@
 import { formatMoney } from '@ka-book/shared';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { Check, ShoppingBag, X } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -34,6 +35,7 @@ const FILTERS: Array<{ key: FilterKey; label: string }> = [
 ];
 
 export default function OrdersTabScreen() {
+  const router = useRouter();
   const { data: me } = useMobileMe();
   const [filter, setFilter] = useState<FilterKey>('new');
   const [decliningOrder, setDecliningOrder] = useState<MobileOrderItem | null>(
@@ -169,7 +171,10 @@ export default function OrdersTabScreen() {
           renderItem={({ item }) => {
             const isNew = item.status === 'NEW';
             return (
-              <View style={styles.orderCard}>
+              <Pressable
+                onPress={() => router.push(`/orders/${item.id}`)}
+                style={styles.orderCard}
+              >
                 <View style={styles.cardTop}>
                   <View style={styles.cardCust}>
                     <Text style={styles.custName}>{item.customer.name}</Text>
@@ -252,7 +257,7 @@ export default function OrdersTabScreen() {
                     </Pressable>
                   </View>
                 )}
-              </View>
+              </Pressable>
             );
           }}
         />

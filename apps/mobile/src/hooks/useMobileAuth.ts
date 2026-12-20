@@ -19,6 +19,7 @@ export interface MobileShopInfo {
   momoNetwork?: 'MTN' | 'TELECEL' | 'AIRTELTIGO' | null;
   language: string;
   voiceGuide: boolean;
+  creditTermsDays?: number;
 }
 
 export interface MobileOwnerInfo {
@@ -145,6 +146,7 @@ export function useUpdateShop() {
       kind?: string;
       language?: 'en' | 'tw';
       voiceGuide?: boolean;
+      creditTermsDays?: number;
     }) => {
       const { data } = await mobileApi.patch<{ shop: MobileShopInfo }>(
         '/shop',
