@@ -1,12 +1,14 @@
 /**
  * Generates offline bundled voice guide audio clips for Ka Book onboarding:
  *   - English (`en`): Gemini TTS (`gemini-2.5-flash-preview-tts`) with warm Ghanaian English direction
- *   - Twi (`tw`): Khaya AI / GhanaNLP TTS (`https://api.khaya.ai/tts/v1/synthesize`)
+ *   - Twi (`tw`), Ewe (`ee`), Ga (`gaa`): Khaya AI / GhanaNLP TTS (`https://api.khaya.ai/tts/v1/synthesize`)
  *
  * Usage:
- *   GEMINI_API_KEY=... KHAYA_API_KEY=... bun --filter @ka-book/mobile generate:voice
+ *   bun --filter @ka-book/mobile generate:voice
+ *   bun --filter @ka-book/mobile generate:voice --lang=ee,gaa
  *
  * Optional flags:
+ *   --lang=en,tw,ee,gaa   Only generate specific languages (default: all available for provided keys)
  *   --voice=Kore          Gemini prebuilt voice name (default: Kore)
  *   --speaker=female      Khaya AI speaker_id (female | male_low | male_high, default: female)
  *   --fallback-gemini-twi Use Gemini TTS for Twi if KHAYA_API_KEY is not set
@@ -14,29 +16,45 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-type VoiceLanguage = 'en' | 'tw';
+type VoiceLanguage = 'en' | 'tw' | 'ee' | 'gaa';
 type VoiceClipId = 'welcome' | 'shop' | 'momo' | 'customers' | 'ready';
+
+const KHAYA_LANG_MAP: Record<Exclude<VoiceLanguage, 'en'>, string> = {
+  tw: 'twi',
+  ee: 'ewe',
+  gaa: 'gaa',
+};
 
 const CLIPS: Record<VoiceClipId, Record<VoiceLanguage, string>> = {
   welcome: {
     en: "Welcome! Let's set up your book.",
     tw: 'Akwaaba! Ma yɛnhyehyɛ wo nwoma no.',
+    ee: 'Woezɔ! Na míadzra wò agbalẽa ɖo.',
+    gaa: 'Ojekoo! Ha wɔsaa owolo lɛ he.',
   },
   shop: {
     en: 'Type your shop name here. Customers will see it in SMS.',
     tw: 'Kyerɛw wo sotɔɔ din wɔ ha. Adetɔfo bɛhu wɔ SMS mu.',
+    ee: 'Ŋlɔ wò fiase ƒe ŋkɔ ɖe afi sia. Asisiwo akpɔe le SMS me.',
+    gaa: 'Ŋmaa oshɔp lɛ gbɛi yɛ biɛ. Jrayelɔi baana yɛ SMS mli.',
   },
   momo: {
     en: 'Add the MoMo number your customers should pay into.',
     tw: 'Fa MoMo nɔma a adetɔfo bɛtua sika agu mu no to ha.',
+    ee: 'Tsɔ MoMo xɛxlẽdzesi si dzi asisiwo axe ga ɖo la de afi sia.',
+    gaa: 'Okɛ MoMo nɔmba ni jrayelɔi baawo shika yɛ nɔ lɛ afɔ biɛ.',
   },
   customers: {
     en: 'Add a few customers you already give credit to. You can skip this and do it later.',
     tw: 'Fa adetɔfo kakra a wode wɔn ka no ka ho. Wobɛtumi atwa ho ayɛ no akyire.',
+    ee: 'Tsɔ asisi aɖewo siwo nyi fe le gbɔwò kpe ɖe eŋu. Àte ŋu ato esia ŋu ahawɔe emegbe.',
+    gaa: 'Kɛ jrayelɔi fioo ni hiɛ bo nyɔmɔ lɛ afata he. Obaanyɛ oshi enɛ kɛya sɛɛ.',
   },
   ready: {
     en: 'Your book is ready. Tap the green button to see who owes you.',
     tw: 'Wo nwoma no ayɛ krado. Mia bɔten ahabammono no so na hwɛ wɔn a wɔde wo ka.',
+    ee: 'Wò agbalẽa sɔ gbe. Te bɔten gbemu la dzi be nàkpɔ ame siwo nyi fe le gbɔwò.',
+    gaa: 'Owolo lɛ efee klalo. Mia bɔten krɔŋkrɔŋ lɛ nɔ koni ona mɛi ni hiɛ bo nyɔmɔ.',
   },
 };
 
@@ -52,11 +70,19 @@ const voiceArg =
   args.find((a) => a.startsWith('--voice='))?.split('=')[1] || 'Kore';
 const speakerArg =
   args.find((a) => a.startsWith('--speaker='))?.split('=')[1] || 'female';
+const langArg = args.find((a) => a.startsWith('--lang='))?.split('=')[1];
+const requestedLangs = new Set<VoiceLanguage>(
+  langArg
+    ? (langArg
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s): s is VoiceLanguage =>
+          ['en', 'tw', 'ee', 'gaa'].includes(s),
+        ))
+    : ['en', 'tw', 'ee', 'gaa'],
+);
 const fallbackGeminiTwi = args.includes('--fallback-gemini-twi');
 
-/**
- * Wraps raw 16-bit mono PCM (24kHz) returned by Gemini TTS in a standard 44-byte WAV header.
- */
 function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1): Buffer {
   const header = Buffer.alloc(44);
   const byteRate = sampleRate * channels * 2;
@@ -66,13 +92,13 @@ function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1): Buffer {
   header.writeUInt32LE(36 + pcm.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16); // PCM chunk size
-  header.writeUInt16LE(1, 20); // AudioFormat = PCM
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
   header.writeUInt16LE(channels, 22);
   header.writeUInt32LE(sampleRate, 24);
   header.writeUInt32LE(byteRate, 28);
   header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(16, 34); // BitsPerSample
+  header.writeUInt16LE(16, 34);
   header.write('data', 36);
   header.writeUInt32LE(pcm.length, 40);
 
@@ -144,15 +170,17 @@ async function synthesizeGemini(
     return { ext: 'wav', data: raw };
   }
 
-  // Gemini TTS defaults to audio/L16;codec=pcm;rate=24000
   const rateMatch = mime.match(/rate=(\d+)/);
   const sampleRate = rateMatch ? Number.parseInt(rateMatch[1], 10) : 24000;
   return { ext: 'wav', data: pcmToWav(raw, sampleRate, 1) };
 }
 
-async function synthesizeKhayaTwi(text: string): Promise<Buffer> {
+async function synthesizeKhaya(
+  text: string,
+  lang: Exclude<VoiceLanguage, 'en'>,
+): Promise<Buffer> {
   if (!KHAYA_API_KEY) {
-    throw new Error('KHAYA_API_KEY is required for Khaya AI Twi TTS.');
+    throw new Error('KHAYA_API_KEY is required for Khaya AI TTS.');
   }
 
   const res = await fetch('https://api.khaya.ai/tts/v1/synthesize', {
@@ -163,7 +191,7 @@ async function synthesizeKhayaTwi(text: string): Promise<Buffer> {
     },
     body: JSON.stringify({
       text,
-      language: 'twi',
+      language: KHAYA_LANG_MAP[lang],
       speaker_id: speakerArg,
       format: 'mp3',
     }),
@@ -171,7 +199,7 @@ async function synthesizeKhayaTwi(text: string): Promise<Buffer> {
 
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`Khaya AI TTS failed (${res.status}): ${body}`);
+    throw new Error(`Khaya AI TTS (${lang}) failed (${res.status}): ${body}`);
   }
 
   return Buffer.from(await res.arrayBuffer());
@@ -198,7 +226,12 @@ function writeGeneratedManifest() {
 
   const lines = clipIds.map(
     (id) =>
-      `  ${id}: { en: ${resolveExpr(id, 'en')}, tw: ${resolveExpr(id, 'tw')} },`,
+      `  ${id}: {\n` +
+      `    en: ${resolveExpr(id, 'en')},\n` +
+      `    tw: ${resolveExpr(id, 'tw')},\n` +
+      `    ee: ${resolveExpr(id, 'ee')},\n` +
+      `    gaa: ${resolveExpr(id, 'gaa')},\n` +
+      '  },',
   );
 
   const content = `import type { AudioSource } from 'expo-audio';
@@ -223,20 +256,21 @@ ${lines.join('\n')}
 async function main() {
   if (!GEMINI_API_KEY && !KHAYA_API_KEY) {
     console.error(
-      'Provide GEMINI_API_KEY (for English) and/or KHAYA_API_KEY (for Twi).\n' +
+      'Provide GEMINI_API_KEY (for English) and/or KHAYA_API_KEY (for Twi, Ewe, Ga).\n' +
         'Example:\n' +
-        '  GEMINI_API_KEY=... KHAYA_API_KEY=... bun --filter @ka-book/mobile generate:voice',
+        '  bun --filter @ka-book/mobile generate:voice --lang=ee,gaa',
     );
     process.exit(1);
   }
 
-  mkdirSync(join(AUDIO_DIR, 'en'), { recursive: true });
-  mkdirSync(join(AUDIO_DIR, 'tw'), { recursive: true });
+  for (const dir of ['en', 'tw', 'ee', 'gaa']) {
+    mkdirSync(join(AUDIO_DIR, dir), { recursive: true });
+  }
 
   const clipIds = Object.keys(CLIPS) as VoiceClipId[];
 
   for (const id of clipIds) {
-    if (GEMINI_API_KEY) {
+    if (requestedLangs.has('en') && GEMINI_API_KEY) {
       console.log(`[EN · Gemini] Generating ${id}...`);
       const { ext, data } = await synthesizeGemini(CLIPS[id].en, 'en');
       const outPath = join(AUDIO_DIR, 'en', `${id}.${ext}`);
@@ -244,23 +278,28 @@ async function main() {
       console.log(`  -> saved ${outPath} (${data.length} bytes)`);
     }
 
-    if (KHAYA_API_KEY) {
-      console.log(`[TW · Khaya AI] Generating ${id}...`);
-      const data = await synthesizeKhayaTwi(CLIPS[id].tw);
-      const outPath = join(AUDIO_DIR, 'tw', `${id}.mp3`);
-      writeFileSync(outPath, data);
-      console.log(`  -> saved ${outPath} (${data.length} bytes)`);
-    } else if (fallbackGeminiTwi && GEMINI_API_KEY) {
-      console.log(`[TW · Gemini fallback] Generating ${id}...`);
-      const { ext, data } = await synthesizeGemini(CLIPS[id].tw, 'tw');
-      const outPath = join(AUDIO_DIR, 'tw', `${id}.${ext}`);
-      writeFileSync(outPath, data);
-      console.log(`  -> saved ${outPath} (${data.length} bytes)`);
+    for (const lang of ['tw', 'ee', 'gaa'] as const) {
+      if (!requestedLangs.has(lang)) continue;
+      if (KHAYA_API_KEY) {
+        console.log(`[${lang.toUpperCase()} · Khaya AI] Generating ${id}...`);
+        const data = await synthesizeKhaya(CLIPS[id][lang], lang);
+        const outPath = join(AUDIO_DIR, lang, `${id}.mp3`);
+        writeFileSync(outPath, data);
+        console.log(`  -> saved ${outPath} (${data.length} bytes)`);
+      } else if (lang === 'tw' && fallbackGeminiTwi && GEMINI_API_KEY) {
+        console.log(`[TW · Gemini fallback] Generating ${id}...`);
+        const { ext, data } = await synthesizeGemini(CLIPS[id].tw, 'tw');
+        const outPath = join(AUDIO_DIR, 'tw', `${id}.${ext}`);
+        writeFileSync(outPath, data);
+        console.log(`  -> saved ${outPath} (${data.length} bytes)`);
+      }
     }
   }
 
   writeGeneratedManifest();
-  console.log('\nDone! Reload Expo (`bunx expo start -c`) to hear the bundled clips.');
+  console.log(
+    '\nDone! Reload Expo (`bunx expo start -c`) to hear the bundled clips.',
+  );
 }
 
 main().catch((err) => {
