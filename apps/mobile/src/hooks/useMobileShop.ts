@@ -16,6 +16,7 @@ import {
   type SyncStatusSnapshot,
   subscribeSyncStatus,
 } from '../lib/sync';
+import { generateUuidV4 } from '../lib/uuid';
 
 export interface MobileCustomerItem extends LocalCustomer {
   status?: 'overdue' | 'due_soon' | 'current' | 'settled';
@@ -145,10 +146,7 @@ export interface BulkReminderPreview {
 }
 
 function generateClientId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `mob-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return generateUuidV4();
 }
 
 export function useSyncStatus(): SyncStatusSnapshot {

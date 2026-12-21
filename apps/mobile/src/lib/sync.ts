@@ -13,6 +13,7 @@ import {
   insertOutboxMutation,
   listOutboxMutations,
   moveOutboxToRejected,
+  repairInvalidOutboxClientIds,
   setSyncMeta,
   upsertCustomers,
   upsertEntries,
@@ -215,6 +216,7 @@ export async function flushSyncOutbox(): Promise<{
   let totalRejected = 0;
 
   try {
+    repairInvalidOutboxClientIds();
     // Drain outbox in batches of up to 50, or pull delta if outbox is empty
     let hasMore = true;
     while (hasMore) {
