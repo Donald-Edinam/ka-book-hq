@@ -3,11 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { mobileApi, MobileApiError } from '../lib/axios';
 import {
-  applyOptimisticCustomerDelta,
   type LocalCustomer,
   listLocalCustomers,
   upsertCustomers,
-  upsertEntries,
 } from '../lib/db';
 import {
   enqueueOfflineMutation,
@@ -375,8 +373,6 @@ export function useRecordQuickEntry() {
     }) => {
       const clientId = generateClientId();
       const createdAt = new Date().toISOString();
-      const signedDelta =
-        input.type === 'CREDIT' ? input.amountPesewas : -input.amountPesewas;
 
       const mutation: SyncMutation = {
         clientId,
@@ -391,23 +387,9 @@ export function useRecordQuickEntry() {
         },
       };
 
-      // Optimistic local SQLite write so balances update instantaneously even offline
-      applyOptimisticCustomerDelta(input.customerId, signedDelta);
-      upsertEntries([
-        {
-          id: `pending-${clientId}`,
-          clientId,
-          customerId: input.customerId,
-          type: input.type,
-          amountPesewas: signedDelta,
-          note: input.note ?? null,
-          createdAt,
-          pending: true,
-        },
-      ]);
-
       const snap = getSyncSnapshot();
-      enqueueOfflineMutation(mutation);
+      // Pass autoFlush: false so we await the actual sync below before onSuccess invalidates queries
+      enqueueOfflineMutation(mutation, { autoFlush: false });
 
       if (!snap.isOnline) {
         return { queuedOffline: true };
@@ -416,15 +398,17 @@ export function useRecordQuickEntry() {
       const res = await flushSyncOutbox();
       return { queuedOffline: res.applied === 0 };
     },
-    onSuccess: (_res, vars) => {
-      void qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] });
-      void qc.invalidateQueries({ queryKey: ['mobile', 'customers'] });
-      void qc.invalidateQueries({
-        queryKey: ['mobile', 'customers', 'detail', vars.customerId],
-      });
-      void qc.invalidateQueries({
-        queryKey: ['mobile', 'customers', 'entries', vars.customerId],
-      });
+    onSuccess: async (_res, vars) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['mobile', 'dashboard'] }),
+        qc.invalidateQueries({ queryKey: ['mobile', 'customers'] }),
+        qc.invalidateQueries({
+          queryKey: ['mobile', 'customers', 'detail', vars.customerId],
+        }),
+        qc.invalidateQueries({
+          queryKey: ['mobile', 'customers', 'entries', vars.customerId],
+        }),
+      ]);
     },
   });
 }

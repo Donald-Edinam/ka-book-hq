@@ -67,7 +67,7 @@ interface SyncApiResponse {
 type SyncListener = (snapshot: SyncStatusSnapshot) => void;
 
 const listeners = new Set<SyncListener>();
-let isFlushing = false;
+let inFlightFlush: Promise<{ applied: number; rejected: number }> | null = null;
 let syncTimer: ReturnType<typeof setInterval> | null = null;
 
 let currentSnapshot: SyncStatusSnapshot = {
@@ -96,7 +96,7 @@ export function refreshSyncCounts(isOnline?: boolean): void {
   const online = isOnline ?? currentSnapshot.isOnline;
 
   let state: SyncBarState = currentSnapshot.state;
-  if (!isFlushing) {
+  if (!inFlightFlush) {
     if (rejectedCount > 0 || currentSnapshot.lastError) {
       state = 'failed';
     } else if (pendingCount > 0) {
@@ -132,7 +132,10 @@ export function setOnlineStatus(online: boolean): void {
   }
 }
 
-export function enqueueOfflineMutation(mutation: SyncMutation): void {
+export function enqueueOfflineMutation(
+  mutation: SyncMutation,
+  options?: { autoFlush?: boolean },
+): void {
   insertOutboxMutation(mutation);
 
   // Optimistic local state update
@@ -171,7 +174,7 @@ export function enqueueOfflineMutation(mutation: SyncMutation): void {
   }
 
   refreshSyncCounts();
-  if (currentSnapshot.isOnline) {
+  if (options?.autoFlush !== false && currentSnapshot.isOnline) {
     void flushSyncOutbox();
   }
 }
@@ -213,74 +216,80 @@ export async function flushSyncOutbox(): Promise<{
   applied: number;
   rejected: number;
 }> {
-  if (isFlushing || !currentSnapshot.isOnline) {
+  if (!currentSnapshot.isOnline) {
     return { applied: 0, rejected: 0 };
   }
 
-  isFlushing = true;
-  emit({ state: 'syncing', lastError: null });
-
-  let totalApplied = 0;
-  let totalRejected = 0;
-
-  try {
-    repairInvalidOutboxClientIds();
-    // Drain outbox in batches of up to 50, or pull delta if outbox is empty
-    let hasMore = true;
-    while (hasMore) {
-      const batch = listOutboxMutations(MAX_SYNC_BATCH_SIZE);
-      const cursor = getSyncMeta('cursor') ?? undefined;
-
-      const { data } = await mobileApi.post<SyncApiResponse>('/sync', {
-        ...(cursor ? { cursor } : {}),
-        mutations: batch,
-      });
-
-      const batchByClientId = new Map(batch.map((m) => [m.clientId, m]));
-
-      const acceptedItems = data.accepted ?? data.applied ?? [];
-      for (const item of acceptedItems) {
-        deleteOutboxMutation(item.clientId);
-        deletePendingEntryByClientId(item.clientId);
-        totalApplied += 1;
-      }
-
-      for (const rej of data.rejected ?? []) {
-        const mut = batchByClientId.get(rej.clientId);
-        if (mut) {
-          moveOutboxToRejected(mut, rej.code, rej.message);
-        } else {
-          deleteOutboxMutation(rej.clientId);
-        }
-        deletePendingEntryByClientId(rej.clientId);
-        totalRejected += 1;
-      }
-
-      applyServerChanges(data.changes);
-
-      if (data.nextCursor) {
-        setSyncMeta('cursor', data.nextCursor);
-      }
-      setSyncMeta('lastSyncedAt', new Date().toISOString());
-
-      hasMore =
-        batch.length === MAX_SYNC_BATCH_SIZE &&
-        listOutboxMutations(1).length > 0;
-    }
-
-    isFlushing = false;
-    refreshSyncCounts();
-    return { applied: totalApplied, rejected: totalRejected };
-  } catch (err) {
-    isFlushing = false;
-    const message =
-      err instanceof MobileApiError
-        ? err.message
-        : 'Sync failed. Will retry when connection stabilizes.';
-    emit({ state: 'failed', lastError: message });
-    refreshSyncCounts();
-    return { applied: totalApplied, rejected: totalRejected };
+  if (inFlightFlush) {
+    return inFlightFlush;
   }
+
+  const run = (async () => {
+    emit({ state: 'syncing', lastError: null });
+
+    let totalApplied = 0;
+    let totalRejected = 0;
+
+    try {
+      repairInvalidOutboxClientIds();
+      // Drain outbox in batches of up to 50, or pull delta if outbox is empty
+      let hasMore = true;
+      while (hasMore) {
+        const batch = listOutboxMutations(MAX_SYNC_BATCH_SIZE);
+        const cursor = getSyncMeta('cursor') ?? undefined;
+
+        const { data } = await mobileApi.post<SyncApiResponse>('/sync', {
+          ...(cursor ? { cursor } : {}),
+          mutations: batch,
+        });
+
+        const batchByClientId = new Map(batch.map((m) => [m.clientId, m]));
+
+        const acceptedItems = data.accepted ?? data.applied ?? [];
+        for (const item of acceptedItems) {
+          deleteOutboxMutation(item.clientId);
+          deletePendingEntryByClientId(item.clientId);
+          totalApplied += 1;
+        }
+
+        for (const rej of data.rejected ?? []) {
+          const mut = batchByClientId.get(rej.clientId);
+          if (mut) {
+            moveOutboxToRejected(mut, rej.code, rej.message);
+          } else {
+            deleteOutboxMutation(rej.clientId);
+          }
+          deletePendingEntryByClientId(rej.clientId);
+          totalRejected += 1;
+        }
+
+        applyServerChanges(data.changes);
+
+        if (data.nextCursor) {
+          setSyncMeta('cursor', data.nextCursor);
+        }
+        setSyncMeta('lastSyncedAt', new Date().toISOString());
+
+        hasMore = listOutboxMutations(1).length > 0 && acceptedItems.length > 0;
+      }
+
+      inFlightFlush = null;
+      refreshSyncCounts();
+      return { applied: totalApplied, rejected: totalRejected };
+    } catch (err) {
+      inFlightFlush = null;
+      const message =
+        err instanceof MobileApiError
+          ? err.message
+          : 'Sync failed. Will retry when connection stabilizes.';
+      emit({ state: 'failed', lastError: message });
+      refreshSyncCounts();
+      return { applied: totalApplied, rejected: totalRejected };
+    }
+  })();
+
+  inFlightFlush = run;
+  return run;
 }
 
 export function startSyncLoop(): void {
