@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   AlertCircle,
@@ -70,7 +70,7 @@ export default function OrderDetailScreen() {
   async function handleAccept() {
     try {
       await acceptOrder.mutateAsync(order.id);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setToast({
         visible: true,
         message: `Order accepted and ${formatMoney(order.totalPesewas)} added to ${order.customer.name}\u2019s book.`,
@@ -78,7 +78,7 @@ export default function OrderDetailScreen() {
       });
       setTimeout(() => router.back(), 900);
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setToast({
         visible: true,
         message:
@@ -96,7 +96,7 @@ export default function OrderDetailScreen() {
         orderId: order.id,
         reason: declineReason,
       });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setDeclineOpen(false);
       setToast({
         visible: true,
@@ -105,7 +105,7 @@ export default function OrderDetailScreen() {
       });
       setTimeout(() => router.back(), 900);
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setToast({
         visible: true,
         message:

@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
@@ -41,11 +41,11 @@ export default function LockScreen() {
 
     try {
       await unlockPin.mutateAsync(enteredPin);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       router.replace('/(tabs)');
     } catch (err) {
       submittingRef.current = false;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setPin('');
       if (err instanceof MobileApiError && err.status === 401) {
         await logout.mutateAsync();

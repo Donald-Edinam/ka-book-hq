@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import {
@@ -161,7 +161,7 @@ export default function ProductsScreen() {
         sizeBytes,
       });
       setUploadedPhotoUrl(publicUrl);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
     } catch (err) {
       setUploadedPhotoUrl(null);
       setFormError(
@@ -205,7 +205,7 @@ export default function ProductsScreen() {
           photoUrl: uploadedPhotoUrl,
         });
       }
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setEditingProduct(null);
       setName('');
       setPriceGhs('');
@@ -231,7 +231,7 @@ export default function ProductsScreen() {
   }
 
   async function handleToggleActive(item: MobileProductItem, next: boolean) {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     try {
       await updateProduct.mutateAsync({ id: item.id, active: next });
     } catch (err) {

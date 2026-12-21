@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticSelect } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import {
   Bell,
@@ -37,7 +37,7 @@ export default function MoreTabScreen() {
   }>({ visible: false, message: '', tone: 'ok' });
 
   async function handleSyncNow() {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     const res = await syncOutbox.mutateAsync();
     setToast({
       visible: true,

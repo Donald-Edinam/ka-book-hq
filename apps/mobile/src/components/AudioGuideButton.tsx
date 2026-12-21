@@ -4,7 +4,7 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from 'expo-audio';
-import * as Haptics from 'expo-haptics';
+import { hapticSelect } from '@/src/lib/haptics';
 import * as Speech from 'expo-speech';
 import { Play, RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -186,7 +186,7 @@ export function AudioGuideButton({
   }, [autoPlay, muted, effectiveSource, player, speakCaption, stopAll]);
 
   function togglePlayPause() {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     if (muted) {
       setOnboardingVoicePrefs({ muted: false });
       onMuteChange?.(false);
@@ -217,7 +217,7 @@ export function AudioGuideButton({
   }
 
   function handleReplay() {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     if (effectiveSource) {
       void player.seekTo(0);
       player.play();
@@ -227,7 +227,7 @@ export function AudioGuideButton({
   }
 
   function handleToggleMute() {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     const next = !muted;
     setOnboardingVoicePrefs({ muted: next });
     onMuteChange?.(next);

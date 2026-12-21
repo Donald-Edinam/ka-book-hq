@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import { Check, ShoppingBag, X } from 'lucide-react-native';
 import { useState } from 'react';
@@ -64,14 +64,14 @@ export default function OrdersTabScreen() {
   async function handleAccept(order: MobileOrderItem) {
     try {
       await acceptOrder.mutateAsync(order.id);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setToast({
         visible: true,
         message: `Accepted ${order.customer.name}\u2019s order and added ${formatMoney(order.totalPesewas)} to their book.`,
         tone: 'ok',
       });
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setToast({
         visible: true,
         message:
@@ -90,7 +90,7 @@ export default function OrdersTabScreen() {
         orderId: decliningOrder.id,
         reason: declineReason,
       });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setDecliningOrder(null);
       setDeclineReason('');
       setToast({
@@ -99,7 +99,7 @@ export default function OrdersTabScreen() {
         tone: 'ok',
       });
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setToast({
         visible: true,
         message:

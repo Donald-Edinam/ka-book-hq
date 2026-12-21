@@ -1,6 +1,6 @@
 import { formatMoney } from '@ka-book/shared';
 import * as Contacts from 'expo-contacts';
-import * as Haptics from 'expo-haptics';
+import { hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import {
   BookUser,
@@ -56,7 +56,7 @@ export default function OnboardingFirstCustomersScreen() {
   }>({ visible: false, message: '', tone: 'ok' });
 
   async function handlePickContacts() {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     setImporting(true);
     try {
       const { status } = await Contacts.requestPermissionsAsync();
@@ -102,7 +102,7 @@ export default function OnboardingFirstCustomersScreen() {
 
       const res = await importContacts.mutateAsync(candidates.slice(0, 30));
       setAddedCount((prev) => prev + res.importedCount);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setToast({
         visible: true,
         message: `Imported ${res.importedCount} customer${res.importedCount === 1 ? '' : 's'} from contacts.`,
@@ -157,7 +157,7 @@ export default function OnboardingFirstCustomersScreen() {
       setPhone('');
       setAmountGhs('');
       setManualOpen(false);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setToast({
         visible: true,
         message: 'Customer added to your book.',
@@ -253,7 +253,7 @@ export default function OnboardingFirstCustomersScreen() {
         {/* Option 2: Type them in — Figma 198:206 */}
         <Pressable
           onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            hapticSelect();
             setManualOpen(true);
           }}
           style={styles.optionCard}
@@ -273,7 +273,7 @@ export default function OnboardingFirstCustomersScreen() {
         {/* Option 3: Photo of my paper book — Figma 198:214 */}
         <Pressable
           onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            hapticSelect();
             setPaperOpen(true);
           }}
           style={styles.optionCard}

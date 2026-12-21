@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticKey } from '@/src/lib/haptics';
 import { Delete } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/src/theme/tokens';
@@ -25,7 +25,7 @@ export function PinPad({
 }: PinPadProps) {
   function handlePress(key: string) {
     if (!key) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticKey();
 
     if (key === 'BACK') {
       onChange(value.slice(0, -1));

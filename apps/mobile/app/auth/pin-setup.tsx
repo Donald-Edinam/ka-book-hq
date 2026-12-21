@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
@@ -30,7 +30,7 @@ export default function PinSetupScreen() {
 
     try {
       await setPin.mutateAsync(pin);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       if (!me?.shop?.name?.trim()) {
         router.replace('/onboarding/language');
       } else {
@@ -38,7 +38,7 @@ export default function PinSetupScreen() {
       }
     } catch (err) {
       submittingRef.current = false;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setError(
         err instanceof MobileApiError
           ? err.message
@@ -65,7 +65,7 @@ export default function PinSetupScreen() {
     setConfirmPin(val);
     if (val.length === 4) {
       if (val !== firstPin) {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        hapticError();
         setError('PINs did not match. Try again.');
         setConfirmPin('');
         setFirstPin('');

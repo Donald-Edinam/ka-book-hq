@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticClick, hapticSelect } from '@/src/lib/haptics';
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import {
   Home,
@@ -51,7 +51,7 @@ function FigmaBottomTabBar({ state, navigateToTab }: CustomTabBarProps) {
         key={routeName}
         onPress={() => {
           if (!isFocused && targetRoute) {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            hapticSelect();
             navigateToTab(targetRoute.key);
           }
         }}
@@ -87,7 +87,7 @@ function FigmaBottomTabBar({ state, navigateToTab }: CustomTabBarProps) {
       {/* Centered Gold Add Credit FAB — Figma 28:245 (I28:245;12:171) */}
       <Pressable
         onPress={() => {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          hapticClick();
           router.push({
             pathname: '/quick-entry',
             params: { mode: 'CREDIT' },
