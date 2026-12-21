@@ -7,8 +7,8 @@ import {
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { Play, RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   VOICE_CLIPS,
   type VoiceClipId,
@@ -28,6 +28,87 @@ function ensureAudioMode() {
   void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {
     // Best-effort audio session config
   });
+}
+
+export interface AnimatedWaveformProps {
+  playing: boolean;
+  color?: string;
+  barWidth?: number;
+  maxHeight?: number;
+}
+
+const BAR_CONFIGS = [
+  { min: 0.25, max: 0.75, duration: 360, delay: 0 },
+  { min: 0.35, max: 1.0, duration: 420, delay: 90 },
+  { min: 0.2, max: 0.85, duration: 340, delay: 170 },
+  { min: 0.4, max: 1.0, duration: 450, delay: 60 },
+  { min: 0.25, max: 0.7, duration: 380, delay: 130 },
+];
+
+export function AnimatedWaveform({
+  playing,
+  color = colors.bgAccent,
+  barWidth = 3,
+  maxHeight = 16,
+}: AnimatedWaveformProps) {
+  const anims = useRef(
+    BAR_CONFIGS.map((cfg) => new Animated.Value(cfg.min)),
+  ).current;
+
+  useEffect(() => {
+    if (!playing) {
+      for (let i = 0; i < anims.length; i++) {
+        anims[i].stopAnimation();
+        anims[i].setValue(BAR_CONFIGS[i].min);
+      }
+      return;
+    }
+
+    const loops = anims.map((val, idx) => {
+      const cfg = BAR_CONFIGS[idx];
+      return Animated.loop(
+        Animated.sequence([
+          Animated.delay(cfg.delay),
+          Animated.timing(val, {
+            toValue: cfg.max,
+            duration: cfg.duration,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(val, {
+            toValue: cfg.min,
+            duration: cfg.duration,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+    });
+
+    for (const loop of loops) loop.start();
+    return () => {
+      for (const loop of loops) loop.stop();
+    };
+  }, [playing, anims]);
+
+  return (
+    <View style={[styles.wave, { height: maxHeight }]}>
+      {anims.map((scaleY, idx) => (
+        <Animated.View
+          key={idx}
+          style={[
+            styles.bar,
+            {
+              width: barWidth,
+              height: maxHeight,
+              backgroundColor: color,
+              transform: [{ scaleY }],
+            },
+          ]}
+        />
+      ))}
+    </View>
+  );
 }
 
 export interface AudioGuideButtonProps {
@@ -193,13 +274,12 @@ export function AudioGuideButton({
             {muted ? 'VOICE OFF · CAPTIONS ON' : label}
           </Text>
           {isPlaying && (
-            <View style={styles.wave}>
-              <View style={[styles.bar, { height: 6 }]} />
-              <View style={[styles.bar, { height: 12 }]} />
-              <View style={[styles.bar, { height: 9 }]} />
-              <View style={[styles.bar, { height: 14 }]} />
-              <View style={[styles.bar, { height: 7 }]} />
-            </View>
+            <AnimatedWaveform
+              playing={isPlaying}
+              color={colors.bgAccent}
+              barWidth={3}
+              maxHeight={15}
+            />
           )}
         </View>
         <Text style={muted ? styles.captionMuted : styles.captionActive}>
