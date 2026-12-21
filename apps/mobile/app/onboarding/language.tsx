@@ -1,4 +1,4 @@
-import { useAudioPlayer } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KaBookMark } from '@/src/components';
+import { AnimatedWaveform, KaBookMark } from '@/src/components';
 import { useUpdateShop } from '@/src/hooks/useMobileAuth';
 import { VOICE_CLIPS, type VoiceLanguage } from '@/src/lib/audioManifest';
 import {
@@ -75,6 +75,18 @@ export default function OnboardingLanguageScreen() {
   const eePlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.ee);
   const gaaPlayer = useAudioPlayer(VOICE_CLIPS.welcome.source.gaa);
 
+  const enStatus = useAudioPlayerStatus(enPlayer);
+  const twStatus = useAudioPlayerStatus(twPlayer);
+  const eeStatus = useAudioPlayerStatus(eePlayer);
+  const gaaStatus = useAudioPlayerStatus(gaaPlayer);
+
+  const playingMap: Record<VoiceLanguage, boolean> = {
+    en: enStatus.playing || previewing === 'en',
+    tw: twStatus.playing || previewing === 'tw',
+    ee: eeStatus.playing || previewing === 'ee',
+    gaa: gaaStatus.playing || previewing === 'gaa',
+  };
+
   const players: Record<VoiceLanguage, ReturnType<typeof useAudioPlayer>> = {
     en: enPlayer,
     tw: twPlayer,
@@ -115,17 +127,15 @@ export default function OnboardingLanguageScreen() {
     pauseAllBundled();
 
     const bundled = VOICE_CLIPS.welcome.source[lang];
-    setPreviewing(lang);
     if (bundled) {
+      setPreviewing(null);
       const player = players[lang];
       void player.seekTo(0);
       player.play();
-      setTimeout(() => {
-        setPreviewing((cur) => (cur === lang ? null : cur));
-      }, 3000);
       return;
     }
 
+    setPreviewing(lang);
     Speech.speak(VOICE_CLIPS.welcome.caption[lang], {
       language: lang === 'en' ? 'en-GH' : 'en-GB',
       rate: 0.94,
@@ -184,7 +194,7 @@ export default function OnboardingLanguageScreen() {
         <View style={styles.options}>
           {LANGUAGE_OPTIONS.map((opt) => {
             const active = language === opt.key;
-            const isPlaying = previewing === opt.key;
+            const isPlaying = playingMap[opt.key];
             return (
               <Pressable
                 key={opt.key}
@@ -200,7 +210,12 @@ export default function OnboardingLanguageScreen() {
                   ]}
                 >
                   {isPlaying ? (
-                    <Volume2 size={22} color="#F6F0E4" />
+                    <AnimatedWaveform
+                      playing
+                      color="#F6F0E4"
+                      barWidth={3}
+                      maxHeight={18}
+                    />
                   ) : (
                     <Play size={22} color="#F6F0E4" fill="#F6F0E4" />
                   )}

@@ -1,5 +1,10 @@
 export { ActionSheet, type ActionSheetProps } from './ActionSheet';
-export { AudioGuideButton, type AudioGuideButtonProps } from './AudioGuideButton';
+export {
+  AnimatedWaveform,
+  type AnimatedWaveformProps,
+  AudioGuideButton,
+  type AudioGuideButtonProps,
+} from './AudioGuideButton';
 export { BigNumber, type BigNumberProps } from './BigNumber';
 export { CustomerRow, type CustomerRowProps } from './CustomerRow';
 export { KaBookMark, type KaBookMarkProps } from './KaBookMark';
