@@ -85,24 +85,6 @@ export default function HomeScreen() {
   const syncOutbox = useOutboxSync();
 
   useEffect(() => {
-    if (!loadingMe && !me) {
-      router.replace('/auth/welcome');
-      return;
-    }
-    if (me && me.owner.hasPin === false) {
-      router.replace('/auth/pin-setup');
-      return;
-    }
-    if (me && me.owner.pinUnlocked === false) {
-      router.replace('/auth/lock');
-      return;
-    }
-    if (me && !me.shop?.name?.trim()) {
-      router.replace('/onboarding/language');
-    }
-  }, [loadingMe, me, router]);
-
-  useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'background' || nextState === 'inactive') {
         void touchLastActiveAt();
@@ -117,11 +99,16 @@ export default function HomeScreen() {
     return () => sub.remove();
   }, [router]);
 
-  if (loadingMe || !me) {
+  if (
+    loadingMe ||
+    !me ||
+    me.owner.hasPin === false ||
+    me.owner.pinUnlocked === false ||
+    !me.shop?.name?.trim()
+  ) {
     return (
       <SafeAreaView style={styles.loadingWrap}>
         <ActivityIndicator size="large" color={colors.bgBrand} />
-        <Text style={styles.loadingText}>Loading Ka Book...</Text>
       </SafeAreaView>
     );
   }

@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Tabs, useRouter } from 'expo-router';
+import { Redirect, Tabs, useRouter } from 'expo-router';
 import {
   Home,
   MoreHorizontal,
@@ -7,8 +7,15 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import { colors, radii } from '@/src/theme/tokens';
 
 const TAB_META = {
@@ -99,6 +106,29 @@ function FigmaBottomTabBar({ state, navigateToTab }: CustomTabBarProps) {
 }
 
 export default function TabLayout() {
+  const { data: me, isLoading } = useMobileMe();
+
+  if (isLoading) {
+    return (
+      <View style={styles.gateWrap}>
+        <ActivityIndicator size="large" color={colors.bgBrand} />
+      </View>
+    );
+  }
+
+  if (!me) {
+    return <Redirect href="/auth/welcome" />;
+  }
+  if (me.owner.hasPin === false) {
+    return <Redirect href="/auth/pin-setup" />;
+  }
+  if (me.owner.pinUnlocked === false) {
+    return <Redirect href="/auth/lock" />;
+  }
+  if (!me.shop?.name?.trim()) {
+    return <Redirect href="/onboarding/language" />;
+  }
+
   return (
     <Tabs
       tabBar={(props) => <FigmaBottomTabBar {...props} />}
@@ -116,6 +146,12 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  gateWrap: {
+    flex: 1,
+    backgroundColor: colors.bgCanvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
