@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowDownLeft,
@@ -73,7 +73,7 @@ export default function CustomerDetailScreen() {
         customerId: customer.id,
         reason: reverseReason,
       });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setSelectedEntry(null);
       setReverseReason('');
       setToast({
@@ -82,7 +82,7 @@ export default function CustomerDetailScreen() {
         tone: 'ok',
       });
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setToast({
         visible: true,
         message:
@@ -332,9 +332,7 @@ export default function CustomerDetailScreen() {
                     key={entry.id}
                     disabled={!canUndo}
                     onPress={() => {
-                      void Haptics.impactAsync(
-                        Haptics.ImpactFeedbackStyle.Light,
-                      );
+                      hapticSelect();
                       setReverseReason('');
                       setSelectedEntry(entry);
                     }}

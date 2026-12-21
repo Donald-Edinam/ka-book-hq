@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import {
   AlertCircle,
@@ -373,7 +373,7 @@ export default function HomeScreen() {
                 style={styles.orderDeclineBtn}
                 disabled={declineOrder.isPending}
                 onPress={async () => {
-                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  hapticSelect();
                   await declineOrder.mutateAsync({
                     orderId: pendingOrders[0].id,
                   });
@@ -388,9 +388,7 @@ export default function HomeScreen() {
                 style={styles.orderAcceptBtn}
                 disabled={acceptOrder.isPending}
                 onPress={async () => {
-                  void Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
+                  hapticSuccess();
                   await acceptOrder.mutateAsync(pendingOrders[0].id);
                   void refetchOrders();
                   void refetchDash();

@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,9 +29,9 @@ export function Toast({
   useEffect(() => {
     if (!visible) return;
     if (tone === 'error') {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
     } else if (tone === 'ok') {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
     }
     const timer = setTimeout(onDismiss, durationMs);
     return () => clearTimeout(timer);

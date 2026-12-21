@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Check, Home, Phone } from 'lucide-react-native';
 import { useState } from 'react';
@@ -72,7 +72,7 @@ export default function ShopSettingsScreen() {
         area: area.trim() || undefined,
         creditTermsDays,
       });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setToast({
         visible: true,
         message: 'Shop details updated.',
@@ -124,7 +124,7 @@ export default function ShopSettingsScreen() {
         momoNumber: momoNumber.trim(),
         momoNetwork,
       });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setToast({
         visible: true,
         message: 'MoMo payment number saved.',

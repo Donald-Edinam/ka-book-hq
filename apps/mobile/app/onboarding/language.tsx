@@ -1,5 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import * as Haptics from 'expo-haptics';
+import { hapticClick, hapticSelect } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { Check, Play, Volume2 } from 'lucide-react-native';
@@ -112,13 +112,13 @@ export default function OnboardingLanguageScreen() {
   }, [enPlayer, twPlayer, eePlayer, gaaPlayer]);
 
   function handleSelect(lang: VoiceLanguage) {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     setLanguage(lang);
     setOnboardingVoicePrefs({ language: lang });
   }
 
   function handlePreview(lang: VoiceLanguage) {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    hapticClick();
     setLanguage(lang);
     setOnboardingVoicePrefs({ language: lang, muted: false });
     setVoiceGuideOn(true);
@@ -146,7 +146,7 @@ export default function OnboardingLanguageScreen() {
   }
 
   function handleToggleVoice(value: boolean) {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     setVoiceGuideOn(value);
     setOnboardingVoicePrefs({ muted: !value });
     if (!value) {

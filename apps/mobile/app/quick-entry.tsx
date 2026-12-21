@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
@@ -155,7 +155,7 @@ export default function QuickEntryModal() {
   );
 
   function toggleProduct(id: string) {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     setSelectedProductIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -171,7 +171,7 @@ export default function QuickEntryModal() {
       setError('Enter an amount greater than GH₵ 0.00.');
       return;
     }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hapticSelect();
     setStep(2);
   }
 
@@ -211,11 +211,11 @@ export default function QuickEntryModal() {
         note: finalNote,
       });
 
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       setSavedOffline(res.queuedOffline);
       setStep(3);
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setError(
         err instanceof MobileApiError
           ? err.message
@@ -401,9 +401,7 @@ export default function QuickEntryModal() {
                   <Pressable
                     key={chip.label}
                     onPress={() => {
-                      void Haptics.impactAsync(
-                        Haptics.ImpactFeedbackStyle.Light,
-                      );
+                      hapticSelect();
                       setAmountStr(chip.value);
                     }}
                     style={[
@@ -569,9 +567,7 @@ export default function QuickEntryModal() {
                     <Pressable
                       key={key}
                       onPress={() => {
-                        void Haptics.impactAsync(
-                          Haptics.ImpactFeedbackStyle.Light,
-                        );
+                        hapticSelect();
                         setPaymentMethod(key);
                       }}
                       style={[

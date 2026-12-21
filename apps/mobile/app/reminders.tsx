@@ -1,5 +1,5 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Haptics from 'expo-haptics';
+import { hapticError, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import {
   ArrowLeft,
@@ -54,7 +54,7 @@ export default function RemindersScreen() {
   async function handleSendAll() {
     try {
       const res = await sendBulk.mutateAsync();
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      hapticSuccess();
       const count = res.queuedCount ?? 0;
       setToast({
         visible: true,
@@ -65,7 +65,7 @@ export default function RemindersScreen() {
         tone: 'ok',
       });
     } catch (err) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticError();
       setToast({
         visible: true,
         message:
