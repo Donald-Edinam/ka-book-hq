@@ -1,6 +1,7 @@
 import type { LedgerEntryType, SyncMutation } from '@ka-book/shared';
 import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
+import { generateUuidV4, isValidUuid } from './uuid';
 
 export interface LocalCustomer {
   id: string;
@@ -308,6 +309,71 @@ export function deleteOutboxMutation(clientId: string): void {
     return;
   }
   db.runSync('DELETE FROM outbox WHERE client_id = ?', [clientId]);
+}
+
+/**
+ * Self-heals any legacy non-UUID clientId rows (e.g. `mob-...`) previously
+ * queued on Hermes before RFC 4122 UUID generation was added.
+ */
+export function repairInvalidOutboxClientIds(): void {
+  const db = getMobileDb();
+  if (!db) {
+    for (const [oldId, row] of Array.from(webStore.outbox.entries())) {
+      if (isValidUuid(oldId)) continue;
+      const newId = generateUuidV4();
+      const fixed: SyncMutation = { ...row.mutation, clientId: newId };
+      webStore.outbox.delete(oldId);
+      webStore.outbox.set(newId, {
+        clientId: newId,
+        mutation: fixed,
+        createdAt: row.createdAt,
+      });
+      const pendingEntry = webStore.entries.get(oldId);
+      if (pendingEntry) {
+        webStore.entries.delete(oldId);
+        webStore.entries.set(newId, {
+          ...pendingEntry,
+          id: newId,
+          clientId: newId,
+        });
+      }
+    }
+    return;
+  }
+
+  const rows = db.getAllSync<{
+    client_id: string;
+    entity: string;
+    action: string;
+    payload: string;
+    created_at: string;
+  }>('SELECT client_id, entity, action, payload, created_at FROM outbox');
+
+  const broken = rows.filter((r) => !isValidUuid(r.client_id));
+  if (broken.length === 0) return;
+
+  db.withTransactionSync(() => {
+    for (const row of broken) {
+      const newId = generateUuidV4();
+      const parsed = JSON.parse(row.payload) as SyncMutation;
+      const fixed: SyncMutation = { ...parsed, clientId: newId };
+      db.runSync('DELETE FROM outbox WHERE client_id = ?', [row.client_id]);
+      db.runSync(
+        'INSERT OR REPLACE INTO outbox (client_id, entity, action, payload, created_at) VALUES (?, ?, ?, ?, ?)',
+        [
+          newId,
+          row.entity,
+          row.action,
+          JSON.stringify(fixed),
+          row.created_at,
+        ],
+      );
+      db.runSync(
+        'UPDATE entries SET id = ?, client_id = ? WHERE id = ? AND pending = 1',
+        [newId, newId, row.client_id],
+      );
+    }
+  });
 }
 
 export function moveOutboxToRejected(
