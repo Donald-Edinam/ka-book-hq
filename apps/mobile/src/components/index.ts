@@ -6,6 +6,12 @@ export {
   type AudioGuideButtonProps,
 } from './AudioGuideButton';
 export { BigNumber, type BigNumberProps } from './BigNumber';
+export {
+  ContactPickerSheet,
+  type ContactPickerSheetProps,
+  loadGhanaPhonebookContacts,
+  type PhonebookContact,
+} from './ContactPickerSheet';
 export { CustomerRow, type CustomerRowProps } from './CustomerRow';
 export { KaBookMark, type KaBookMarkProps } from './KaBookMark';
 export { MoneyKeypad, type MoneyKeypadProps } from './MoneyKeypad';
