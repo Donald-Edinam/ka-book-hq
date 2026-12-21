@@ -31,9 +31,17 @@ export interface SyncStatusSnapshot {
 }
 
 interface SyncApiResponse {
+  accepted?: Array<{
+    clientId: string;
+    entity: string;
+    action: string;
+    serverId: string;
+    idempotentReplay?: boolean;
+  }>;
   applied?: Array<{ clientId: string; status: 'applied' | 'duplicate'; id?: string }>;
   rejected?: Array<{ clientId: string; code: string; message: string }>;
   nextCursor?: string;
+  syncedAt?: string;
   changes?: {
     customers?: Array<{
       id: string;
@@ -230,7 +238,8 @@ export async function flushSyncOutbox(): Promise<{
 
       const batchByClientId = new Map(batch.map((m) => [m.clientId, m]));
 
-      for (const item of data.applied ?? []) {
+      const acceptedItems = data.accepted ?? data.applied ?? [];
+      for (const item of acceptedItems) {
         deleteOutboxMutation(item.clientId);
         deletePendingEntryByClientId(item.clientId);
         totalApplied += 1;

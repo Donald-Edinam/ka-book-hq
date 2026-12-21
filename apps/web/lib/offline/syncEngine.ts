@@ -22,9 +22,17 @@ export interface SyncStatusSnapshot {
 }
 
 interface SyncApiResponse {
+  accepted?: Array<{
+    clientId: string;
+    entity: string;
+    action: string;
+    serverId: string;
+    idempotentReplay?: boolean;
+  }>;
   applied?: Array<{ clientId: string; status: "applied" | "duplicate"; id?: string }>;
   rejected?: Array<{ clientId: string; code: string; message: string }>;
   nextCursor?: string;
+  syncedAt?: string;
   changes?: {
     customers?: Array<{
       id: string;
@@ -173,7 +181,8 @@ export async function flushSyncOutbox(): Promise<void> {
     });
 
     const nowIso = new Date().toISOString();
-    const appliedIds = new Set((res.applied ?? []).map((a) => a.clientId));
+    const acceptedItems = res.accepted ?? res.applied ?? [];
+    const appliedIds = new Set(acceptedItems.map((a) => a.clientId));
     const rejectedMap = new Map(
       (res.rejected ?? []).map((r) => [r.clientId, r]),
     );
