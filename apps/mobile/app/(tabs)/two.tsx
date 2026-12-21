@@ -1,4 +1,3 @@
-import * as Contacts from 'expo-contacts';
 import { useRouter } from 'expo-router';
 import { Plus, Search, UserPlus, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
@@ -14,7 +13,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActionSheet, CustomerRow, Toast } from '@/src/components';
+import {
+  ActionSheet,
+  ContactPickerSheet,
+  CustomerRow,
+  loadGhanaPhonebookContacts,
+  type PhonebookContact,
+  Toast,
+} from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
   useCreateMobileCustomer,
@@ -22,6 +28,7 @@ import {
   useMobileCustomers,
 } from '@/src/hooks/useMobileShop';
 import { MobileApiError } from '@/src/lib/axios';
+import { hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { colors, radii, spacing } from '@/src/theme/tokens';
 
 type FilterChip = 'all' | 'overdue' | 'due_soon' | 'settled';
@@ -41,6 +48,12 @@ export default function CustomersScreen() {
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [phonebookContacts, setPhonebookContacts] = useState<
+    PhonebookContact[]
+  >([]);
+  const [skippedPhonebookCount, setSkippedPhonebookCount] = useState(0);
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
@@ -57,53 +70,52 @@ export default function CustomersScreen() {
 
   const items = data?.items ?? [];
 
-  async function handleImportContacts() {
-    const { status } = await Contacts.requestPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert(
-        'Contacts permission needed',
-        'Allow Ka Book to read your phonebook to import customers in one tap.',
-      );
-      return;
-    }
+  async function handleOpenContactsPicker() {
+    hapticSelect();
+    setLoadingContacts(true);
+    try {
+      const result = await loadGhanaPhonebookContacts();
+      if (!result.permissionGranted) {
+        Alert.alert(
+          'Contacts permission needed',
+          'Allow Ka Book to read your phonebook to import customers in one tap.',
+        );
+        return;
+      }
 
-    const contactList = await Contacts.Contact.getAllDetails(
-      [
-        Contacts.ContactField.FULL_NAME,
-        Contacts.ContactField.GIVEN_NAME,
-        Contacts.ContactField.FAMILY_NAME,
-        Contacts.ContactField.PHONES,
-      ],
-      { limit: 50 },
-    );
+      if (result.contacts.length === 0) {
+        setToast({
+          visible: true,
+          message: 'No contacts with Ghana phone numbers found on this phone.',
+          tone: 'error',
+        });
+        return;
+      }
 
-    const mapped = contactList
-      .map((c) => {
-        const rawPhone = c.phones?.[0]?.number?.replace(/[^\d+]/g, '');
-        const cleanName = (
-          c.fullName ||
-          [c.givenName, c.familyName].filter(Boolean).join(' ')
-        ).trim();
-        if (!cleanName || !rawPhone) return null;
-        return { name: cleanName, phone: rawPhone };
-      })
-      .filter((x): x is { name: string; phone: string } => Boolean(x))
-      .slice(0, 50);
-
-    if (mapped.length === 0) {
+      setPhonebookContacts(result.contacts);
+      setSkippedPhonebookCount(result.skippedCount);
+      setPickerOpen(true);
+    } catch {
       setToast({
         visible: true,
-        message: 'No contacts with phone numbers found.',
+        message: 'Could not read your phonebook contacts.',
         tone: 'error',
       });
-      return;
+    } finally {
+      setLoadingContacts(false);
     }
+  }
 
+  async function handleConfirmImport(
+    selected: Array<{ name: string; phone: string }>,
+  ) {
     try {
-      const res = await importContacts.mutateAsync(mapped);
+      const res = await importContacts.mutateAsync(selected);
+      setPickerOpen(false);
+      hapticSuccess();
       setToast({
         visible: true,
-        message: `Imported ${res.importedCount} contact(s) (${res.skippedCount} skipped).`,
+        message: `Imported ${res.importedCount} contact${res.importedCount === 1 ? '' : 's'}${res.skippedCount > 0 ? ` (${res.skippedCount} already in book)` : ''}.`,
         tone: 'ok',
       });
     } catch (err) {
@@ -161,13 +173,17 @@ export default function CustomersScreen() {
           <Text style={styles.title}>Customers</Text>
           <View style={styles.headerActions}>
             <Pressable
-              onPress={() => void handleImportContacts()}
-              disabled={importContacts.isPending}
+              onPress={() => void handleOpenContactsPicker()}
+              disabled={loadingContacts || importContacts.isPending}
               style={styles.importBtn}
             >
               <UserPlus size={16} color={colors.bgBrand} />
               <Text style={styles.importText}>
-                {importContacts.isPending ? 'Importing...' : 'Contacts'}
+                {loadingContacts
+                  ? 'Loading...'
+                  : importContacts.isPending
+                    ? 'Importing...'
+                    : 'Contacts'}
               </Text>
             </Pressable>
             <Pressable
@@ -309,6 +325,15 @@ export default function CustomersScreen() {
           )}
         </Pressable>
       </ActionSheet>
+
+      <ContactPickerSheet
+        visible={pickerOpen}
+        contacts={phonebookContacts}
+        skippedCount={skippedPhonebookCount}
+        importing={importContacts.isPending}
+        onClose={() => setPickerOpen(false)}
+        onImport={(selected) => void handleConfirmImport(selected)}
+      />
 
       <Toast
         visible={toast.visible}

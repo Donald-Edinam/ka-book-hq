@@ -1,5 +1,4 @@
 import { formatMoney } from '@ka-book/shared';
-import * as Contacts from 'expo-contacts';
 import { hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { useRouter } from 'expo-router';
 import {
@@ -22,7 +21,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActionSheet, AudioGuideButton, Toast } from '@/src/components';
+import {
+  ActionSheet,
+  AudioGuideButton,
+  ContactPickerSheet,
+  loadGhanaPhonebookContacts,
+  type PhonebookContact,
+  Toast,
+} from '@/src/components';
 import {
   useCreateMobileCustomer,
   useImportContacts,
@@ -47,7 +53,12 @@ export default function OnboardingFirstCustomersScreen() {
   const [manualError, setManualError] = useState<string | null>(null);
 
   const [paperOpen, setPaperOpen] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [phonebookContacts, setPhonebookContacts] = useState<
+    PhonebookContact[]
+  >([]);
+  const [skippedPhonebookCount, setSkippedPhonebookCount] = useState(0);
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -57,10 +68,10 @@ export default function OnboardingFirstCustomersScreen() {
 
   async function handlePickContacts() {
     hapticSelect();
-    setImporting(true);
+    setLoadingContacts(true);
     try {
-      const { status } = await Contacts.requestPermissionsAsync();
-      if (status !== 'granted') {
+      const result = await loadGhanaPhonebookContacts();
+      if (!result.permissionGranted) {
         setToast({
           visible: true,
           message: 'Contacts permission is needed to import from your phonebook.',
@@ -69,38 +80,35 @@ export default function OnboardingFirstCustomersScreen() {
         return;
       }
 
-      const data = await Contacts.Contact.getAllDetails(
-        [
-          Contacts.ContactField.FULL_NAME,
-          Contacts.ContactField.GIVEN_NAME,
-          Contacts.ContactField.FAMILY_NAME,
-          Contacts.ContactField.PHONES,
-        ],
-        { limit: 50 },
-      );
-
-      const candidates: Array<{ name: string; phone: string }> = [];
-      for (const c of data) {
-        const rawPhone = c.phones?.[0]?.number?.replace(/[^\d+]/g, '');
-        const cleanName = (
-          c.fullName ||
-          [c.givenName, c.familyName].filter(Boolean).join(' ')
-        ).trim();
-        if (cleanName && rawPhone && rawPhone.length >= 9) {
-          candidates.push({ name: cleanName, phone: rawPhone });
-        }
-      }
-
-      if (candidates.length === 0) {
+      if (result.contacts.length === 0) {
         setToast({
           visible: true,
-          message: 'No contacts with phone numbers found on this phone.',
+          message: 'No contacts with Ghana phone numbers found on this phone.',
           tone: 'error',
         });
         return;
       }
 
-      const res = await importContacts.mutateAsync(candidates.slice(0, 30));
+      setPhonebookContacts(result.contacts);
+      setSkippedPhonebookCount(result.skippedCount);
+      setPickerOpen(true);
+    } catch {
+      setToast({
+        visible: true,
+        message: 'Could not read your phonebook contacts.',
+        tone: 'error',
+      });
+    } finally {
+      setLoadingContacts(false);
+    }
+  }
+
+  async function handleConfirmImport(
+    selected: Array<{ name: string; phone: string }>,
+  ) {
+    try {
+      const res = await importContacts.mutateAsync(selected);
+      setPickerOpen(false);
       setAddedCount((prev) => prev + res.importedCount);
       hapticSuccess();
       setToast({
@@ -117,8 +125,6 @@ export default function OnboardingFirstCustomersScreen() {
             : 'Could not import contacts right now.',
         tone: 'error',
       });
-    } finally {
-      setImporting(false);
     }
   }
 
@@ -226,11 +232,11 @@ export default function OnboardingFirstCustomersScreen() {
         {/* Option 1: Pick from my contacts — Figma 198:196 */}
         <Pressable
           onPress={() => void handlePickContacts()}
-          disabled={importing}
+          disabled={loadingContacts || importContacts.isPending}
           style={[styles.optionCard, styles.optionCardPrimary]}
         >
           <View style={[styles.iconBox, styles.iconBoxPrimary]}>
-            {importing ? (
+            {loadingContacts ? (
               <ActivityIndicator size="small" color={colors.bgBrand} />
             ) : (
               <BookUser size={22} color={colors.bgBrand} strokeWidth={1.9} />
@@ -379,6 +385,15 @@ export default function OnboardingFirstCustomersScreen() {
           </Pressable>
         </View>
       </ActionSheet>
+
+      <ContactPickerSheet
+        visible={pickerOpen}
+        contacts={phonebookContacts}
+        skippedCount={skippedPhonebookCount}
+        importing={importContacts.isPending}
+        onClose={() => setPickerOpen(false)}
+        onImport={(selected) => void handleConfirmImport(selected)}
+      />
 
       <Toast
         visible={toast.visible}
