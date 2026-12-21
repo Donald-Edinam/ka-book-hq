@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
-import { colors, radii } from '@/src/theme/tokens';
+import { colors } from '@/src/theme/tokens';
 
 const TAB_META = {
   index: { label: 'Home', Icon: Home },
@@ -171,7 +171,8 @@ const styles = StyleSheet.create({
   indicator: {
     width: 56,
     height: 32,
-    borderRadius: radii.pill,
+    borderRadius: 16,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
