@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   Banknote,
+  BookUser,
   Check,
   ChevronDown,
   Clock,
@@ -14,11 +15,13 @@ import {
   Search,
   ShoppingBag,
   Smartphone,
+  UserPlus,
   X,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,9 +30,18 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActionSheet, MoneyKeypad } from '@/src/components';
+import {
+  ActionSheet,
+  ContactPickerSheet,
+  loadGhanaPhonebookContacts,
+  MoneyKeypad,
+  type PhonebookContact,
+  Toast,
+} from '@/src/components';
 import { useMobileMe } from '@/src/hooks/useMobileAuth';
 import {
+  useCreateMobileCustomer,
+  useImportContacts,
   useMobileCustomers,
   useMobileProducts,
   useRecordQuickEntry,
@@ -72,9 +84,14 @@ export default function QuickEntryModal() {
   const isCredit = mode === 'CREDIT';
 
   const { data: me } = useMobileMe();
-  const { data: customersData } = useMobileCustomers('', Boolean(me?.shop));
+  const { data: customersData, refetch: refetchCustomers } = useMobileCustomers(
+    '',
+    Boolean(me?.shop),
+  );
   const { data: products = [] } = useMobileProducts(Boolean(me?.shop) && isCredit);
   const recordEntry = useRecordQuickEntry();
+  const createCustomer = useCreateMobileCustomer();
+  const importContacts = useImportContacts();
 
   const customers = customersData?.items ?? [];
 
@@ -85,7 +102,30 @@ export default function QuickEntryModal() {
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     params.customerId ?? '',
   );
+  const [createdFallback, setCreatedFallback] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [pickerSearch, setPickerSearch] = useState('');
+
+  // Inline add-customer state inside Step 0
+  const [addInlineOpen, setAddInlineOpen] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState('');
+  const [newCustomerPhone, setNewCustomerPhone] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
+
+  // Contacts picker state inside Step 0
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [contactPickerOpen, setContactPickerOpen] = useState(false);
+  const [phonebookContacts, setPhonebookContacts] = useState<
+    PhonebookContact[]
+  >([]);
+  const [skippedContactsCount, setSkippedContactsCount] = useState(0);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    tone: 'ok' | 'error';
+  }>({ visible: false, message: '', tone: 'ok' });
 
   const [amountStr, setAmountStr] = useState('');
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
@@ -102,7 +142,10 @@ export default function QuickEntryModal() {
 
   const effectiveCustomerId = selectedCustomer?.id ?? selectedCustomerId;
   const customerName =
-    selectedCustomer?.name ?? params.customerName ?? 'Select customer';
+    selectedCustomer?.name ??
+    (createdFallback?.id === selectedCustomerId ? createdFallback.name : undefined) ??
+    params.customerName ??
+    'Select customer';
   const firstName = getFirstName(customerName);
   const currentOwedPesewas = selectedCustomer?.balancePesewas ?? 0;
 
@@ -156,6 +199,148 @@ export default function QuickEntryModal() {
     setSelectedProductIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
+  }
+
+  function handleToggleInlineAdd() {
+    hapticSelect();
+    setAddError(null);
+    if (!addInlineOpen) {
+      const q = pickerSearch.trim();
+      if (q) {
+        if (/^[+\d\s\-()]+$/.test(q)) {
+          setNewCustomerPhone(q);
+          setNewCustomerName('');
+        } else {
+          setNewCustomerName(q);
+          setNewCustomerPhone('');
+        }
+      }
+    }
+    setAddInlineOpen((prev) => !prev);
+  }
+
+  async function handleSaveInlineCustomer() {
+    setAddError(null);
+    const cleanName = newCustomerName.trim();
+    const cleanPhone = newCustomerPhone.trim();
+    if (!cleanName || !cleanPhone) {
+      setAddError('Enter both customer name and phone number.');
+      return;
+    }
+
+    try {
+      const res = await createCustomer.mutateAsync({
+        name: cleanName,
+        phone: cleanPhone,
+      });
+      hapticSuccess();
+      setAddInlineOpen(false);
+      setNewCustomerName('');
+      setNewCustomerPhone('');
+      setPickerSearch('');
+
+      if (res.customer?.id) {
+        setCreatedFallback({ id: res.customer.id, name: res.customer.name });
+        setSelectedCustomerId(res.customer.id);
+        setStep(1);
+        return;
+      }
+
+      const refreshed = await refetchCustomers();
+      const matched = refreshed.data?.items.find(
+        (c) => c.name.toLowerCase() === cleanName.toLowerCase(),
+      );
+      if (matched) {
+        setSelectedCustomerId(matched.id);
+        setStep(1);
+      } else {
+        setToast({
+          visible: true,
+          message: 'Customer saved offline. Tap them once synced.',
+          tone: 'ok',
+        });
+      }
+    } catch (err) {
+      hapticError();
+      setAddError(
+        err instanceof MobileApiError
+          ? err.message
+          : 'Could not add customer.',
+      );
+    }
+  }
+
+  async function handleOpenContactsPicker() {
+    hapticSelect();
+    setLoadingContacts(true);
+    try {
+      const result = await loadGhanaPhonebookContacts();
+      if (!result.permissionGranted) {
+        Alert.alert(
+          'Contacts permission needed',
+          'Allow Ka Book to read your phonebook to pick a customer.',
+        );
+        return;
+      }
+      if (result.contacts.length === 0) {
+        setToast({
+          visible: true,
+          message: 'No contacts with Ghana phone numbers found on this phone.',
+          tone: 'error',
+        });
+        return;
+      }
+      setPhonebookContacts(result.contacts);
+      setSkippedContactsCount(result.skippedCount);
+      setContactPickerOpen(true);
+    } catch {
+      setToast({
+        visible: true,
+        message: 'Could not read your phonebook contacts.',
+        tone: 'error',
+      });
+    } finally {
+      setLoadingContacts(false);
+    }
+  }
+
+  async function handleConfirmContactsImport(
+    selected: Array<{ name: string; phone: string }>,
+  ) {
+    try {
+      const res = await importContacts.mutateAsync(selected);
+      setContactPickerOpen(false);
+      hapticSuccess();
+
+      const refreshed = await refetchCustomers();
+      if (selected.length === 1) {
+        const targetPhone = selected[0].phone;
+        const matched = refreshed.data?.items.find(
+          (c) => c.phone === targetPhone,
+        );
+        if (matched) {
+          setSelectedCustomerId(matched.id);
+          setStep(1);
+          return;
+        }
+      }
+
+      setToast({
+        visible: true,
+        message: `Imported ${res.importedCount} customer${res.importedCount === 1 ? '' : 's'}. Tap one to continue.`,
+        tone: 'ok',
+      });
+    } catch (err) {
+      hapticError();
+      setToast({
+        visible: true,
+        message:
+          err instanceof MobileApiError
+            ? err.message
+            : 'Could not import contacts.',
+        tone: 'error',
+      });
+    }
   }
 
   function handleNext() {
@@ -311,6 +496,83 @@ export default function QuickEntryModal() {
             />
           </View>
 
+          {/* Quick Add Customer Actions (Manual or Contacts) */}
+          <View style={styles.step0ActionsRow}>
+            <Pressable
+              onPress={handleToggleInlineAdd}
+              style={[
+                styles.step0ActionBtn,
+                addInlineOpen && styles.step0ActionBtnActive,
+              ]}
+            >
+              <UserPlus
+                size={16}
+                color={addInlineOpen ? '#F6F0E4' : colors.bgBrand}
+              />
+              <Text
+                style={[
+                  styles.step0ActionText,
+                  addInlineOpen && styles.step0ActionTextActive,
+                ]}
+              >
+                {addInlineOpen ? 'Close form' : 'New customer'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => void handleOpenContactsPicker()}
+              disabled={loadingContacts || importContacts.isPending}
+              style={styles.step0ActionBtn}
+            >
+              {loadingContacts ? (
+                <ActivityIndicator size="small" color={colors.bgBrand} />
+              ) : (
+                <BookUser size={16} color={colors.bgBrand} />
+              )}
+              <Text style={styles.step0ActionText}>
+                {loadingContacts ? 'Loading...' : 'From contacts'}
+              </Text>
+            </Pressable>
+          </View>
+
+          {addInlineOpen && (
+            <View style={styles.inlineAddCard}>
+              <Text style={styles.inlineAddTitle}>Add new customer</Text>
+              <TextInput
+                style={styles.textInput}
+                value={newCustomerName}
+                onChangeText={setNewCustomerName}
+                placeholder="Customer name (e.g. Ama Serwaa)"
+                placeholderTextColor="#9CA39B"
+              />
+              <TextInput
+                style={styles.textInput}
+                value={newCustomerPhone}
+                onChangeText={setNewCustomerPhone}
+                placeholder="Phone number (e.g. 024 555 0142)"
+                placeholderTextColor="#9CA39B"
+                keyboardType="phone-pad"
+              />
+              {addError ? (
+                <Text style={styles.errorText}>{addError}</Text>
+              ) : null}
+              <Pressable
+                style={[
+                  styles.inlineAddSaveBtn,
+                  createCustomer.isPending && styles.btnDisabled,
+                ]}
+                disabled={createCustomer.isPending}
+                onPress={() => void handleSaveInlineCustomer()}
+              >
+                {createCustomer.isPending ? (
+                  <ActivityIndicator color="#F6F0E4" />
+                ) : (
+                  <Text style={styles.nextBtnText}>Save &amp; continue</Text>
+                )}
+              </Pressable>
+            </View>
+          )}
+
           <ScrollView
             style={styles.step0List}
             contentContainerStyle={styles.step0ListContent}
@@ -320,19 +582,9 @@ export default function QuickEntryModal() {
               <View style={styles.step0Empty}>
                 <Text style={styles.step0EmptyText}>
                   {customers.length === 0
-                    ? 'No customers in your book yet. Add a customer first.'
-                    : 'No matching customer found.'}
+                    ? 'No customers yet. Add one above or pick from your phone contacts.'
+                    : 'No matching customer found. Tap "New customer" above to add them.'}
                 </Text>
-                {customers.length === 0 && (
-                  <Pressable
-                    style={styles.nextBtn}
-                    onPress={() => {
-                      router.replace('/(tabs)/two');
-                    }}
-                  >
-                    <Text style={styles.nextBtnText}>Go to Customers</Text>
-                  </Pressable>
-                )}
               </View>
             ) : (
               filteredCustomers.map((c) => {
@@ -882,6 +1134,22 @@ export default function QuickEntryModal() {
           </Pressable>
         </View>
       </ActionSheet>
+
+      <ContactPickerSheet
+        visible={contactPickerOpen}
+        contacts={phonebookContacts}
+        skippedCount={skippedContactsCount}
+        importing={importContacts.isPending}
+        onClose={() => setContactPickerOpen(false)}
+        onImport={(selected) => void handleConfirmContactsImport(selected)}
+      />
+
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        tone={toast.tone}
+        onDismiss={() => setToast((t) => ({ ...t, visible: false }))}
+      />
     </SafeAreaView>
   );
 }
@@ -934,6 +1202,54 @@ const styles = StyleSheet.create({
   },
   step0Header: {
     gap: 4,
+  },
+  step0ActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  step0ActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    height: 44,
+    borderRadius: radii.md,
+    backgroundColor: '#EAF3EE',
+    borderWidth: 1,
+    borderColor: '#CFE3D7',
+  },
+  step0ActionBtnActive: {
+    backgroundColor: colors.bgBrand,
+    borderColor: colors.bgBrand,
+  },
+  step0ActionText: {
+    fontSize: 13.5,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.bgBrand,
+  },
+  step0ActionTextActive: {
+    color: '#F6F0E4',
+  },
+  inlineAddCard: {
+    backgroundColor: colors.bgSurface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+    padding: 14,
+    gap: 10,
+  },
+  inlineAddTitle: {
+    fontSize: 15,
+    fontFamily: 'Manrope_700Bold',
+    color: colors.textPrimary,
+  },
+  inlineAddSaveBtn: {
+    height: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.bgBrand,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   step0Sub: {
     fontSize: 14,
