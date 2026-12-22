@@ -1,5 +1,10 @@
 import type { LedgerEntryType, Prisma, ShopStatus } from '@prisma/client';
-import { ERROR_CODES, type AdminRoleKey } from '@ka-book/shared';
+import {
+	ERROR_CODES,
+	expandPhoneSearchTokens,
+	smartFilter,
+	type AdminRoleKey,
+} from '@ka-book/shared';
 import prisma from '@/db/prisma';
 import { computeBalance } from '@/ledger';
 import { maskGhanaPhone } from '@/utils/adminMasking';
@@ -86,23 +91,19 @@ export async function listAdminShops(params: {
 	const where: Prisma.ShopWhereInput = {
 		...(params.status ? { status: params.status } : {}),
 		...(params.flagged !== undefined ? { flagged: params.flagged } : {}),
-		...(params.q
-			? {
-					OR: [
-						{ name: { contains: params.q, mode: 'insensitive' } },
-						{ area: { contains: params.q, mode: 'insensitive' } },
-					],
-				}
-			: {}),
 	};
 
-	const rows = await prisma.shop.findMany({
+	const rawRows = await prisma.shop.findMany({
 		where,
 		orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-		take: limit + 1,
-		...(params.cursor
-			? { cursor: { id: params.cursor }, skip: 1 }
-			: {}),
+		...(params.q?.trim()
+			? {}
+			: {
+					take: limit + 1,
+					...(params.cursor
+						? { cursor: { id: params.cursor }, skip: 1 }
+						: {}),
+				}),
 		select: {
 			id: true,
 			name: true,
@@ -126,6 +127,20 @@ export async function listAdminShops(params: {
 			},
 		},
 	});
+
+	let rows = rawRows;
+	if (params.q?.trim()) {
+		rows = smartFilter(rawRows, params.q, (s) => ({
+			primary: s.name,
+			phones: s.owners.map((o) => o.phone),
+			secondary: [s.area, s.kind, s.status],
+		}));
+		if (params.cursor) {
+			const idx = rows.findIndex((r) => r.id === params.cursor);
+			if (idx >= 0) rows = rows.slice(idx + 1);
+		}
+		rows = rows.slice(0, limit + 1);
+	}
 
 	const hasMore = rows.length > limit;
 	const items = (hasMore ? rows.slice(0, limit) : rows).map((s) => ({
@@ -419,12 +434,18 @@ export async function searchAdminCustomers(params: {
 	const where: Prisma.CustomerWhereInput = {};
 
 	if (params.phone) {
-		const digits = params.phone.replace(/\D/g, '');
-		where.phone = { contains: digits || params.phone };
+		const phoneVariants = expandPhoneSearchTokens(params.phone);
+		const candidates =
+			phoneVariants.length > 0 ? phoneVariants : [params.phone.trim()];
+		where.OR = candidates.map((token) => ({
+			phone: { contains: token },
+		}));
 	} else if (params.query) {
+		const phoneVariants = expandPhoneSearchTokens(params.query);
 		where.OR = [
 			{ name: { contains: params.query, mode: 'insensitive' } },
 			{ phone: { contains: params.query } },
+			...phoneVariants.map((token) => ({ phone: { contains: token } })),
 		];
 	}
 

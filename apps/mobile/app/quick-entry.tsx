@@ -1,4 +1,4 @@
-import { formatMoney } from '@ka-book/shared';
+import { formatMoney, smartFilter } from '@ka-book/shared';
 import { hapticError, hapticSelect, hapticSuccess } from '@/src/lib/haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -159,14 +159,18 @@ export default function QuickEntryModal() {
     ? currentOwedPesewas + amountPesewas
     : Math.max(0, currentOwedPesewas - amountPesewas);
 
-  const filteredCustomers = useMemo(() => {
-    const q = pickerSearch.trim().toLowerCase();
-    if (!q) return customers;
-    return customers.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q),
-    );
-  }, [customers, pickerSearch]);
+  const filteredCustomers = useMemo(
+    () =>
+      smartFilter(customers, pickerSearch, (c) => ({
+        primary: c.name,
+        phones: [c.phone],
+        secondary: [
+          c.status?.replace('_', ' '),
+          (c.balancePesewas / 100).toFixed(2),
+        ],
+      })),
+    [customers, pickerSearch],
+  );
 
   const topProducts = useMemo(
     () => products.filter((p) => p.active).slice(0, 5),
@@ -174,14 +178,11 @@ export default function QuickEntryModal() {
   );
 
   const searchableProducts = useMemo(() => {
-    const q = itemSearch.trim().toLowerCase();
     const active = products.filter((p) => p.active);
-    if (!q) return active;
-    return active.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q),
-    );
+    return smartFilter(active, itemSearch, (p) => ({
+      primary: p.name,
+      secondary: [p.category, (p.pricePesewas / 100).toFixed(2)],
+    }));
   }, [products, itemSearch]);
 
   const selectedProducts = useMemo(

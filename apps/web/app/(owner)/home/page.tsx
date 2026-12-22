@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizeGhanaPhone } from "@ka-book/shared";
+import { normalizeGhanaPhone, smartFilter } from "@ka-book/shared";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/Button";
@@ -211,16 +211,8 @@ export default function OwnerDashboardPage() {
   }, [customers]);
 
   const filteredCustomers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return customers
-      .filter((c) => {
-        if (filter !== "all" && c.status !== filter) return false;
-        if (!q) return true;
-        return (
-          c.name.toLowerCase().includes(q) ||
-          c.phone.toLowerCase().includes(q)
-        );
-      })
+    const byStatus = customers
+      .filter((c) => filter === "all" || c.status === filter)
       .sort((a, b) => {
         const rankDiff = STATUS_RANK[a.status] - STATUS_RANK[b.status];
         if (rankDiff !== 0) return rankDiff;
@@ -229,6 +221,17 @@ export default function OwnerDashboardPage() {
         }
         return a.name.localeCompare(b.name);
       });
+
+    if (!search.trim()) return byStatus;
+    return smartFilter(byStatus, search, (c) => ({
+      primary: c.name,
+      phones: [c.phone],
+      secondary: [
+        c.status.replace("_", " "),
+        c.status === "paid" ? "settled" : undefined,
+        (c.balancePesewas / 100).toFixed(2),
+      ],
+    }));
   }, [customers, filter, search]);
 
   async function handleAddCustomer(e: React.FormEvent) {
