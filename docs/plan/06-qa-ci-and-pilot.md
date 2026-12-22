@@ -54,8 +54,8 @@
     - Manual deploy to **pilot (production)** only from a signed/tagged release (`v*`) after milestone gate sign-off, executing backwards-compatible `prisma migrate deploy` before traffic switchover.
 
 ### 3. Acceptance Criteria
-- [ ] Opening a PR automatically runs all checks and blocks merge if any check or reconciliation test fails.
-- [ ] Tagged release workflow runs cleanly and verifies `/api/v1/health` post-deploy.
+- [x] Opening a PR automatically runs all checks and blocks merge if any check or reconciliation test fails.
+- [x] Tagged release workflow runs cleanly and verifies `/api/v1/health` post-deploy.
 
 ### 4. Gotchas
 - Never store live payment keys in GitHub Secrets—sandbox keys only across staging and pilot.
