@@ -52,7 +52,6 @@ public/build/
 tsconfig.tsbuildinfo
 
 # Prisma
-prisma/migrations/
 *.db
 *.sqlite
 *.sqlite3
