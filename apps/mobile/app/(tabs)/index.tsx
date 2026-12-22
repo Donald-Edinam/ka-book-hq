@@ -37,6 +37,7 @@ import {
   useDeclineOrder,
   useMobileCustomers,
   useMobileDashboard,
+  useMobileNotifications,
   useMobileOrders,
   useOutboxSync,
   useSyncStatus,
@@ -80,6 +81,8 @@ export default function HomeScreen() {
     Boolean(me?.shop),
     'new',
   );
+  const { data: notificationsData, refetch: refetchNotifications } =
+    useMobileNotifications(Boolean(me?.shop));
   const acceptOrder = useAcceptOrder();
   const declineOrder = useDeclineOrder();
   const syncOutbox = useOutboxSync();
@@ -130,6 +133,8 @@ export default function HomeScreen() {
             onRefresh={() => {
               void refetchDash();
               void refetchCustomers();
+              void refetchOrders();
+              void refetchNotifications();
               void syncOutbox.mutateAsync();
             }}
           />
@@ -147,15 +152,14 @@ export default function HomeScreen() {
           <View style={styles.appBarRight}>
             <Pressable
               onPress={() => {
-                void refetchDash();
-                void refetchCustomers();
-                void syncOutbox.mutateAsync();
+                hapticSelect();
+                router.push('/notifications');
               }}
               style={styles.notifBtn}
               accessibilityLabel="Notifications"
             >
-              <Bell size={22} color={colors.textPrimary} />
-              {(dashboard?.overdueCount ?? 0) > 0 && (
+              <Bell size={22} color={colors.bgAccent} />
+              {(notificationsData?.unreadCount ?? 0) > 0 && (
                 <View style={styles.notifDot} />
               )}
             </Pressable>

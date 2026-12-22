@@ -156,6 +156,13 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="notifications"
+            options={{
+              animation: 'ios_from_right',
+              gestureEnabled: true,
+            }}
+          />
+          <Stack.Screen
             name="quick-entry"
             options={{
               presentation: 'modal',

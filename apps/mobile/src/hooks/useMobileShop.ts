@@ -678,3 +678,52 @@ export function useSendBulkReminders() {
     },
   });
 }
+
+export type MobileNotificationType = 'NEW_ORDER' | 'MOMO_PAYMENT' | 'FAILED_SMS';
+
+export interface MobileNotificationItem {
+  id: string;
+  type: MobileNotificationType;
+  title: string;
+  body: string;
+  customerId: string | null;
+  customerName: string | null;
+  targetId: string;
+  amountPesewas: number | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export function useMobileNotifications(enabled: boolean) {
+  return useQuery({
+    queryKey: ['mobile', 'notifications'],
+    enabled,
+    queryFn: async () => {
+      const { data } = await mobileApi.get<{
+        notifications?: MobileNotificationItem[];
+        unreadCount?: number;
+      }>('/notifications');
+      return {
+        notifications: data.notifications ?? [],
+        unreadCount: data.unreadCount ?? 0,
+      };
+    },
+  });
+}
+
+export function useMarkNotificationsRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { ids?: string[]; all?: boolean }) => {
+      const { data } = await mobileApi.post<{
+        markedAll: boolean;
+        markedCount: number;
+        readAt: string;
+      }>('/notifications/read', input);
+      return data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['mobile', 'notifications'] });
+    },
+  });
+}
