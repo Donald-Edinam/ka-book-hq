@@ -47,7 +47,16 @@ export default function LockScreen() {
       submittingRef.current = false;
       hapticError();
       setPin('');
-      if (err instanceof MobileApiError && err.status === 401) {
+      const isWrongPinOnly =
+        err instanceof MobileApiError &&
+        err.status === 401 &&
+        /incorrect pin/i.test(err.message);
+      // Only log out on 401 if the session itself expired or was revoked (e.g. 10 failed tries)
+      if (
+        err instanceof MobileApiError &&
+        err.status === 401 &&
+        !isWrongPinOnly
+      ) {
         await logout.mutateAsync();
         router.replace('/auth/welcome');
         return;
