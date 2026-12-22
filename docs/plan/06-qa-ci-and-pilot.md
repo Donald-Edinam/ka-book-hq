@@ -81,8 +81,8 @@
   - Document and execute one **Neon backup + restore test** into a temporary branch before Week 9 pilot, plus weekly **GH₵ 500** SMS/hosting spend log.
 
 ### 3. Acceptance Criteria
-- [ ] Test error thrown in staging appears in Sentry with release tag and zero leaked PII.
-- [ ] Neon backup restore drill passes and is verified with `reconcile()`.
+- [x] Test error thrown in staging appears in Sentry with release tag and zero leaked PII.
+- [x] Neon backup restore drill passes and is verified with `reconcile()`.
 
 ### 4. Gotchas
 - Verify Sentry DSN is optional in local dev so local runs work offline with zero telemetry errors.

@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
 import { ERROR_CODES, type ErrorCode } from '@ka-book/shared';
 import logger from '@/utils/logger';
+import { captureException } from '@/utils/sentry';
 import ApiError from '@/utils/ApiError';
 import config from '@/config/environment';
 import { Constants } from '@/config/constants';
@@ -104,7 +105,7 @@ function mapKnownError(
 
 export const errorHandler = (
 	err: unknown,
-	_req: Request,
+	req: Request,
 	res: Response,
 	_next: NextFunction,
 ) => {
@@ -114,6 +115,16 @@ export const errorHandler = (
 		logger.error({
 			msg: `[${mapped.status}] ${mapped.code}: ${mapped.message}`,
 			...(config.isDevelopment && err instanceof Error && { stack: err.stack }),
+		});
+		void captureException(err, {
+			tags: {
+				code: mapped.code,
+				status: String(mapped.status),
+			},
+			request: {
+				method: req.method,
+				url: req.originalUrl,
+			},
 		});
 	} else if (config.isDevelopment) {
 		logger.warn(`[${mapped.status}] ${mapped.code}: ${mapped.message}`);

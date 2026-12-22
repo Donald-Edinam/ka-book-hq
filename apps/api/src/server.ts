@@ -4,11 +4,15 @@ import config from '@/config/environment';
 import { startWorkerLoop, stopWorkerLoop } from '@/jobs/worker';
 import { assertSandboxPaymentCredentials } from '@/payments/adapter';
 import logger from '@/utils/logger';
+import { initSentry } from '@/utils/sentry';
 
 dotenv.config();
 
 // Fail fast if live real-money payment credentials are ever configured
 assertSandboxPaymentCredentials();
+
+// Initialize optional Sentry telemetry (no-op in local/offline dev when SENTRY_DSN is unset)
+initSentry();
 
 // Start server
 const server = app.listen(config.port, () => {
