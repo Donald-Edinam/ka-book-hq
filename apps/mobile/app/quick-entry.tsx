@@ -78,14 +78,13 @@ export default function QuickEntryModal() {
 
   const customers = customersData?.items ?? [];
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(params.customerId ? 1 : 0);
   const [savedOffline, setSavedOffline] = useState(false);
   const [itemSearchOpen, setItemSearchOpen] = useState(false);
   const [itemSearch, setItemSearch] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     params.customerId ?? '',
   );
-  const [pickerOpen, setPickerOpen] = useState(!params.customerId);
   const [pickerSearch, setPickerSearch] = useState('');
 
   const [amountStr, setAmountStr] = useState('');
@@ -97,10 +96,8 @@ export default function QuickEntryModal() {
   const [error, setError] = useState<string | null>(null);
 
   const selectedCustomer = useMemo(
-    () =>
-      customers.find((c) => c.id === selectedCustomerId) ??
-      (customers.length > 0 && !params.customerId ? customers[0] : undefined),
-    [customers, selectedCustomerId, params.customerId],
+    () => customers.find((c) => c.id === selectedCustomerId),
+    [customers, selectedCustomerId],
   );
 
   const effectiveCustomerId = selectedCustomer?.id ?? selectedCustomerId;
@@ -164,7 +161,7 @@ export default function QuickEntryModal() {
   function handleNext() {
     setError(null);
     if (!effectiveCustomerId) {
-      setPickerOpen(true);
+      setStep(0);
       return;
     }
     if (amountPesewas <= 0) {
@@ -246,7 +243,7 @@ export default function QuickEntryModal() {
       {/* Top Bar — Figma 55:2489 & 55:2556 (hidden on Step 3 Saved) */}
       {step !== 3 && (
         <View style={styles.topBar}>
-          {step === 1 ? (
+          {step === 0 || (step === 1 && Boolean(params.customerId)) ? (
             <Pressable
               onPress={() => router.back()}
               style={styles.topLeftBtn}
@@ -255,9 +252,23 @@ export default function QuickEntryModal() {
               <X size={20} color={colors.bgBrand} />
               <Text style={styles.topLeftText}>Cancel</Text>
             </Pressable>
+          ) : step === 1 ? (
+            <Pressable
+              onPress={() => {
+                hapticSelect();
+                setError(null);
+                setStep(0);
+              }}
+              style={styles.topLeftBtn}
+              accessibilityLabel="Back to customer list"
+            >
+              <ArrowLeft size={20} color={colors.bgBrand} />
+              <Text style={styles.topLeftText}>Customer</Text>
+            </Pressable>
           ) : (
             <Pressable
               onPress={() => {
+                hapticSelect();
                 setError(null);
                 setStep(1);
               }}
@@ -270,12 +281,112 @@ export default function QuickEntryModal() {
           )}
 
           <View style={styles.stepPill}>
-            <Text style={styles.stepPillText}>Step {step} of 2</Text>
+            <Text style={styles.stepPillText}>
+              {step === 0 ? 'Pick customer' : `Step ${step} of 2`}
+            </Text>
           </View>
         </View>
       )}
 
-      {step === 3 ? (
+      {step === 0 ? (
+        /* Inline Step 0: Pick Customer (single modal, zero stacked sheets) */
+        <View style={styles.step0Wrap}>
+          <View style={styles.step0Header}>
+            <Text style={styles.heading}>
+              {isCredit ? 'Who took credit?' : 'Who paid you?'}
+            </Text>
+            <Text style={styles.step0Sub}>
+              Tap a customer from your book to continue.
+            </Text>
+          </View>
+
+          <View style={styles.pickerSearchBox}>
+            <Search size={17} color={colors.textSecondary} />
+            <TextInput
+              style={styles.pickerSearchInput}
+              value={pickerSearch}
+              onChangeText={setPickerSearch}
+              placeholder="Search name or phone..."
+              placeholderTextColor="#9CA39B"
+            />
+          </View>
+
+          <ScrollView
+            style={styles.step0List}
+            contentContainerStyle={styles.step0ListContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {filteredCustomers.length === 0 ? (
+              <View style={styles.step0Empty}>
+                <Text style={styles.step0EmptyText}>
+                  {customers.length === 0
+                    ? 'No customers in your book yet. Add a customer first.'
+                    : 'No matching customer found.'}
+                </Text>
+                {customers.length === 0 && (
+                  <Pressable
+                    style={styles.nextBtn}
+                    onPress={() => {
+                      router.replace('/(tabs)/two');
+                    }}
+                  >
+                    <Text style={styles.nextBtnText}>Go to Customers</Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : (
+              filteredCustomers.map((c) => {
+                const active = c.id === selectedCustomerId;
+                const overdue = c.status === 'overdue';
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => {
+                      hapticSelect();
+                      setSelectedCustomerId(c.id);
+                      setError(null);
+                      setStep(1);
+                    }}
+                    style={[
+                      styles.step0Row,
+                      active && styles.pickerRowActive,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.avatar,
+                        { backgroundColor: overdue ? '#FBEAE8' : '#EAF3EE' },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.avatarText,
+                          {
+                            color: overdue
+                              ? colors.textDanger
+                              : colors.bgBrand,
+                          },
+                        ]}
+                      >
+                        {getInitials(c.name)}
+                      </Text>
+                    </View>
+                    <View style={styles.pickerRowInfo}>
+                      <Text style={styles.pickerRowName} numberOfLines={1}>
+                        {c.name}
+                      </Text>
+                      <Text style={styles.pickerRowSub}>
+                        Owes {formatMoney(c.balancePesewas)}
+                      </Text>
+                    </View>
+                    {active && <Check size={18} color={colors.bgBrand} />}
+                  </Pressable>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      ) : step === 3 ? (
         /* Step 3: Saved Confirmation — Figma 63:2566 */
         <View style={styles.savedWrap}>
           <View style={styles.savedCenter}>
@@ -338,7 +449,12 @@ export default function QuickEntryModal() {
         <View style={styles.step1Wrap}>
           {/* Customer Row */}
           <Pressable
-            onPress={() => setPickerOpen(true)}
+            onPress={() => {
+              if (!params.customerId) {
+                hapticSelect();
+                setStep(0);
+              }
+            }}
             style={styles.customerHeader}
           >
             <View
@@ -766,51 +882,6 @@ export default function QuickEntryModal() {
           </Pressable>
         </View>
       </ActionSheet>
-
-      {/* Customer Picker Sheet */}
-      <ActionSheet
-        visible={pickerOpen}
-        title="Who is this for?"
-        description="Pick a customer from your book."
-        onClose={() => setPickerOpen(false)}
-      >
-        <View style={styles.pickerContent}>
-          <View style={styles.pickerSearchBox}>
-            <Search size={17} color={colors.textSecondary} />
-            <TextInput
-              style={styles.pickerSearchInput}
-              value={pickerSearch}
-              onChangeText={setPickerSearch}
-              placeholder="Search name or phone..."
-              placeholderTextColor="#9CA39B"
-            />
-          </View>
-
-          <ScrollView style={styles.pickerList}>
-            {filteredCustomers.map((c) => {
-              const active = c.id === effectiveCustomerId;
-              return (
-                <Pressable
-                  key={c.id}
-                  onPress={() => {
-                    setSelectedCustomerId(c.id);
-                    setPickerOpen(false);
-                  }}
-                  style={[styles.pickerRow, active && styles.pickerRowActive]}
-                >
-                  <View style={styles.pickerRowInfo}>
-                    <Text style={styles.pickerRowName}>{c.name}</Text>
-                    <Text style={styles.pickerRowSub}>
-                      Owes {formatMoney(c.balancePesewas)}
-                    </Text>
-                  </View>
-                  {active && <Check size={18} color={colors.bgBrand} />}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      </ActionSheet>
     </SafeAreaView>
   );
 }
@@ -854,6 +925,48 @@ const styles = StyleSheet.create({
   stepPillText: {
     fontSize: 13,
     fontFamily: 'Manrope_600SemiBold',
+    color: colors.textSecondary,
+  },
+  step0Wrap: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    gap: 12,
+  },
+  step0Header: {
+    gap: 4,
+  },
+  step0Sub: {
+    fontSize: 14,
+    fontFamily: 'Manrope_400Regular',
+    color: colors.textSecondary,
+  },
+  step0List: {
+    flex: 1,
+  },
+  step0ListContent: {
+    gap: 8,
+    paddingBottom: 24,
+  },
+  step0Row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: radii.lg,
+    backgroundColor: colors.bgSurface,
+    borderWidth: 1,
+    borderColor: colors.borderDefault,
+  },
+  step0Empty: {
+    paddingVertical: 32,
+    gap: 14,
+    alignItems: 'center',
+  },
+  step0EmptyText: {
+    fontSize: 14.5,
+    textAlign: 'center',
+    fontFamily: 'Manrope_400Regular',
     color: colors.textSecondary,
   },
   step1Wrap: {
