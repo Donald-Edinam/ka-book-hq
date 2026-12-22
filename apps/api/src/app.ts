@@ -24,7 +24,19 @@ app.use(helmet());
 app.use(compression());
 app.use(
 	cors({
-		origin: config.clientUrl,
+		origin: (origin, callback) => {
+			// Allow non-browser / mobile / healthcheck requests with no Origin header
+			if (!origin) {
+				callback(null, true);
+				return;
+			}
+			const normalized = origin.replace(/\/+$/, '');
+			if (config.clientUrls.includes(normalized)) {
+				callback(null, true);
+				return;
+			}
+			callback(null, false);
+		},
 		credentials: true,
 	}),
 );
@@ -44,6 +56,15 @@ app.use(apiRateLimiter);
 if (!config.isProduction || process.env.ENABLE_API_DOCS === 'true') {
 	app.use('/api/v1', docsRouter);
 }
+
+// Lightweight root probe for Render/Koyeb default checks
+app.get('/', (_req, res) => {
+	res.status(200).json({
+		service: 'ka-book-api',
+		status: 'OK',
+		health: '/api/v1/health',
+	});
+});
 
 // Routes
 app.use('/api/v1', router);
