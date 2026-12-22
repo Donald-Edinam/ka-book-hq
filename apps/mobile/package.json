@@ -47,6 +47,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit",
+    "eas-build-post-install": "cd ../.. && bun --filter @ka-book/shared build",
     "generate:voice": "bun run scripts/generate-voice-clips.ts"
   },
   "private": true
