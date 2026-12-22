@@ -1,6 +1,11 @@
 "use client";
 
-import { ROLE_KEYS, ROLES, type AdminRoleKey } from "@ka-book/shared";
+import {
+  ROLE_KEYS,
+  ROLES,
+  smartFilter,
+  type AdminRoleKey,
+} from "@ka-book/shared";
 import { useMemo, useState } from "react";
 import { PermissionGate } from "@/components/admin/PermissionGate";
 import { Badge } from "@/components/Badge";
@@ -54,14 +59,11 @@ export default function AdminTeamPage() {
 
   const filteredUsers = useMemo(() => {
     const list = team?.users ?? [];
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (ROLES[u.roleKey]?.name ?? u.roleKey).toLowerCase().includes(q),
-    );
+    if (!search.trim()) return list;
+    return smartFilter(list, search, (u) => ({
+      primary: u.name,
+      secondary: [u.email, ROLES[u.roleKey]?.name ?? u.roleKey],
+    }));
   }, [team?.users, search]);
 
   const firstPendingInvite = team?.pendingInvites?.[0];

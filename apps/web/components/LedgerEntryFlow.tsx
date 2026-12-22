@@ -1,6 +1,6 @@
 "use client";
 
-import { formatGhs } from "@ka-book/shared";
+import { formatGhs, smartFilter } from "@ka-book/shared";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -67,16 +67,18 @@ export function LedgerEntryFlow({ mode }: LedgerEntryFlowProps) {
   }, [initialCustomerId, customers, selected]);
 
   const filteredCustomers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return [...customers]
-      .filter((c) => {
-        if (!q) return true;
-        return (
-          c.name.toLowerCase().includes(q) ||
-          c.phone.toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => b.balancePesewas - a.balancePesewas);
+    const sorted = [...customers].sort(
+      (a, b) => b.balancePesewas - a.balancePesewas,
+    );
+    if (!search.trim()) return sorted;
+    return smartFilter(sorted, search, (c) => ({
+      primary: c.name,
+      phones: [c.phone],
+      secondary: [
+        c.status?.replace("_", " "),
+        (c.balancePesewas / 100).toFixed(2),
+      ],
+    }));
   }, [customers, search]);
 
   const projectedBalancePesewas = useMemo(() => {

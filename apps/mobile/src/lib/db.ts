@@ -1,4 +1,8 @@
-import type { LedgerEntryType, SyncMutation } from '@ka-book/shared';
+import {
+  type LedgerEntryType,
+  smartFilter,
+  type SyncMutation,
+} from '@ka-book/shared';
 import * as SQLite from 'expo-sqlite';
 import { Platform } from 'react-native';
 import { generateUuidV4, isValidUuid } from './uuid';
@@ -149,60 +153,48 @@ export function upsertCustomers(items: LocalCustomer[]): void {
 }
 
 export function listLocalCustomers(query?: string): LocalCustomer[] {
-  const q = query?.trim().toLowerCase() ?? '';
+  const q = query?.trim() ?? '';
   const db = getMobileDb();
+  let all: LocalCustomer[];
   if (!db) {
-    const all = Array.from(webStore.customers.values()).filter(
-      (c) => !c.archivedAt,
+    all = Array.from(webStore.customers.values())
+      .filter((c) => !c.archivedAt)
+      .sort((a, b) => b.balancePesewas - a.balancePesewas);
+  } else {
+    const rows = db.getAllSync<{
+      id: string;
+      name: string;
+      phone: string;
+      credit_limit: number | null;
+      balance_pesewas: number;
+      archived_at: string | null;
+      updated_at: string;
+    }>(
+      `SELECT id, name, phone, credit_limit, balance_pesewas, archived_at, updated_at
+       FROM customers
+       WHERE archived_at IS NULL
+       ORDER BY balance_pesewas DESC`,
     );
-    const filtered = q
-      ? all.filter(
-          (c) =>
-            c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q),
-        )
-      : all;
-    return filtered.sort((a, b) => b.balancePesewas - a.balancePesewas);
+
+    all = rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      phone: r.phone,
+      creditLimit: r.credit_limit,
+      balancePesewas: r.balance_pesewas,
+      archivedAt: r.archived_at,
+      updatedAt: r.updated_at,
+    }));
   }
 
-  const rows = q
-    ? db.getAllSync<{
-        id: string;
-        name: string;
-        phone: string;
-        credit_limit: number | null;
-        balance_pesewas: number;
-        archived_at: string | null;
-        updated_at: string;
-      }>(
-        `SELECT id, name, phone, credit_limit, balance_pesewas, archived_at, updated_at
-         FROM customers
-         WHERE archived_at IS NULL AND (lower(name) LIKE ? OR phone LIKE ?)
-         ORDER BY balance_pesewas DESC`,
-        [`%${q}%`, `%${q}%`],
-      )
-    : db.getAllSync<{
-        id: string;
-        name: string;
-        phone: string;
-        credit_limit: number | null;
-        balance_pesewas: number;
-        archived_at: string | null;
-        updated_at: string;
-      }>(
-        `SELECT id, name, phone, credit_limit, balance_pesewas, archived_at, updated_at
-         FROM customers
-         WHERE archived_at IS NULL
-         ORDER BY balance_pesewas DESC`,
-      );
-
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    phone: r.phone,
-    creditLimit: r.credit_limit,
-    balancePesewas: r.balance_pesewas,
-    archivedAt: r.archived_at,
-    updatedAt: r.updated_at,
+  if (!q) return all;
+  return smartFilter(all, q, (c) => ({
+    primary: c.name,
+    phones: [c.phone],
+    secondary: [
+      c.status?.replace('_', ' '),
+      (c.balancePesewas / 100).toFixed(2),
+    ],
   }));
 }
 

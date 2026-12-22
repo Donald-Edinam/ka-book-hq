@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import {
 	ERROR_CODES,
+	smartFilter,
 	type CreateCustomerInput,
 	type CustomerStatus,
 	type ListCustomersQuery,
@@ -116,14 +117,6 @@ export async function listShopCustomers(params: {
 	const where: Prisma.CustomerWhereInput = {
 		shopId,
 		...(query.includeArchived ? {} : { archivedAt: null }),
-		...(query.q
-			? {
-					OR: [
-						{ name: { contains: query.q, mode: 'insensitive' } },
-						{ phone: { contains: query.q, mode: 'insensitive' } },
-					],
-				}
-			: {}),
 	};
 
 	const rawCustomers = await prisma.customer.findMany({
@@ -155,6 +148,18 @@ export async function listShopCustomers(params: {
 		}
 		return a.name.localeCompare(b.name);
 	});
+
+	if (query.q?.trim()) {
+		enriched = smartFilter(enriched, query.q, (c) => ({
+			primary: c.name,
+			phones: [c.phone],
+			secondary: [
+				c.status.replace('_', ' '),
+				c.status === 'paid' ? 'settled' : undefined,
+				(c.balancePesewas / 100).toFixed(2),
+			],
+		}));
+	}
 
 	let startIndex = 0;
 	if (query.cursor) {

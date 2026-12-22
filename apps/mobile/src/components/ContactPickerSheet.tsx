@@ -1,4 +1,4 @@
-import { normalizeGhanaPhone } from '@ka-book/shared';
+import { normalizeGhanaPhone, smartFilter } from '@ka-book/shared';
 import * as Contacts from 'expo-contacts';
 import { Check, Search } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -137,16 +137,14 @@ export function ContactPickerSheet({
     }
   }, [visible]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return contacts;
-    return contacts.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.displayPhone.toLowerCase().includes(q) ||
-        c.phone.includes(q),
-    );
-  }, [contacts, query]);
+  const filtered = useMemo(
+    () =>
+      smartFilter(contacts, query, (c) => ({
+        primary: c.name,
+        phones: [c.phone, c.displayPhone],
+      })),
+    [contacts, query],
+  );
 
   const allFilteredSelected =
     filtered.length > 0 &&
