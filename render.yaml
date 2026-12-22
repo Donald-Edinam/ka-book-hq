@@ -1,0 +1,78 @@
+# Render Blueprint for @ka-book/api
+# Connect this repo in Render -> New -> Blueprint to deploy automatically.
+# Region is set to frankfurt to colocate with Neon PostgreSQL (eu-central-1).
+
+services:
+  - type: web
+    name: ka-book-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: staging
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "10000"
+      - key: LOG_LEVEL
+        value: info
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: ENABLE_API_DOCS
+        value: "false"
+      - key: ENABLE_IN_PROCESS_WORKER
+        value: "true"
+      - key: RUN_MIGRATIONS_ON_START
+        value: "true"
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: PAYMENT_MODE
+        value: sandbox
+      - key: SMS_PROVIDER
+        value: mock
+      - key: SMS_SENDER_ID
+        value: KaBook
+      # Secrets & environment-specific URLs (set in Render Dashboard)
+      - key: CLIENT_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: OTP_SECRET
+        generateValue: true
+      - key: WORKER_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: SMS_WEBHOOK_SECRET
+        generateValue: true
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: AGOOSMS_API_KEY
+        sync: false
+      - key: ARKESEL_API_KEY
+        sync: false
+      - key: SMS_WHITELIST_PHONES
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: ka-book-media
+      - key: R2_PUBLIC_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: HEALTH_DIGEST_WEBHOOK_URL
+        sync: false

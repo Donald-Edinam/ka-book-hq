@@ -5,6 +5,14 @@ node_modules
 apps/web/.next
 apps/api/dist
 packages/shared/dist
+apps/mobile/.expo
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/assets
+apps/mobile/src
+apps/mobile/app
+docs
+tests
 .env
 .env.*
 !.env.example

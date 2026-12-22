@@ -14,8 +14,8 @@ assertSandboxPaymentCredentials();
 // Initialize optional Sentry telemetry (no-op in local/offline dev when SENTRY_DSN is unset)
 initSentry();
 
-// Start server
-const server = app.listen(config.port, () => {
+// Start server (bind explicitly to config.host — 0.0.0.0 in production for Render/Koyeb)
+const server = app.listen(config.port, config.host, () => {
 	logger.info(`Server running at http://${config.host}:${config.port}`);
 	if (!config.isProduction || process.env.ENABLE_API_DOCS === 'true') {
 		logger.info(
