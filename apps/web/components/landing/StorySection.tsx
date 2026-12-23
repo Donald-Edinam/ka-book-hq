@@ -20,7 +20,7 @@ function TimelineMarker() {
     >
       <div
         data-gsap="story-dot"
-        className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-brand-subtle will-change-transform"
+        className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-brand-subtle"
       >
         <div className="h-3.5 w-3.5 rounded-full bg-brand" />
       </div>
@@ -67,15 +67,14 @@ export function StorySection() {
     <section
       id="story"
       aria-labelledby="story-heading"
-      className="bg-canvas px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
+      className="bg-canvas px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
     >
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-14 lg:gap-18">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-10 lg:gap-12">
         {/* Heading */}
-        <div className="flex max-w-[680px] flex-col items-center gap-3.5 text-center">
-          <p className="type-overline text-ink-brand">THE STORY</p>
+        <div className="flex max-w-[680px] flex-col items-center gap-3 text-center">
           <h2
             id="story-heading"
-            className="text-[36px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[46px] lg:text-[56px] lg:leading-[62px]"
+            className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[44px] lg:text-[52px]"
           >
             A day at Ama Provisions
           </h2>
@@ -88,7 +87,7 @@ export function StorySection() {
         {/* 5-chapter vertical story timeline */}
         <div
           data-gsap="story-timeline"
-          className="relative flex w-full flex-col gap-14 lg:gap-0"
+          className="relative flex w-full flex-col gap-10 lg:gap-0"
         >
           {/* Continuous scroll-scrubbed center track on desktop */}
           <div
@@ -106,13 +105,14 @@ export function StorySection() {
             data-gsap="story-chapter"
             className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
           >
-            <div data-gsap="story-media" className="lg:pb-20">
-              <div className="overflow-hidden rounded-[28px] bg-subtle shadow-md">
+            <div data-gsap="story-media" className="lg:pb-12">
+              <div className="overflow-hidden rounded-[24px] bg-subtle shadow-md">
                 <img
-                  data-gsap="parallax-img"
-                  src="/images/landing/story-morning.png"
+                  src="/images/landing/story-morning.jpg"
                   alt="Ama at her provisions shop counter greeting Kofi in the morning"
-                  className="h-[260px] w-full object-cover will-change-transform sm:h-[340px]"
+                  width={1400}
+                  height={933}
+                  className="aspect-[16/10] w-full object-cover"
                   loading="lazy"
                 />
               </div>
@@ -120,7 +120,7 @@ export function StorySection() {
             <TimelineMarker />
             <div
               data-gsap="story-text"
-              className="flex flex-col items-start gap-4 lg:pb-20 lg:pt-2"
+              className="flex flex-col items-start gap-3.5 lg:pb-12 lg:pt-2"
             >
               <TimeBadge label="MONDAY · 7:30 AM" />
               <h3 className="type-h1 text-ink">
@@ -140,7 +140,7 @@ export function StorySection() {
           >
             <div
               data-gsap="story-text"
-              className="order-2 flex flex-col items-start gap-4 lg:order-1 lg:pb-20 lg:pt-2"
+              className="order-2 flex flex-col items-start gap-3.5 lg:order-1 lg:pb-12 lg:pt-2"
             >
               <TimeBadge label="MONDAY · 7:30 AM, 3 SECONDS LATER" />
               <h3 className="type-h1 text-ink">Written in three taps.</h3>
@@ -154,7 +154,7 @@ export function StorySection() {
             </div>
             <div
               data-gsap="story-media"
-              className="order-1 flex justify-center lg:order-3 lg:pb-20"
+              className="order-1 flex justify-center lg:order-3 lg:pb-12"
             >
               <AddCreditInteractiveMockup />
             </div>
@@ -167,7 +167,7 @@ export function StorySection() {
           >
             <div
               data-gsap="story-media"
-              className="flex justify-center lg:pb-20"
+              className="flex justify-center lg:pb-12"
             >
               <SmsLockScreen
                 time="7:31"
@@ -178,7 +178,7 @@ export function StorySection() {
             <TimelineMarker />
             <div
               data-gsap="story-text"
-              className="flex flex-col items-start gap-4 lg:pb-20 lg:pt-2"
+              className="flex flex-col items-start gap-3.5 lg:pb-12 lg:pt-2"
             >
               <TimeBadge label="MONDAY · 7:31 AM" />
               <h3 className="type-h1 text-ink">
@@ -198,7 +198,7 @@ export function StorySection() {
           >
             <div
               data-gsap="story-text"
-              className="order-2 flex flex-col items-start gap-4 lg:order-1 lg:pb-20 lg:pt-2"
+              className="order-2 flex flex-col items-start gap-3.5 lg:order-1 lg:pb-12 lg:pt-2"
             >
               <TimeBadge label="FRIDAY · 9:00 AM" />
               <h3 className="type-h1 text-ink">
@@ -214,7 +214,7 @@ export function StorySection() {
             </div>
             <div
               data-gsap="story-media"
-              className="order-1 flex flex-col items-center gap-4 lg:order-3 lg:pb-20"
+              className="order-1 flex flex-col items-center gap-4 lg:order-3 lg:pb-12"
             >
               <SmsLockScreen
                 time="9:00"
@@ -235,20 +235,21 @@ export function StorySection() {
             data-gsap="story-chapter"
             className="grid items-start gap-6 lg:grid-cols-[1fr_40px_1fr] lg:gap-10"
           >
-            <div data-gsap="story-media" className="relative pb-6 lg:pb-10">
-              <div className="overflow-hidden rounded-[28px] bg-subtle shadow-md">
+            <div data-gsap="story-media" className="relative pb-4 lg:pb-6">
+              <div className="overflow-hidden rounded-[24px] bg-subtle shadow-md">
                 <img
-                  data-gsap="parallax-img"
-                  src="/images/landing/story-paid.png"
+                  src="/images/landing/story-paid.jpg"
                   alt="Kofi paying his shop balance comfortably from his phone via Mobile Money"
-                  className="h-[260px] w-full object-cover will-change-transform sm:h-[340px]"
+                  width={1400}
+                  height={933}
+                  className="aspect-[16/10] w-full object-cover"
                   loading="lazy"
                 />
               </div>
               {/* Floating MoMo received toast */}
               <div
                 data-gsap="story-toast"
-                className="relative -mt-8 mx-4 flex items-center gap-3 rounded-[18px] border border-line bg-surface px-4 py-3.5 shadow-lg will-change-transform sm:mx-6"
+                className="relative -mt-8 mx-4 flex items-center gap-3 rounded-[18px] border border-line bg-surface px-4 py-3.5 shadow-lg sm:mx-6"
               >
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-ink-brand">
                   <Icon name="check" size={20} />

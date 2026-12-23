@@ -52,15 +52,14 @@ export function PricingSection() {
     <section
       id="pricing"
       aria-labelledby="pricing-heading"
-      className="bg-surface px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
+      className="bg-surface px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
     >
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-12">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-10">
         {/* Heading */}
-        <div className="flex max-w-[680px] flex-col items-center gap-3.5 text-center">
-          <p className="type-overline text-ink-brand">PRICING</p>
+        <div className="flex max-w-[680px] flex-col items-center gap-3 text-center">
           <h2
             id="pricing-heading"
-            className="text-[30px] font-extrabold leading-[1.18] tracking-[-0.02em] text-ink sm:text-[38px]"
+            className="text-[30px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[38px]"
           >
             Start free. Upgrade when your shop grows.
           </h2>
@@ -79,10 +78,10 @@ export function PricingSection() {
             <div
               key={plan.name}
               data-gsap="pricing-card"
-              className={`group flex flex-col gap-5 rounded-[28px] px-7 py-8 transition-all duration-300 will-change-transform hover:-translate-y-1.5 hover:shadow-xl ${
+              className={`group flex flex-col gap-5 rounded-[28px] px-7 py-8 transition-transform duration-200 hover:-translate-y-1 ${
                 plan.featured
-                  ? "bg-brand-strong text-on-brand shadow-lg ring-1 ring-accent/25 hover:ring-accent/60 lg:-translate-y-2"
-                  : "border border-line bg-canvas text-ink hover:border-line-brand/60"
+                  ? "bg-brand-strong text-on-brand shadow-lg ring-1 ring-accent/35 lg:-translate-y-2"
+                  : "border border-line bg-canvas text-ink"
               }`}
             >
               <div className="flex items-center justify-between gap-2">

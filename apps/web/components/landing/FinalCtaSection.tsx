@@ -6,11 +6,11 @@ export function FinalCtaSection() {
   return (
     <section
       aria-labelledby="final-cta-heading"
-      className="bg-canvas px-5 py-16 sm:px-8 md:px-12 lg:px-16 lg:py-24"
+      className="bg-canvas px-5 py-12 sm:px-8 md:px-12 lg:px-16 lg:py-16"
     >
       <div
         data-gsap="cta-banner"
-        className="group relative mx-auto w-full max-w-[1200px] overflow-hidden rounded-[32px] bg-brand-strong px-6 py-12 text-[#FFFAF0] sm:px-12 sm:py-16 lg:min-h-[440px] lg:rounded-[40px] lg:px-16 lg:py-16"
+        className="group relative mx-auto w-full max-w-[1200px] overflow-hidden rounded-[32px] bg-brand-strong px-6 py-10 text-[#FFFAF0] sm:px-12 sm:py-14 lg:min-h-[380px] lg:rounded-[36px] lg:px-16 lg:py-14"
       >
         {/* Copy */}
         <div className="relative z-10 flex max-w-[600px] flex-col items-start gap-4">
@@ -54,12 +54,12 @@ export function FinalCtaSection() {
           aria-hidden="true"
           className="pointer-events-none absolute -right-8 -top-8 hidden lg:block xl:right-8"
         >
-          <div data-gsap="cta-book" className="-rotate-12 will-change-transform">
+          <div data-gsap="cta-book" className="-rotate-12">
             <PaperBookCard compact />
           </div>
           <div
             data-gsap="cta-stamp"
-            className="absolute -left-6 top-52 rotate-12 rounded-[14px] border-4 border-accent bg-[#13281E]/90 px-6 py-4 shadow-lg transition-transform duration-300 will-change-transform group-hover:scale-105 group-hover:rotate-[9deg]"
+            className="absolute -left-6 top-52 rotate-12 rounded-[14px] border-4 border-accent bg-[#13281E]/90 px-6 py-4 shadow-lg transition-transform duration-200 group-hover:scale-105 group-hover:rotate-[9deg]"
           >
             <p className="text-[18px] font-bold tracking-[0.02em] text-accent">
               MOVED TO KA BOOK

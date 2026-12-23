@@ -19,20 +19,19 @@ export function YourNumberCalculator() {
   return (
     <section
       aria-labelledby="your-number-heading"
-      className="bg-canvas px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
+      className="bg-canvas px-5 py-12 sm:px-8 md:px-12 lg:px-16 lg:py-16"
     >
       <div
         data-gsap="calc-card"
-        className="mx-auto w-full max-w-[1200px] rounded-[28px] border border-line bg-surface p-6 shadow-sm will-change-transform sm:p-10 lg:p-12"
+        className="mx-auto w-full max-w-[1200px] rounded-[28px] border border-line bg-surface p-6 shadow-sm sm:p-10 lg:p-12"
       >
         <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto] lg:gap-12">
           {/* Left: Interactive sliders */}
           <div className="flex flex-col gap-6">
             <div>
-              <p className="type-overline text-ink-brand">YOUR NUMBER</p>
               <h2
                 id="your-number-heading"
-                className="mt-2 text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-[28px]"
+                className="text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-[28px]"
               >
                 How much is sitting in your paper book right now?
               </h2>
