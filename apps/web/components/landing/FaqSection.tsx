@@ -33,12 +33,11 @@ export function FaqSection() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="bg-canvas px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
+      className="bg-canvas px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
     >
-      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-20">
+      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-10 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-16">
         {/* Left column */}
         <div className="flex flex-col items-start gap-4">
-          <p className="type-overline text-ink-brand">QUESTIONS</p>
           <h2
             id="faq-heading"
             className="text-[30px] font-extrabold leading-[1.18] tracking-[-0.02em] text-ink sm:text-[34px]"

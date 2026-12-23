@@ -22,15 +22,14 @@ export function PaperVsKaBookSection() {
       id="difference"
       data-gsap="diff-section"
       aria-labelledby="difference-heading"
-      className="bg-surface px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
+      className="bg-surface px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
     >
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-12">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-10">
         {/* Heading */}
-        <div className="flex flex-col items-center gap-3.5 text-center">
-          <p className="type-overline text-ink-brand">THE DIFFERENCE</p>
+        <div className="flex flex-col items-center gap-2 text-center">
           <h2
             id="difference-heading"
-            className="text-[36px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[46px] lg:text-[56px] lg:leading-[62px]"
+            className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[44px] lg:text-[52px]"
           >
             Same book. Better ending.
           </h2>
@@ -41,7 +40,7 @@ export function PaperVsKaBookSection() {
           {/* Paper book card */}
           <div
             data-gsap="diff-paper"
-            className="relative overflow-hidden rounded-[28px] border border-line bg-[#FBF5E3] px-6 py-8 transition-transform duration-300 will-change-transform hover:-rotate-[0.6deg] hover:shadow-md sm:px-10 sm:py-9"
+            className="relative overflow-hidden rounded-[28px] border border-line bg-[#FBF5E3] px-6 py-8 transition-transform duration-200 hover:-rotate-[0.5deg] sm:px-10 sm:py-9"
           >
             {/* Horizontal ruled lines */}
             {Array.from({ length: 7 }).map((_, idx) => (
@@ -85,7 +84,7 @@ export function PaperVsKaBookSection() {
           {/* Ka Book card */}
           <div
             data-gsap="diff-kabook"
-            className="flex flex-col justify-between rounded-[28px] bg-brand-strong px-6 py-8 text-[#FFFAF0] ring-1 ring-transparent transition-all duration-300 will-change-transform hover:-translate-y-1 hover:shadow-xl hover:ring-accent/40 sm:px-10 sm:py-9"
+            className="flex flex-col justify-between rounded-[28px] bg-brand-strong px-6 py-8 text-[#FFFAF0] ring-1 ring-transparent transition-transform duration-200 hover:-translate-y-1 hover:ring-accent/40 sm:px-10 sm:py-9"
           >
             <div>
               <div className="flex items-center gap-3">

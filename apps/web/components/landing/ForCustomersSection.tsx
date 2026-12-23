@@ -22,15 +22,14 @@ export function ForCustomersSection() {
       id="customers"
       data-gsap="customers-section"
       aria-labelledby="customers-heading"
-      className="bg-brand-subtle px-5 py-20 sm:px-8 md:px-12 lg:px-16 lg:py-28"
+      className="bg-brand-subtle px-5 py-14 sm:px-8 md:px-12 lg:px-16 lg:py-20"
     >
-      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 lg:grid-cols-[1fr_auto] lg:gap-20">
+      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
         {/* Copy */}
-        <div className="flex flex-col items-start gap-6">
-          <p className="type-overline text-ink-brand">FOR YOUR CUSTOMERS</p>
+        <div className="flex flex-col items-start gap-5">
           <h2
             id="customers-heading"
-            className="text-[30px] font-extrabold leading-[1.18] tracking-[-0.02em] text-ink sm:text-[38px]"
+            className="text-[30px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[38px]"
           >
             Your customers get their own page. No app to install.
           </h2>
@@ -44,7 +43,7 @@ export function ForCustomersSection() {
               <li
                 key={item.title}
                 data-gsap="customer-point"
-                className="group -mx-3 flex items-start gap-3.5 rounded-2xl p-3 transition-all duration-200 hover:bg-surface/75 hover:shadow-xs"
+                className="group -mx-3 flex items-start gap-3.5 rounded-2xl p-3 transition-colors duration-150 hover:bg-surface/75"
               >
                 <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand transition-transform duration-200 group-hover:scale-110">
                   <Icon name="check" size={16} />
