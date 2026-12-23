@@ -10,31 +10,31 @@ export const BUNDLED_VOICE_SOURCES: Record<
   Record<VoiceLanguage, AudioSource | null>
 > = {
   welcome: {
-    en: require('../../assets/audio/en/welcome.wav'),
+    en: require('../../assets/audio/en/welcome.mp3'),
     tw: require('../../assets/audio/tw/welcome.mp3'),
     ee: require('../../assets/audio/ee/welcome.mp3'),
     gaa: require('../../assets/audio/gaa/welcome.mp3'),
   },
   shop: {
-    en: require('../../assets/audio/en/shop.wav'),
+    en: require('../../assets/audio/en/shop.mp3'),
     tw: require('../../assets/audio/tw/shop.mp3'),
     ee: require('../../assets/audio/ee/shop.mp3'),
     gaa: require('../../assets/audio/gaa/shop.mp3'),
   },
   momo: {
-    en: require('../../assets/audio/en/momo.wav'),
+    en: require('../../assets/audio/en/momo.mp3'),
     tw: require('../../assets/audio/tw/momo.mp3'),
     ee: require('../../assets/audio/ee/momo.mp3'),
     gaa: require('../../assets/audio/gaa/momo.mp3'),
   },
   customers: {
-    en: require('../../assets/audio/en/customers.wav'),
+    en: require('../../assets/audio/en/customers.mp3'),
     tw: require('../../assets/audio/tw/customers.mp3'),
     ee: require('../../assets/audio/ee/customers.mp3'),
     gaa: require('../../assets/audio/gaa/customers.mp3'),
   },
   ready: {
-    en: require('../../assets/audio/en/ready.wav'),
+    en: require('../../assets/audio/en/ready.mp3'),
     tw: require('../../assets/audio/tw/ready.mp3'),
     ee: require('../../assets/audio/ee/ready.mp3'),
     gaa: require('../../assets/audio/gaa/ready.mp3'),
