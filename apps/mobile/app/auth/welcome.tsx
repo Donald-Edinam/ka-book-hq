@@ -22,7 +22,7 @@ export default function WelcomeScreen() {
         {/* Hero illustration card — Figma 80:3 */}
         <View style={styles.heroCard}>
           <Image
-            source={require('../../assets/images/welcome-hero.png')}
+            source={require('../../assets/images/welcome-hero.jpg')}
             style={styles.heroImage}
             resizeMode="cover"
           />

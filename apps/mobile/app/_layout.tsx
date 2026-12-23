@@ -43,7 +43,6 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
     Manrope_800ExtraBold,
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
 
   const network = Network.useNetworkState();
