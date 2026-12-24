@@ -59,7 +59,7 @@ export class AgooSmsAdapter implements SmsAdapter {
 			body: JSON.stringify({
 				to: input.to,
 				message: input.body,
-				sender: input.senderId || this.defaultSenderId,
+				senderId: input.senderId || this.defaultSenderId,
 			}),
 		});
 
@@ -68,15 +68,19 @@ export class AgooSmsAdapter implements SmsAdapter {
 			message_id?: string;
 			status?: string;
 			message?: string;
-			error?: string;
+			error?: string | { code?: string; message?: string };
 			data?: { id?: string; message_id?: string };
 		};
 
 		if (!res.ok) {
+			const errorText =
+				typeof json.error === 'string'
+					? json.error
+					: json.error?.message || json.message || `AgooSMS HTTP ${res.status}`;
 			return {
 				providerId: '',
 				status: 'FAILED',
-				error: json.error || json.message || `AgooSMS HTTP ${res.status}`,
+				error: errorText,
 			};
 		}
 
