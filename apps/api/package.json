@@ -19,6 +19,7 @@
 		"db:seed": "tsx prisma/seed.ts",
 		"reconcile": "tsx src/ledger/reconcile.ts",
 		"health:digest": "tsx src/jobs/healthDigest.ts",
+		"sms:test": "tsx src/scripts/testSms.ts",
 		"admin:create": "tsx src/scripts/createAdmin.ts"
 	},
 	"keywords": [

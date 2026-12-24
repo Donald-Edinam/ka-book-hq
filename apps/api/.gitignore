@@ -21,6 +21,8 @@ lerna-debug.log*
 .env.local
 .env.development.local
 .env.test.local
+.env.staging
+.env.production
 .env.production.local
 
 # Runtime data
